@@ -173,7 +173,7 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
                 // A layout pass can run while the page is hidden/backgrounded
                 // with a zero-sized container; computing metrics then leaves
                 // imageScaleFactor (and lineHeight) at 0. Wait for a real size.
-                if (binding.containerSv.width <= 0 || binding.containerSv.height <= 0) return
+                with(binding.containerSv) { if (width <= 0 || height <= 0) return }
 
                 if (_binding?.containerSv?.viewTreeObserver != null) {
                     binding.containerSv.viewTreeObserver.removeOnGlobalLayoutListener(this)
