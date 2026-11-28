@@ -3,8 +3,6 @@ package app.quranhub.feature.mushaf.fragments
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -202,14 +200,9 @@ class MyNotesFragment : Fragment(), NoteCallback, AddNoteListener, ItemSelection
     }
 
     private fun observeSearchInput() {
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                viewModel.onSearchQueryChanged(s.toString())
-            }
-
-            override fun afterTextChanged(s: Editable) {}
-        })
+        binding.etSearch.setOnQueryChangeListener { query ->
+            viewModel.onSearchQueryChanged(query)
+        }
     }
 
     private fun initViews() {

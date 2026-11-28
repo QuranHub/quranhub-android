@@ -2,9 +2,7 @@ package app.quranhub.feature.mushaf.fragments
 
 import android.content.Context
 import android.os.Bundle
-import android.text.Editable
 import android.text.TextUtils
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -173,15 +171,10 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener,
     }
 
     private fun observeOnInputSearch() {
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                adapter!!.filter(s.toString())
-                inputSearch = s.toString()
-            }
-
-            override fun afterTextChanged(s: Editable) {}
-        })
+        binding.etSearch.setOnQueryChangeListener { query ->
+            adapter!!.filter(query)
+            inputSearch = query
+        }
     }
 
     private fun readArgumentsData() {
@@ -252,7 +245,7 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener,
     }
 
     override fun onItemClick(optionName: String?, optionIndex: Int, requestCode: Int) {
-        binding.etSearch.text.clear()
+        binding.etSearch.clearQuery()
         suraName = optionName
         suraNumber = optionIndex + 1
         ayaNumber = 1

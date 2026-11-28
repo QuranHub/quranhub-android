@@ -20,7 +20,7 @@
             android:layout_height="?attr/actionBarSize"
             app:popupTheme="@style/AppTheme.PopupOverlay" />
 
-        <EditText
+        <app.quranhub.core.ui.widget.SearchBoxView
             android:id="@+id/et_search"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -32,8 +32,8 @@
             android:drawablePadding="16dp"
             android:hint="@string/search"
             android:inputType="textNoSuggestions"
-            android:textColorHint="@color/hint_grey"
             android:textColor="@color/black_color"
+            android:textColorHint="@color/hint_grey"
             android:textSize="@dimen/text_14" />
 
     </com.google.android.material.appbar.AppBarLayout>
