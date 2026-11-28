@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="androidx.constraintlayout.widget.ConstraintLayout">
+
+    <EditText
+        android:id="@+id/search_box_query"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/transparent_color"
+        android:drawableStart="@drawable/advanced_search_grey_ic"
+        android:drawablePadding="16dp"
+        android:hint="@string/search"
+        android:importantForAutofill="no"
+        android:inputType="textNoSuggestions"
+        android:textSize="@dimen/text_14"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/search_box_clear"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageButton
+        android:id="@+id/search_box_clear"
+        android:layout_width="wrap_content"
+        android:layout_height="0dp"
+        android:background="@color/transparent_color"
+        android:contentDescription="@string/search_box_clear"
+        android:src="@drawable/clear_search_delete_gray_small_ic"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/search_box_query"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="@color/dark_grey"
+        tools:visibility="visible" />
+
+</merge>

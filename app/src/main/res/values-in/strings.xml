@@ -29,6 +29,7 @@
     <string name="bookmark_removed">Berhasil menghilangkan batas</string>
     <string name="bookmark_failed_removed">Terjadi kegagalan dalam menghapus batas, silahkan mencoba lain waktu.</string>
     <string name="search">Cari</string>
+    <string name="search_box_clear">Hapus pencarian</string>
     <string name="guz2_index">Halaman juz</string>
     <string name="sura_index">Daftar surat</string>
     <string name="page_num">Halaman %s</string>

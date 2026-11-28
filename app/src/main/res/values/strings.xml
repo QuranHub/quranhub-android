@@ -29,6 +29,7 @@
     <string name="insert_bookmark_failed">Failure in adding a bookmark to the verse</string>
     <string name="success_insert_bookmark">Bookmark saved successfullly</string>
     <string name="search">Search</string>
+    <string name="search_box_clear">Clear search</string>
     <string name="bookmark_removed">Bookmark is removed</string>
     <string name="bookmark_failed_removed">Failure in erasing this bookmark, please try again</string>
     <string name="page_num">Page  %s</string>

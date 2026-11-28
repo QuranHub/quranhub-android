@@ -2,8 +2,6 @@ package app.quranhub.feature.mushaf.fragments
 
 import android.content.Context
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -61,14 +59,9 @@ class BookmarksFragment : Fragment(), QuranNavigationCallbacks {
         // Inflate the layout for this fragment
         _binding = FragmentBookmarksBinding.inflate(inflater, container, false)
         viewModel = ViewModelProvider(this)[BookmarksViewModel::class.java]
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                viewModel.onSearchQueryChanged(s.toString())
-            }
-
-            override fun afterTextChanged(s: Editable) {}
-        })
+        binding.etSearch.setOnQueryChangeListener { query ->
+            viewModel.onSearchQueryChanged(query)
+        }
         return binding.root
     }
 

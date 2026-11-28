@@ -2,9 +2,7 @@ package app.quranhub.feature.mushaf.fragments
 
 import android.content.Context
 import android.os.Bundle
-import android.text.Editable
 import android.text.TextUtils
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -88,15 +86,10 @@ class TopicAyasFragment : Fragment(), ItemSelectionListener<SearchModel> {
     }
 
     private fun observeOnInputSearch() {
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                inputSearch = s.toString()
-                adapter!!.filter(inputSearch!!)
-            }
-
-            override fun afterTextChanged(s: Editable) {}
-        })
+        binding.etSearch.setOnQueryChangeListener { query ->
+            inputSearch = query
+            adapter!!.filter(inputSearch!!)
+        }
     }
 
     private fun bindViewModel() {
