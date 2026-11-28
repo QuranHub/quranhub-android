@@ -25,7 +25,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <EditText
+    <app.quranhub.core.ui.widget.SearchBoxView
         android:id="@+id/et_search"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

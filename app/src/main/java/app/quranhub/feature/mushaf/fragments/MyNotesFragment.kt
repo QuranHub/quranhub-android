@@ -3,8 +3,6 @@ package app.quranhub.feature.mushaf.fragments
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -36,6 +34,7 @@ import app.quranhub.core.common.util.ScreenUtils.getOrientationState
 import kotlinx.coroutines.launch
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import androidx.core.os.BundleCompat
 
 class MyNotesFragment : Fragment(), NoteCallback, AddNoteListener, ItemSelectionListener<Int?> {
 
@@ -93,7 +92,7 @@ class MyNotesFragment : Fragment(), NoteCallback, AddNoteListener, ItemSelection
         openDialog = savedInstanceState.getBoolean("open_dialog")
         if (openDialog) {
             openDialog = false
-            selectedAyaNote = savedInstanceState.getParcelable("selected_note")
+            selectedAyaNote = BundleCompat.getParcelable(savedInstanceState, "selected_note", DisplayedNote::class.java)
             openAddNoteDialog(selectedAyaNote)
         }
     }
@@ -201,14 +200,9 @@ class MyNotesFragment : Fragment(), NoteCallback, AddNoteListener, ItemSelection
     }
 
     private fun observeSearchInput() {
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                viewModel.onSearchQueryChanged(s.toString())
-            }
-
-            override fun afterTextChanged(s: Editable) {}
-        })
+        binding.etSearch.setOnQueryChangeListener { query ->
+            viewModel.onSearchQueryChanged(query)
+        }
     }
 
     private fun initViews() {

@@ -46,9 +46,9 @@ import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog.AyaRecorderPlayerListener
 import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.AyaRepeatListener
 import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.Companion.getInstance
+import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment.Companion.newInstance
 import app.quranhub.feature.mushaf.fragments.MushafBottomBarFragment.QuranFooterCallbacks
-import app.quranhub.feature.mushaf.fragments.TranslationsDataFragment.TranslationSelectionListener
 import app.quranhub.core.common.flowholder.AudioPlaybackState
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.feature.mushaf.flowholder.QuranPageClickHolder
@@ -72,7 +72,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import androidx.activity.result.contract.ActivityResultContracts
 
-class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionListener,
+class MushafFragment : Fragment(), QuranFooterCallbacks,
     AyaAudioListener, StopRecordingListener, ReciterSelectionListener, AyaRecorderPlayerListener,
     AyaRepeatListener {
 
@@ -165,6 +165,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
         super.onViewCreated(view, savedInstanceState)
         InsetsUtils.padBottomMarginForNavigationBar(binding.quranSeekbar)
         attachListeners()
+        observeTranslationDialogResult()
         observeViewModel()
 
         quranPageIndex = Constants.Quran.NUM_OF_PAGES - 1
@@ -612,10 +613,8 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
     }
 
     fun dismissAudioPopup() {
-        if (ayaAudioPopup != null && isAudioDialogOpen) {
-            ayaAudioPopup!!.dismissPopup()
-            isAudioDialogOpen = false
-        }
+        ayaAudioPopup?.dismissPopup()
+        isAudioDialogOpen = false
     }
 
     override fun openSearchFragment() {
@@ -707,13 +706,20 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
         }
     }
 
+    // deliver the book picked in TranslationsDialogFragment (Fragment Result API)
+    private fun observeTranslationDialogResult() {
+        childFragmentManager.setFragmentResultListener(
+            TranslationsDialogFragment.REQUEST_KEY, viewLifecycleOwner
+        ) { _, bundle ->
+            onTranslationSelected(TranslationsDialogFragment.bookFromResult(bundle))
+        }
+    }
+
     // show list of available books for translation language
     private fun onBookNameClicked() {
         val transLang = AppPreferencesManager.getQuranTranslationLanguage(requireContext())
-        val translationsDialog = newInstance(
-            transLang, this
-        )
-        translationsDialog.show(parentFragmentManager, "trans_dialog")
+        val translationsDialog = newInstance(transLang)
+        translationsDialog.show(childFragmentManager, "trans_dialog")
     }
 
     // open tafseer screen to show its Ayas with thier translation
@@ -723,7 +729,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
     }
 
     // User choose book from available downloaded translation books
-    override fun onTranslationSelected(translationBook: TranslationBook) {
+    private fun onTranslationSelected(translationBook: TranslationBook) {
         viewModel.selectTranslationBook(translationBook)
         currentTafseerId = translationBook.id
     }
@@ -809,7 +815,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
                     AyaAudioService.AYA_ID_KEY,
                     quranPageFragment!!.currentAyaId + 1
                 )
-                requireActivity().startService(audioServiceIntent)
+                startAudioService()
             } else {
                 swipToNextQuranPage()
             }
@@ -824,7 +830,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
                     AyaAudioService.AYA_ID_KEY,
                     quranPageFragment!!.currentAyaId - 1
                 )
-                requireActivity().startService(audioServiceIntent)
+                startAudioService()
             } else {
                 swipToPrevQuranPage()
             }
@@ -864,12 +870,21 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
     }
 
     override fun onClickStop() {
+        // Audio service can emit STOPPED after this fragment has already
+        // detached (leave mushaf, process teardown, config-change race).
+        // requireActivity() then throws IllegalStateException (issue #354).
+        if (!isAdded) {
+            // Never leave the popup (its Stop button re-enters this method)
+            // showing for a detached fragment.
+            ayaAudioPopup?.dismissPopup()
+            return
+        }
         setCurrentQuranPageFragment()
         isAudioPlay = false
         ayaHasRecorder = false
         isAudioDialogOpen = false
-        ayaAudioPopup!!.dismissPopup()
-        requireActivity().stopService(audioServiceIntent)
+        ayaAudioPopup?.dismissPopup()
+        activity?.stopService(audioServiceIntent)
     }
 
     private fun openAyaRecorderPlayer() {
@@ -1015,16 +1030,22 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
         }
     }
 
+    // Popup buttons and service callbacks can reach the fragment after it
+    // detached; requireActivity() would then throw (same class as #354).
+    private fun startAudioService() {
+        activity?.startService(audioServiceIntent)
+    }
+
     // play audio for selected aya
     fun resumeAyaAudio() {
         audioServiceIntent!!.action = AyaAudioService.ACTION_RESUME
-        requireActivity().startService(audioServiceIntent)
+        startAudioService()
     }
 
     // pause audio of selected aya
     fun pauseAyaAudio() {
         audioServiceIntent!!.action = AyaAudioService.ACTION_PAUSE
-        requireActivity().startService(audioServiceIntent)
+        startAudioService()
     }
 
     fun playAudioService() {
@@ -1036,7 +1057,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
                 page.currentAyaId
             )
             audioServiceIntent!!.action = AyaAudioService.ACTION_PLAY
-            requireActivity().startService(audioServiceIntent)
+            startAudioService()
         }
     }
 

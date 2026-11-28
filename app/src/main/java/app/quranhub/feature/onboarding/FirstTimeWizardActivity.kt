@@ -2,8 +2,6 @@ package app.quranhub.feature.onboarding
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -96,12 +94,12 @@ class FirstTimeWizardActivity : BaseActivity(), OnOptionClickListener {
                         // query to its own options list
                         if (query != appliedSearchQuery) {
                             appliedSearchQuery = query
-                            if (binding.etSearch.text.toString() != query) {
+                            if (binding.etSearch.query != query) {
                                 if (query.isEmpty()) {
-                                    binding.etSearch.text.clear()
+                                    binding.etSearch.clearQuery()
                                     binding.etSearch.clearFocus()
                                 } else {
-                                    binding.etSearch.setText(query)
+                                    binding.etSearch.query = query
                                 }
                             }
                         }
@@ -148,14 +146,9 @@ class FirstTimeWizardActivity : BaseActivity(), OnOptionClickListener {
 
             override fun onPageScrollStateChanged(state: Int) {}
         })
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                viewModel.onSearchQueryChanged(s.toString())
-            }
-
-            override fun afterTextChanged(s: Editable) {}
-        })
+        binding.etSearch.setOnQueryChangeListener { query ->
+            viewModel.onSearchQueryChanged(query)
+        }
         binding.btnBack.setOnClickListener { backButtonClicked() }
         binding.btnNext.setOnClickListener { nextButtonClicked() }
     }

@@ -51,8 +51,7 @@
             app:layout_constraintStart_toStartOf="@id/hamburger_iv"
             app:layout_constraintTop_toTopOf="@id/search_box" />
 
-        <!-- TODO refactor the search box into custom view & use it elsewhere -->
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <app.quranhub.core.ui.widget.SearchBoxView
             android:id="@+id/search_box"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -60,49 +59,15 @@
             android:layout_marginTop="@dimen/dimen_8"
             android:layout_marginBottom="@dimen/dimen_8"
             android:background="@drawable/search_bar"
+            android:hint="@string/search"
+            android:inputType="textNoSuggestions"
             android:padding="0dp"
+            android:textSize="@dimen/text_18"
             app:layout_constraintBottom_toTopOf="@id/filter_container"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/more_iv"
-            app:layout_constraintTop_toBottomOf="@+id/textView">
-
-            <EditText
-                android:id="@+id/et_search"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="4dp"
-                android:background="@color/transparent_color"
-                android:drawableStart="@drawable/advanced_search_grey_ic"
-                android:drawablePadding="16dp"
-                android:hint="@string/search"
-                android:inputType="textNoSuggestions"
-                android:textSize="@dimen/text_18"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/ib_clear_search"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <ImageButton
-                android:id="@+id/ib_clear_search"
-                android:layout_width="wrap_content"
-                android:layout_height="0dp"
-                android:layout_marginStart="16dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="4dp"
-                android:background="@color/transparent_color"
-                android:src="@drawable/clear_search_delete_gray_small_ic"
-                app:tint="@color/dark_grey"
-                android:visibility="invisible"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/et_search"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:visibility="visible" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
+            app:layout_constraintTop_toBottomOf="@+id/textView"
+            app:showClearButton="true" />
 
         <include
             android:id="@+id/filter_container"

@@ -2,9 +2,6 @@ package app.quranhub.feature.mushaf.fragments
 
 import android.content.Context
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextUtils
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -90,7 +87,6 @@ class SearchFragment : Fragment(), ItemSelectionListener<SearchModel>,
 
     private fun attachListeners() {
         observeOnInputSearch()
-        binding.ibClearSearch.setOnClickListener { clearSearch() }
         binding.hamburgerIv.setOnClickListener { onNavHamburgerClick() }
         binding.filterContainer.partContainer.setOnClickListener { onClickPartFilter() }
         binding.filterContainer.suraContainer.setOnClickListener { onClickSuraFilter() }
@@ -156,30 +152,14 @@ class SearchFragment : Fragment(), ItemSelectionListener<SearchModel>,
     }
 
     private fun observeOnInputSearch() {
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                inputSearch = s.toString()
-                if (!isOriented) {
-                    searchAya()
-                } else {
-                    isOriented = false
-                }
-
-                // show or hide clear button in search field
-                if (TextUtils.isEmpty(s)) {
-                    binding.ibClearSearch.visibility = View.INVISIBLE
-                } else {
-                    binding.ibClearSearch.visibility = View.VISIBLE
-                }
+        binding.searchBox.setOnQueryChangeListener { query ->
+            inputSearch = query
+            if (!isOriented) {
+                searchAya()
+            } else {
+                isOriented = false
             }
-
-            override fun afterTextChanged(s: Editable) {}
-        })
-    }
-
-    private fun clearSearch() {
-        binding.etSearch.text.clear()
+        }
     }
 
     private fun searchAya() {
@@ -388,7 +368,7 @@ class SearchFragment : Fragment(), ItemSelectionListener<SearchModel>,
     }
 
     override fun onSelectItem(item: SearchModel) {
-        dismissKeyboard(requireContext(), binding.etSearch)
+        dismissKeyboard(requireContext(), binding.searchBox)
         quranNavigationCallbacks!!.gotoQuranPageAya(item.page, item.id, true)
     }
 

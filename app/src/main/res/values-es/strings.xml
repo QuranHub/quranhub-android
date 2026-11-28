@@ -27,6 +27,7 @@
     <string name="bookmark_removed">Marcador eliminado </string>
     <string name="bookmark_failed_removed">fallo en eliminar este marcador, por favor intente otra vez </string>
     <string name="search">buscar </string>
+    <string name="search_box_clear">Borrar búsqueda</string>
     <string name="guz2_index">Partes</string>
     <string name="sura_index">Suras</string>
     <string name="sura">Sura</string>

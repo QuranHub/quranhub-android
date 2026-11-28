@@ -80,7 +80,7 @@
             app:layout_constraintTop_toTopOf="@+id/guideline_top"
             app:srcCompat="@drawable/check_gold_ic" />
 
-        <EditText
+        <app.quranhub.core.ui.widget.SearchBoxView
             android:id="@+id/et_search"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
