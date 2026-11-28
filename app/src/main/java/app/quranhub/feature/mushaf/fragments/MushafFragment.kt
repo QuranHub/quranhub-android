@@ -458,10 +458,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
             keepScreenOn(requireActivity(), false)
         }
         dismissAudioPopup()
-        // dismissAudioPopup() is gated on isAudioDialogOpen; the PopupWindow is
-        // its own window and must never outlive the view, or its buttons call
-        // back into a detached fragment (the #354 crash).
-        ayaAudioPopup?.dismissPopup()
     }
 
     private fun listenViewPagerSwipe() {
@@ -616,10 +612,8 @@ class MushafFragment : Fragment(), QuranFooterCallbacks, TranslationSelectionLis
     }
 
     fun dismissAudioPopup() {
-        if (ayaAudioPopup != null && isAudioDialogOpen) {
-            ayaAudioPopup!!.dismissPopup()
-            isAudioDialogOpen = false
-        }
+        ayaAudioPopup?.dismissPopup()
+        isAudioDialogOpen = false
     }
 
     override fun openSearchFragment() {
