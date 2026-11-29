@@ -28,6 +28,7 @@
     <string name="bookmark_removed">وقفہ ختم کردیا گیا ہے</string>
     <string name="bookmark_failed_removed">یہ وقفہ ختم کرنے میں خرابی آگئی ہے۔ براہِ مہربانی دوبارہ کوشش کیجیے</string>
     <string name="search">تلاش</string>
+    <string name="search_box_clear">تلاش صاف کریں</string>
     <string name="guz2_index">پاروں کی فہرست</string>
     <string name="sura_index">سورتوں کی فہرست</string>
     <string name="page_num">صفحہ %s</string>

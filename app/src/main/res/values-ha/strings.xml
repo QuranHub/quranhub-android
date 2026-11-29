@@ -27,6 +27,7 @@
     <string name="bookmark_removed">cire alamomi</string>
     <string name="bookmark_failed_removed">ka kaso goge wannan alamomi, ka kuma maimetawa</string>
     <string name="search">bincike</string>
+    <string name="search_box_clear">Goge bincike</string>
     <string name="guz2_index">wajen izu</string>
     <string name="sura_index">wajen surori</string>
     <string name="page_num">shafuka %s</string>

@@ -30,6 +30,7 @@
     <string name="bookmark_removed">La mise en pause a été supprimée</string>
     <string name="bookmark_failed_removed">Échec de la suppression de cette mise en pause. Veuillez réessayer !</string>
     <string name="search">Rechercher</string>
+    <string name="search_box_clear">Effacer la recherche</string>
     <string name="guz2_index">Parties</string>
     <string name="sura_index">Sourtes</string>
     <string name="page_num">Page %s</string>

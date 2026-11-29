@@ -2,9 +2,7 @@ package app.quranhub.feature.mushaf.fragments
 
 import android.content.Context
 import android.os.Bundle
-import android.text.Editable
 import android.text.TextUtils
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -28,13 +26,12 @@ import app.quranhub.feature.mushaf.adapter.TafseerAdapter
 import app.quranhub.feature.mushaf.dialogs.OptionDialog
 import app.quranhub.feature.mushaf.dialogs.OptionDialog.Companion.getInstance
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
-import app.quranhub.feature.mushaf.fragments.TranslationsDataFragment.TranslationSelectionListener
 import app.quranhub.core.data.model.TafseerModel
 import app.quranhub.feature.mushaf.viewmodel.TafseerViewModel
 import app.quranhub.core.common.util.InsetsUtils
 import kotlinx.coroutines.launch
 
-class TafseerFragment : Fragment(), OptionDialog.ItemClickListener, TranslationSelectionListener,
+class TafseerFragment : Fragment(), OptionDialog.ItemClickListener,
     OptionsListDialogFragment.ItemSelectionListener {
 
     private var _binding: FragmentTafseerBinding? = null
@@ -92,6 +89,11 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener, TranslationS
                 bundle.getInt(OptionsListDialogFragment.RESULT_REQUEST_CODE),
                 bundle.getInt(OptionsListDialogFragment.RESULT_ITEM_INDEX)
             )
+        }
+        childFragmentManager.setFragmentResultListener(
+            TranslationsDialogFragment.REQUEST_KEY, viewLifecycleOwner
+        ) { _, bundle ->
+            onTranslationSelected(TranslationsDialogFragment.bookFromResult(bundle))
         }
     }
 
@@ -169,15 +171,10 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener, TranslationS
     }
 
     private fun observeOnInputSearch() {
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
-                adapter!!.filter(s.toString())
-                inputSearch = s.toString()
-            }
-
-            override fun afterTextChanged(s: Editable) {}
-        })
+        binding.etSearch.setOnQueryChangeListener { query ->
+            adapter!!.filter(query)
+            inputSearch = query
+        }
     }
 
     private fun readArgumentsData() {
@@ -209,10 +206,8 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener, TranslationS
 
     private fun onOpenBooksFilter() {
         val transLang = getQuranTranslationLanguage(requireContext())
-        val translationsDialog = TranslationsDialogFragment.newInstance(
-            transLang, this
-        )
-        translationsDialog.show(parentFragmentManager, "trans_book_dialog")
+        val translationsDialog = TranslationsDialogFragment.newInstance(transLang)
+        translationsDialog.show(childFragmentManager, "trans_book_dialog")
     }
 
     private fun onOpenLangFilter() {
@@ -234,7 +229,7 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener, TranslationS
         navDrawerListener!!.onNavDrawerClick()
     }
 
-    override fun onTranslationSelected(translationBook: TranslationBook) {
+    private fun onTranslationSelected(translationBook: TranslationBook) {
         viewModel.onBookSelected(
             translationBook.databaseName, translationBook.id, translationBook.name
         )
@@ -250,7 +245,7 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener, TranslationS
     }
 
     override fun onItemClick(optionName: String?, optionIndex: Int, requestCode: Int) {
-        binding.etSearch.text.clear()
+        binding.etSearch.clearQuery()
         suraName = optionName
         suraNumber = optionIndex + 1
         ayaNumber = 1

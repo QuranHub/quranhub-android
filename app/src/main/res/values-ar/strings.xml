@@ -30,6 +30,7 @@
     <string name="bookmark_removed">تم إزالة الفاصل</string>
     <string name="bookmark_failed_removed">حدث فشل فى مسح هذه الفاصلة، من فضلك حاول مرة أخرى</string>
     <string name="search">بحث</string>
+    <string name="search_box_clear">مسح البحث</string>
     <string name="guz2_index">فهرس الأجزاء</string>
     <string name="sura_index">فهرس السور</string>
     <string name="page_num">صفحة  %s</string>

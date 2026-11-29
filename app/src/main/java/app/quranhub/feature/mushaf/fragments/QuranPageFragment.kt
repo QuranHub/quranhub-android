@@ -14,6 +14,8 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver.OnGlobalLayoutListener
 import android.widget.RelativeLayout
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -53,7 +55,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import androidx.core.content.ContextCompat
 
 class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
     ReciterSelectionListener, AudioDownloadListener {
@@ -170,6 +171,11 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
             override fun onGlobalLayout() {
                 if (_binding == null) return
 
+                // A layout pass can run while the page is hidden/backgrounded
+                // with a zero-sized container; computing metrics then leaves
+                // imageScaleFactor (and lineHeight) at 0. Wait for a real size.
+                with(binding.containerSv) { if (width <= 0 || height <= 0) return }
+
                 if (_binding?.containerSv?.viewTreeObserver != null) {
                     binding.containerSv.viewTreeObserver.removeOnGlobalLayoutListener(this)
                 }
@@ -266,8 +272,8 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
     private fun getPrevSavedInstance(savedInstanceState: Bundle?) {
         if (savedInstanceState != null) {
             numOfAyaInPage = savedInstanceState.getInt("num_of_ayas")
-            currentAya = savedInstanceState.getParcelable("current_aya")
-            previousAya = savedInstanceState.getParcelable("prev_aya")
+            currentAya = BundleCompat.getParcelable(savedInstanceState, "current_aya", Aya::class.java)
+            previousAya = BundleCompat.getParcelable(savedInstanceState, "prev_aya", Aya::class.java)
             currentAyaIndex = savedInstanceState.getInt("CURRENT_AYA_INDEX")
             isAyaAudioDownloaded = savedInstanceState.getBoolean("AYA_AUDIO_DOWNLOADED")
             ayaActionsDialog =
@@ -291,7 +297,7 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
             noteDialogOpen = savedInstanceState.getBoolean("open_dialog")
             if (noteDialogOpen) {
                 noteDialogOpen = false
-                openAddNoteDialog(savedInstanceState.getParcelable("selected_note"))
+                openAddNoteDialog(BundleCompat.getParcelable(savedInstanceState, "selected_note", Note::class.java))
             }
         }
     }
@@ -568,7 +574,15 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
 
     // draw shadow on the selected aya
     private fun drawShadow() {
-        if (!isSafeFragment(this)) return
+        if (!isSafeFragment(this) || _binding == null) return
+        // Page metrics are computed on the first real layout; until then
+        // lineHeight is 0 and the line loop below would never advance,
+        // spinning the main thread forever (ANR fe589865, issue #364).
+        if (lineHeight <= 0.0 || !lineHeight.isFinite()) return
+        val ayaShadowColor = ContextCompat.getColor(
+            requireContext(),
+            if (nightMode) R.color.aya_shadow_color_night_mode else R.color.aya_shadow_color
+        )
 
         removePrevAyaShadows() // remove any if exists
         var shadowView: View
@@ -623,11 +637,7 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
             ayaShadowsViews!!.add(shadowView)
             binding.quranPageContainer.addView(shadowView)
             params = shadowView.layoutParams as RelativeLayout.LayoutParams
-            if (nightMode) {
-                shadowView.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.aya_shadow_color_night_mode))
-            } else {
-                shadowView.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.aya_shadow_color))
-            }
+            shadowView.setBackgroundColor(ayaShadowColor)
             if (!firstLine) {
                 startWidth = start.toInt().toDouble()
             }
