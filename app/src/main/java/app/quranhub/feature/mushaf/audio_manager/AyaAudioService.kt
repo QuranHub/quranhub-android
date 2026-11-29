@@ -42,7 +42,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.io.File
-import kotlin.coroutines.EmptyCoroutineContext
 import android.os.Looper
 
 class AyaAudioService : BaseService(), OnCompletionListener {
@@ -50,6 +49,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
     private val playerDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val playerScope = CoroutineScope(SupervisorJob() + playerDispatcher)
     private var loadAudioJob: Job? = null
     // Bumped on each aya request, load and stop so stale work cannot start playback.
     @Volatile
@@ -493,19 +493,23 @@ class AyaAudioService : BaseService(), OnCompletionListener {
     /**
      * Runs [block] on [playerDispatcher], after any in-flight load.
      *
+     * Uses [playerScope] rather than [serviceScope] because [onDestroy] cancels
+     * [serviceJob]. A [MediaPlayer.release] launched there from [onDestroy]
+     * would be cancelled before it ran, leaking the native player.
+     *
      * A [MediaPlayer.reset] or [MediaPlayer.release] from another thread while
      * [MediaPlayer.prepare] is blocked never wakes prepare(), which would wedge
      * [playerDispatcher] and stop every later load.
      */
     private fun runOnPlayerThread(block: MediaPlayer.() -> Unit) {
         val player = mediaPlayer ?: return
-        playerDispatcher.dispatch(EmptyCoroutineContext, Runnable {
+        playerScope.launch {
             try {
                 player.block()
             } catch (e: Exception) {
                 e.printStackTrace()
             }
-        })
+        }
     }
 
     private fun checkAyaAudioDownloaded(ayaId: Int) {
