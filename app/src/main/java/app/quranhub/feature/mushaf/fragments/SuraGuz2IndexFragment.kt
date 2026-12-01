@@ -85,6 +85,7 @@ class SuraGuz2IndexFragment : Fragment(),
     }
 
     override fun onDestroyView() {
+        _binding?.etSearch?.setOnQueryChangeListener(null)
         super.onDestroyView()
         _binding = null
     }
@@ -111,6 +112,7 @@ class SuraGuz2IndexFragment : Fragment(),
 
     private fun observeOnInputSearch() {
         binding.etSearch.setOnQueryChangeListener { query ->
+            val binding = _binding ?: return@setOnQueryChangeListener
             if (binding.tabLayout.selectedTabPosition == SURA_INDEX_TAB && suraIndexFragment != null) {
                 inputSearch = query
                 suraIndexFragment!!.onSearchSura(inputSearch)
