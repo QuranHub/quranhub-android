@@ -5,7 +5,10 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.local.entity.TranslationBook
+import app.quranhub.core.data.remote.TranslationBookDownloader
+import app.quranhub.core.data.remote.TranslationBookDownloaderFactory
 import app.quranhub.core.data.remote.TranslationDownloader
+import app.quranhub.core.data.repository.RemoteTranslationBooks
 import app.quranhub.core.data.repository.TranslationsRepository
 import app.quranhub.feature.mushaf.interactor.TranslationsInteractor
 import app.quranhub.feature.mushaf.interactor.TranslationsInteractorImp
@@ -26,9 +29,16 @@ import kotlinx.coroutines.launch
  * translation books with the remote (available) ones and owns the
  * translation downloaders, so the listing state survives rotation.
  */
-class TranslationsViewModel(
+class TranslationsViewModel @JvmOverloads constructor(
     application: Application,
-    private val languageCode: String?
+    private val languageCode: String?,
+    private val translationsRepository: RemoteTranslationBooks = TranslationsRepository(),
+    private val translationsInteractor: TranslationsInteractor =
+        TranslationsInteractorImp(application),
+    private val downloaderFactory: TranslationBookDownloaderFactory =
+        TranslationBookDownloaderFactory { book, callback ->
+            TranslationDownloader(book, application, callback)
+        }
 ) : AndroidViewModel(application) {
 
     sealed interface TranslationsEvent {
@@ -41,13 +51,7 @@ class TranslationsViewModel(
         val translations: List<DisplayableTranslation> = emptyList()
     )
 
-    private val appContext = application
-
-    private val translationsRepository = TranslationsRepository()
-    private val translationsInteractor: TranslationsInteractor =
-        TranslationsInteractorImp(application)
-
-    private val downloaders = mutableMapOf<String, TranslationDownloader>()
+    private val downloaders = mutableMapOf<String, TranslationBookDownloader>()
 
     private val callback = object : TranslationDownloader.TranslationDownloadCallback {
         override fun onDownloadStarted(book: TranslationBook) {
@@ -127,7 +131,7 @@ class TranslationsViewModel(
 
     fun downloadTranslation(translationBook: TranslationBook) {
         Log.d(TAG, "onDownloadTranslationClick: translationBook = $translationBook")
-        val downloader = TranslationDownloader(translationBook, appContext, callback)
+        val downloader = downloaderFactory.create(translationBook, callback)
         downloaders[translationBook.id] = downloader
         updateBook(translationBook.id, NetworkUtil.STATUS_DOWNLOADING, 0)
         downloader.download()
