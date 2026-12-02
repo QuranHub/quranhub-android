@@ -21,9 +21,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class QuranPageViewModel(
+class QuranPageViewModel @JvmOverloads constructor(
     application: Application,
-    private val pageNumber: Int
+    private val pageNumber: Int,
+    private val quranPageInteractor: QuranPageInteractor = QuranPageInteractorImp(application)
 ) : AndroidViewModel(application) {
 
     sealed interface QuranPageEvent {
@@ -43,7 +44,6 @@ class QuranPageViewModel(
     )
 
     private val context: Application = application
-    private val quranPageInteractor: QuranPageInteractor = QuranPageInteractorImp(application)
 
     private val _uiState = MutableStateFlow(QuranPageUiState())
     val uiState: StateFlow<QuranPageUiState> = _uiState.asStateFlow()

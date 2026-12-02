@@ -22,7 +22,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class MushafViewModel(application: Application) : AndroidViewModel(application) {
+class MushafViewModel @JvmOverloads constructor(
+    application: Application,
+    private val interactor: Mus7fInteractor = Mus7fInteractorImp(application)
+) : AndroidViewModel(application) {
 
     sealed interface MushafEvent {
         data class AyaTafseerLoaded(val tafseer: String) : MushafEvent
@@ -44,7 +47,6 @@ class MushafViewModel(application: Application) : AndroidViewModel(application) 
     )
 
     private val context: Application = application
-    private val interactor: Mus7fInteractor = Mus7fInteractorImp(application)
 
     private val _uiState =
         MutableStateFlow(MushafUiState(nightMode = AppPreferencesManager.getNightModeSetting(application)))
