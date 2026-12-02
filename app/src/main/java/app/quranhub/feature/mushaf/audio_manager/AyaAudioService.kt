@@ -58,8 +58,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
     private var requestedPlayback = RequestedPlayback.STOP
     private var playAudioDelayRunnable: Runnable? = null
     private var playAudioHandler: Handler? = null
-    private var currentAyaRepeatNumber = 1
-    private var currentGroupRepeatNumber = 1
+    private val repeatPolicy = AyaRepeatPolicy()
     private var currentAudioPath: String? = null
     private var fromNotification = false
     private var mediaPlayer: MediaPlayer? = null
@@ -417,19 +416,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
         playAudio()
     }
 
-    private fun checkSelectedAyaInRepeat() {
-        if (SharedRepeatModel.isRepeatModelChanged) {
-            currentAyaRepeatNumber = 1
-            currentGroupRepeatNumber = 1
-            SharedRepeatModel.isRepeatModelChanged = false
-        }
-        val repeatModel = SharedRepeatModel.repeatModel
-        if (repeatModel != null && (repeatModel.fromAyaId > currentAyaId || repeatModel.toAyaId < currentAyaId)) {
-            currentGroupRepeatNumber = 1
-            currentAyaRepeatNumber = 1
-            SharedRepeatModel.repeatModel = null
-        }
-    }
+    private fun checkSelectedAyaInRepeat() = repeatPolicy.checkSelectedAya(currentAyaId)
 
     fun stopAyaAudioDelay() {
         if (playAudioHandler != null && playAudioDelayRunnable != null) {
@@ -438,30 +425,27 @@ class AyaAudioService : BaseService(), OnCompletionListener {
     }
 
     override fun onCompletion(mp: MediaPlayer) {
-        if (currentAyaId != Constants.Quran.NUM_OF_VERSES) {
-            checkSelectedAyaInRepeat()
-            val repeatModel = SharedRepeatModel.repeatModel
-            Log.d(TAG, "completed $currentAyaId")
-            if (repeatModel != null && currentAyaRepeatNumber != repeatModel.ayaRepeatNum) {
+        val decision = repeatPolicy.onCompletion(currentAyaId)
+        if (decision !is AyaRepeatPolicy.Decision.None) Log.d(TAG, "completed $currentAyaId")
+        when (decision) {
+            AyaRepeatPolicy.Decision.None -> Unit
+            is AyaRepeatPolicy.Decision.RepeatAya -> {
                 stopAudio()
-                ++currentAyaRepeatNumber
-                if (repeatModel.delayTime > 0) {
-                    setAudioDelay(AYA_REPEAT_CASE, repeatModel.delayTime)
+                if (decision.delaySeconds > 0) {
+                    setAudioDelay(AYA_REPEAT_CASE, decision.delaySeconds)
                 } else {
                     checkFileAudioExist(currentAudioPath)
                 }
-            } else if (repeatModel != null && currentGroupRepeatNumber != repeatModel.groupRepeatNum && currentAyaId == repeatModel.toAyaId) {
-                ++currentGroupRepeatNumber
-                if (repeatModel.delayTime > 0) {
-                    setAudioDelay(GROUP_REPEAT_CASE, repeatModel.delayTime)
+            }
+            is AyaRepeatPolicy.Decision.FinishGroup -> {
+                if (decision.delaySeconds > 0) {
+                    setAudioDelay(GROUP_REPEAT_CASE, decision.delaySeconds)
                 } else {
                     AudioPlaybackStateHolder.update(AudioPlaybackState.GROUP_REPEAT_COMPLETED)
                 }
-            } else {
-                if (repeatModel != null && repeatModel.delayTime > 0) setAudioDelay(
-                    NEXT_AYA_CASE,
-                    repeatModel.delayTime
-                ) else playNextAya()
+            }
+            is AyaRepeatPolicy.Decision.PlayNext -> {
+                if (decision.delaySeconds > 0) setAudioDelay(NEXT_AYA_CASE, decision.delaySeconds) else playNextAya()
             }
         }
     }
@@ -515,7 +499,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
 
     private fun checkAyaAudioDownloaded(ayaId: Int) {
         saveInteger(this, AYA_ID_KEY, ayaId)
-        currentAyaRepeatNumber = 1
+        repeatPolicy.resetAyaRepeatNumber()
         requestedPlayback = RequestedPlayback.PLAY
         invalidateLoad()
         val generation = loadGeneration
