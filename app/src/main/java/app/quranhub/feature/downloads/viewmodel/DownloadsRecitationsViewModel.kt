@@ -4,14 +4,22 @@ import android.app.Application
 import android.util.Log
 import app.quranhub.R
 import app.quranhub.core.data.Constants
-import app.quranhub.core.data.local.db.UserDatabase
+import app.quranhub.core.data.util.AudioDownloadsStore
+import app.quranhub.core.data.util.QuranAudioDeletion
+import app.quranhub.core.data.util.QuranAudioDeletionImpl
+import app.quranhub.core.data.util.RoomAudioDownloadsStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import app.quranhub.feature.downloads.model.DisplayableDownload
-import app.quranhub.core.data.util.QuranAudioDeleteUtils.deleteRecitationAudio
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
-class DownloadsRecitationsViewModel(application: Application) :
-    BaseDownloadsViewModel(application) {
+class DownloadsRecitationsViewModel @JvmOverloads constructor(
+    application: Application,
+    private val store: AudioDownloadsStore = RoomAudioDownloadsStore(application),
+    private val audioDeletion: QuranAudioDeletion = QuranAudioDeletionImpl(application),
+    workDispatcher: CoroutineDispatcher = Dispatchers.IO
+) : BaseDownloadsViewModel(application, workDispatcher) {
 
     override suspend fun loadDownloads(): List<DisplayableDownload> {
         val context = appContext
@@ -23,10 +31,9 @@ class DownloadsRecitationsViewModel(application: Application) :
         }
 
         // check if recitations are downloadable and/or deletable & the number of downloaded reciters each.
-        val reciterRecitationDao = UserDatabase.getInstance(context).reciterRecitationDao
         for (i in downloads.indices) {
             val displayableDownload = downloads[i]
-            val numOfDownloadedReciters = reciterRecitationDao.getNumOfRecitersWithDownloads(i)
+            val numOfDownloadedReciters = store.downloadedRecitersCount(i)
             displayableDownload.downloadedAmount =
                 context.getString(R.string.downloaded_reciters_num, numOfDownloadedReciters)
             displayableDownload.isDeletable = numOfDownloadedReciters > 0
@@ -38,7 +45,7 @@ class DownloadsRecitationsViewModel(application: Application) :
     fun deleteRecitation(recitationId: Int) {
         viewModelScope.launch {
             try {
-                deleteRecitationAudio(appContext, recitationId)
+                audioDeletion.deleteRecitation(recitationId)
                 refresh()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to delete recitation audio", e)

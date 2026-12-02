@@ -4,8 +4,8 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.quranhub.core.data.service.QuranAudioDownloaderService
-import app.quranhub.core.data.util.QuranAudioDownloadUtils.registerReciterRecitation
+import app.quranhub.core.data.util.QuranAudioDownloads
+import app.quranhub.core.data.util.QuranAudioDownloadsImpl
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,11 +20,12 @@ import kotlinx.coroutines.launch
  * download amount & sura, registers the reciter's recitation in the local
  * database and starts the download.
  */
-class AudioDownloadAmountViewModel(
+class AudioDownloadAmountViewModel @JvmOverloads constructor(
     application: Application,
     private val recitationId: Int,
     private val reciterId: String,
-    initialSuraId: Int
+    initialSuraId: Int,
+    private val audioDownloads: QuranAudioDownloads = QuranAudioDownloadsImpl(application)
 ) : AndroidViewModel(application) {
 
     sealed interface AudioDownloadAmountEvent {
@@ -35,8 +36,6 @@ class AudioDownloadAmountViewModel(
         val selectedOption: Int = OPTION_DOWNLOAD_SURA,
         val suraId: Int = 1
     )
-
-    private val appContext = application
 
     private val _uiState = MutableStateFlow(AudioDownloadAmountUiState(suraId = initialSuraId))
     val uiState: StateFlow<AudioDownloadAmountUiState> = _uiState.asStateFlow()
@@ -60,16 +59,14 @@ class AudioDownloadAmountViewModel(
         viewModelScope.launch {
             try {
                 // Store SheikhRecitation for the downloaded recitation & reciter in DB
-                registerReciterRecitation(appContext, recitationId, reciterId)
+                audioDownloads.registerReciterRecitation(recitationId, reciterId)
 
                 if (_uiState.value.selectedOption == OPTION_DOWNLOAD_SURA) {
-                    QuranAudioDownloaderService.downloadSura(
-                        appContext, recitationId, reciterId, _uiState.value.suraId
+                    audioDownloads.downloadSura(
+                        recitationId, reciterId, _uiState.value.suraId
                     )
                 } else {
-                    QuranAudioDownloaderService.downloadQuran(
-                        appContext, recitationId, reciterId
-                    )
+                    audioDownloads.downloadQuran(recitationId, reciterId)
                 }
                 _events.send(AudioDownloadAmountEvent.DownloadStarted)
             } catch (e: Exception) {
