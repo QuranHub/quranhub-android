@@ -73,7 +73,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Testing
 
-JVM unit tests only (`app/src/test`, no emulator, no Robolectric/Room test deps until an area needs them). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK. `unitTests.isReturnDefaultValues = true`, so `android.util.Log` and other framework stubs return defaults instead of throwing.
+JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and Robolectric + `room-testing` for the Room tests only (see Room testing below). `unitTests.isReturnDefaultValues = true`, so `android.util.Log` and other framework stubs return defaults instead of throwing.
 
 ### Conventions
 
@@ -89,6 +89,8 @@ JVM unit tests only (`app/src/test`, no emulator, no Robolectric/Room test deps 
 
 - `MainDispatcherRule` — JUnit rule that sets `Dispatchers.Main` to a test dispatcher (default `UnconfinedTestDispatcher`; pass `StandardTestDispatcher()` to control scheduling) and resets it afterwards. Required for anything using `viewModelScope`. Add `@get:Rule val mainDispatcherRule = MainDispatcherRule()`; use `runTest(mainDispatcherRule.dispatcher)` when the test should share its scheduler.
 - `fakeApplication(strings, stringArrays)` — relaxed MockK `Application` whose `getString(id)` / `getString(id, args)` / `resources.getStringArray(id)` return the supplied values, or a deterministic `"string_<id>"` / empty array. Use for ViewModels that take `Application` and read resources.
+
+- `InMemoryUserDatabaseRule` / `DatabaseSingletonsRule` / `aya(...)` (`RoomTestSupport.kt`) — Room tests under Robolectric; see Room testing below.
 
 ### ViewModel seam convention
 
@@ -112,6 +114,16 @@ class XViewModel @JvmOverloads constructor(
 
 - Three databases: `UserDatabase` (normal Room DB, schema exported to committed `app/schemas/`, currently v5 — bump `@Database(version)` and export a new schema on change) and two **asset-backed** DBs (`MushafDatabase`, `TranslationDatabase`) pre-populated via the custom `RoomAsset` helper from `app/src/main/assets/databases/`.
 - For asset-backed DBs, `@Database(version)` must **stay at 2**; to migrate, bump the `version` argument passed to `RoomAsset.databaseBuilder` instead. Don't "fix" the version number.
+
+### Room testing
+
+Room tests are JVM tests run with `@RunWith(RobolectricTestRunner::class)` (SDK pinned to 34 in `app/src/test/resources/robolectric.properties`; Robolectric downloads that `android-all` jar from Maven on first run, so the first run needs network, later runs use the Gradle/Maven cache).
+
+- **DAOs:** use `InMemoryUserDatabaseRule` (empty in-memory `UserDatabase`, main-thread queries allowed). It does not run the production seed callback; use `UserDatabase.getInstance(app)` for that.
+- **`getInstance` / `*InteractorImp` tests:** add `DatabaseSingletonsRule` so the static `UserDatabase`/`MushafDatabase` singletons are closed and cleared between tests. Non-`suspend` DAO calls through `getInstance` refuse the main thread; wrap them in `withContext(Dispatchers.IO)`.
+- **Migrations:** `MigrationTestHelper` reads `app/schemas/<db>/<version>.json` from assets. `app/build.gradle.kts` adds `app/schemas` to the `debug` source set's assets (Robolectric only sees the main variant's merged assets), so a new exported schema is picked up automatically. Pass `UserDatabase.Migration4To5Spec()`-style specs to the helper for auto-migrations with specs.
+- **Mushaf asset DB:** `MushafDatabase.getInstance` copies the real 5.4 MB `mushaf_metadata.db` asset. Assert invariants (6236 ayas, 114 suras, 30 juz, 240 hizb quarters, filters agreeing with each other), not exact corpora.
+- Gradle does not accept `--tests` without the `:app:` prefix when more than one module has tests: `./gradlew :app:testDebugUnitTest --tests '*BookmarkDaoTest'`.
 
 ## Conventions
 
