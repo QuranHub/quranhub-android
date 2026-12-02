@@ -22,13 +22,23 @@ data class ReciterModel(
 
     fun getLocalizedName(context: Context): String {
         if (localizedName != null) return localizedName!!
-        val appLangCode = getAppLangSetting(context)
+        return getLocalizedName(getAppLangSetting(context))
+    }
+
+    /** Same as [getLocalizedName] for an already-resolved [appLangCode] (no [Context] needed). */
+    fun getLocalizedName(appLangCode: String): String {
+        if (localizedName != null) return localizedName!!
         return if (name!!.containsKey(appLangCode)) name!![appLangCode]!! else name!![Constants.Language.DEFAULT_APP_LANGUAGE]!!
     }
 
     fun getLocalizedNationality(context: Context): String {
         if (localizedNationality != null) return localizedNationality!!
-        val appLangCode = getAppLangSetting(context)
+        return getLocalizedNationality(getAppLangSetting(context))
+    }
+
+    /** Same as [getLocalizedNationality] for an already-resolved [appLangCode] (no [Context] needed). */
+    fun getLocalizedNationality(appLangCode: String): String {
+        if (localizedNationality != null) return localizedNationality!!
         return if (nationality!!.containsKey(appLangCode)) nationality!![appLangCode]!! else nationality!![Constants.Language.DEFAULT_APP_LANGUAGE]!!
     }
 }
