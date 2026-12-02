@@ -4,20 +4,30 @@ import android.app.Application
 import android.util.Log
 import app.quranhub.R
 import app.quranhub.core.data.Constants
-import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Reciter
-import app.quranhub.core.data.local.entity.ReciterRecitation
 import app.quranhub.core.data.repository.RecitationsRepository
+import app.quranhub.core.data.repository.RemoteReciters
+import app.quranhub.core.data.util.AudioDownloadsStore
+import app.quranhub.core.data.util.QuranAudioDeletion
+import app.quranhub.core.data.util.QuranAudioDeletionImpl
+import app.quranhub.core.data.util.QuranAudioDownloads
+import app.quranhub.core.data.util.QuranAudioDownloadsImpl
+import app.quranhub.core.data.util.RoomAudioDownloadsStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import app.quranhub.feature.downloads.model.DisplayableDownload
-import app.quranhub.core.data.util.QuranAudioDeleteUtils.deleteReciterAudio
-import app.quranhub.core.data.util.QuranAudioDownloadUtils.registerReciterRecitation
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 
-class DownloadsRecitersViewModel(application: Application, private val recitationId: Int) :
-    BaseDownloadsViewModel(application) {
-
-    private val recitationsRepository = RecitationsRepository()
+class DownloadsRecitersViewModel @JvmOverloads constructor(
+    application: Application,
+    private val recitationId: Int,
+    private val recitationsRepository: RemoteReciters = RecitationsRepository(),
+    private val store: AudioDownloadsStore = RoomAudioDownloadsStore(application),
+    private val audioDeletion: QuranAudioDeletion = QuranAudioDeletionImpl(application),
+    private val audioDownloads: QuranAudioDownloads = QuranAudioDownloadsImpl(application),
+    workDispatcher: CoroutineDispatcher = Dispatchers.IO
+) : BaseDownloadsViewModel(application, workDispatcher) {
 
     private var reciters: List<Reciter> = emptyList()
 
@@ -46,13 +56,11 @@ class DownloadsRecitersViewModel(application: Application, private val recitatio
 
         // process reciters list
         val displayableDownloadsList: MutableList<DisplayableDownload> = mutableListOf()
-        val userDatabase = UserDatabase.getInstance(context)
         for (r in reciters) {
             val displayableDownload = DisplayableDownload(
                 r.name
             )
-            val downloadedSurasIds = userDatabase.reciterRecitationDao
-                .getSurasIdsForReciterInRecitation(recitationId, r.id)
+            val downloadedSurasIds = store.downloadedSuraIds(recitationId, r.id)
             displayableDownload.downloadedAmount =
                 context.getString(R.string.downloaded_amount_suras, downloadedSurasIds.size)
             displayableDownload.isDownloadable = downloadedSurasIds.size < 114
@@ -63,14 +71,13 @@ class DownloadsRecitersViewModel(application: Application, private val recitatio
     }
 
     private fun retrieveLocalReciters(): List<Reciter> {
-        return UserDatabase.getInstance(appContext)
-            .reciterDao.getAllForRecitation(recitationId)
+        return store.recitersForRecitation(recitationId)
     }
 
     fun deleteReciter(position: Int) {
         viewModelScope.launch {
             try {
-                deleteReciterAudio(appContext, recitationId, reciters[position].id)
+                audioDeletion.deleteReciter(recitationId, reciters[position].id)
                 refresh()
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to delete reciter audio", e)
@@ -86,11 +93,10 @@ class DownloadsRecitersViewModel(application: Application, private val recitatio
         viewModelScope.launch {
             try {
                 val reciter = reciters[position]
-                val userDatabase = UserDatabase.getInstance(appContext)
-                if (userDatabase.reciterDao.getById(reciter.id) == null) {
-                    userDatabase.reciterDao.insert(reciter)
+                if (store.reciterById(reciter.id) == null) {
+                    store.insertReciter(reciter)
                 }
-                registerReciterRecitation(appContext, recitationId, reciter.id)
+                audioDownloads.registerReciterRecitation(recitationId, reciter.id)
                 emitEvent(
                     DownloadsEvent.OpenAudioDownloadAmountDialog(recitationId, reciter.id)
                 )
