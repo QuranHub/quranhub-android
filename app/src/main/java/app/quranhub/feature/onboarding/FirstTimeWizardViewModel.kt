@@ -1,6 +1,7 @@
 package app.quranhub.feature.onboarding
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.Constants
@@ -16,7 +17,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class FirstTimeWizardViewModel(application: Application) : AndroidViewModel(application) {
+class FirstTimeWizardViewModel @JvmOverloads constructor(
+    application: Application,
+    mushafDatabaseInitializer: (Context) -> Unit = { context ->
+        RoomAsset.initializeDatabase(
+            context, MushafDatabase.DATABASE_NAME, MushafDatabase.ASSET_DB_VERSION
+        )
+    }
+) : AndroidViewModel(application) {
 
     sealed interface WizardEvent {
         data class AppLanguageChanged(val langCode: String) : WizardEvent
@@ -53,9 +61,7 @@ class FirstTimeWizardViewModel(application: Application) : AndroidViewModel(appl
         // Initialize Mus'haf metadata DB. This runs once per wizard instance
         // (the ViewModel survives configuration changes) and RoomAsset itself
         // short-circuits if the DB is already up to date.
-        RoomAsset.initializeDatabase(
-            context, MushafDatabase.DATABASE_NAME, MushafDatabase.ASSET_DB_VERSION
-        )
+        mushafDatabaseInitializer(context)
         loadSelectedOptions()
     }
 
