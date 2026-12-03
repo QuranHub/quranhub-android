@@ -96,6 +96,13 @@ class LocaleUtilsTest {
     }
 
     @Test
+    fun `english returns non-digit input unchanged`() {
+        useLanguage("en")
+
+        assertEquals("-1.5", LocaleUtils.formatNumber("-1.5"))
+    }
+
+    @Test
     fun `english formats an empty string as empty`() {
         useLanguage("en")
 

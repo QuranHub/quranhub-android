@@ -21,12 +21,12 @@ class SuraIndexModelMapperTest {
     private val baqarah = SuraIndexModel(
         id = 2,
         sura = 2,
-        juz = 1,
-        page = 2,
+        juz = 5,
+        page = 7,
         ayas = 286,
         type = "Medinan",
-        sura_hezb = 1,
-        sura_rob3 = 3
+        sura_hezb = 9,
+        sura_rob3 = 4
     )
 
     @Before
@@ -62,12 +62,12 @@ class SuraIndexModelMapperTest {
             SuraIndexModelMapper(
                 id = "2",
                 name = " Al-Baqarah ",
-                guz = "1",
-                page = "2",
+                guz = "5",
+                page = "7",
                 suraType = "Medinan",
                 numOfAya = "286",
-                suraHezb = "1",
-                suraRob3 = "3"
+                suraHezb = "9",
+                suraRob3 = "4"
             ),
             mapped
         )
@@ -80,11 +80,11 @@ class SuraIndexModelMapperTest {
         val mapped = SuraIndexModelMapper.mapToString(baqarah, context)
 
         assertEquals("٢", mapped.id)
-        assertEquals("١", mapped.guz)
-        assertEquals("٢", mapped.page)
+        assertEquals("٥", mapped.guz)
+        assertEquals("٧", mapped.page)
         assertEquals("٢٨٦", mapped.numOfAya)
-        assertEquals("١", mapped.suraHezb)
-        assertEquals("٣", mapped.suraRob3)
+        assertEquals("٩", mapped.suraHezb)
+        assertEquals("٤", mapped.suraRob3)
     }
 
     @Test

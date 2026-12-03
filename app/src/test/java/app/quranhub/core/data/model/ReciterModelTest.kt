@@ -1,5 +1,9 @@
 package app.quranhub.core.data.model
 
+import android.content.Context
+import android.content.SharedPreferences
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -65,5 +69,51 @@ class ReciterModelTest {
         val model = ReciterModel(id = "x", name = null)
 
         assertThrows(NullPointerException::class.java) { model.getLocalizedName("en") }
+    }
+
+    // The Context overloads read the app language from the "mushaf_prefs" preferences.
+    private fun contextWithAppLanguage(langCode: String): Context {
+        val prefs = mockk<SharedPreferences>()
+        every { prefs.getString("PREF_APP_LANG_SETTING", any()) } returns langCode
+        return mockk<Context> {
+            every { getSharedPreferences("mushaf_prefs", any()) } returns prefs
+        }
+    }
+
+    @Test
+    fun `context name uses the app language setting`() {
+        assertEquals("مشاري العفاسي", reciter().getLocalizedName(contextWithAppLanguage("ar")))
+    }
+
+    @Test
+    fun `context name falls back to english for an app language without an entry`() {
+        assertEquals("Mishary Alafasy", reciter().getLocalizedName(contextWithAppLanguage("fr")))
+    }
+
+    @Test
+    fun `context name returns the cached name without reading the app language`() {
+        val context = mockk<Context>() // any preferences access would throw
+
+        assertEquals("Cached", reciter(localizedName = "Cached").getLocalizedName(context))
+    }
+
+    @Test
+    fun `context nationality uses the app language setting`() {
+        assertEquals("كويتي", reciter().getLocalizedNationality(contextWithAppLanguage("ar")))
+    }
+
+    @Test
+    fun `context nationality falls back to english for an app language without an entry`() {
+        assertEquals("Kuwaiti", reciter().getLocalizedNationality(contextWithAppLanguage("fr")))
+    }
+
+    @Test
+    fun `context nationality returns the cached value without reading the app language`() {
+        val context = mockk<Context>() // any preferences access would throw
+
+        assertEquals(
+            "Cached",
+            reciter(localizedNationality = "Cached").getLocalizedNationality(context)
+        )
     }
 }
