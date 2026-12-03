@@ -32,6 +32,10 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
 
     private var reciters: List<Reciter> = emptyList()
 
+    init {
+        refresh()
+    }
+
     fun reciterAt(position: Int): Reciter = reciters[position]
 
     override suspend fun loadDownloads(): List<DisplayableDownload> {

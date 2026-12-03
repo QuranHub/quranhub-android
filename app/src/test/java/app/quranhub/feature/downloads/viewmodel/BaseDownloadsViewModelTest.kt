@@ -32,6 +32,10 @@ class BaseDownloadsViewModelTest {
         var loadCalls = 0
             private set
 
+        init {
+            refresh()
+        }
+
         override suspend fun loadDownloads(): List<DisplayableDownload> = load(++loadCalls)
     }
 
