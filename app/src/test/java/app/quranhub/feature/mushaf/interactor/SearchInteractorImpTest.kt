@@ -38,19 +38,24 @@ class SearchInteractorImpTest {
     private fun List<SearchModel>.ids() = map { it.id }.toSet()
 
     @Test
-    fun `every result is tagged with the hezb and quarter containing its aya`() = runTest {
+    fun `results are tagged with the hezb and quarter of the quarter holding their aya`() = runTest {
         val results = interactor.searchAya(term)
 
-        val ranges = quarterRanges()
-        fun quarterOf(ayaId: Int) = ranges.entries.first { ayaId in it.value }.key
-
-        val actual = results.associate { it.id to (it.hezb to it.quarter) }
-
-        assertTrue(results.isNotEmpty())
-        assertEquals(
-            results.associate { it.id to ((quarterOf(it.id) - 1) / 4 % 2 + 1 to (quarterOf(it.id) - 1) % 4 + 1) },
-            actual
+        // Explicit anchors, not derived from the production formula: (quarter id) to (hezb, quarter).
+        // Quarters 1-4 are hezb 1 of juz 1, 5-8 hezb 2 of juz 1, 9-12 hezb 1 of juz 2, 13-16 hezb 2 of juz 2.
+        val expected = mapOf(
+            1 to (1 to 1), 4 to (1 to 4), 5 to (2 to 1), 8 to (2 to 4),
+            9 to (1 to 1), 12 to (1 to 4), 13 to (2 to 1), 16 to (2 to 4)
         )
+        expected.forEach { (quarterId, tag) ->
+            val inQuarter = results.filter { it.id in quarterRange(quarterId) }
+            assertTrue("no match in quarter $quarterId", inQuarter.isNotEmpty())
+            assertEquals(
+                "quarter $quarterId",
+                inQuarter.map { it.id to tag }.toSet(),
+                inQuarter.map { it.id to (it.hezb to it.quarter) }.toSet()
+            )
+        }
     }
 
     @Test
@@ -134,6 +139,7 @@ class SearchInteractorImpTest {
         )
 
         // Juz 1 hezb 1 quarter 4 is quarter id 4; Al-Baqarah starts in quarter 1 and spans it.
+        assertTrue(results.isNotEmpty())
         assertTrue(results.all { it.sura == 2 && it.id in quarterRange(4) && it.quarter == 4 })
     }
 

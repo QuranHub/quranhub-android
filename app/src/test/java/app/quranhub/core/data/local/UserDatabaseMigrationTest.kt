@@ -135,9 +135,10 @@ class UserDatabaseMigrationTest {
             close()
         }
 
-        assertThrows(SQLiteException::class.java) {
+        val failure = assertThrows(SQLiteException::class.java) {
             helper.runMigrationsAndValidate(TEST_DB, 4, true)
         }
+        assertTrue(failure.toString(), failure.message.orEmpty().contains("NOT NULL"))
     }
 
     @Test
