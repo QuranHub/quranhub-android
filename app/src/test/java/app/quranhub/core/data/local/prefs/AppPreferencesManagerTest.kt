@@ -235,9 +235,11 @@ class AppPreferencesManagerTest {
     }
 
     @Test
-    fun `persisting a null reciter sheikh currently throws`() {
-        // The `!!` in persistReciterSheikhSetting makes the nullable parameter a trap: callers
-        // must use resetReciterSheikhSetting to clear. Pinned so a change is deliberate.
+    fun `KNOWN ISSUE persisting a null reciter sheikh throws`() {
+        // The parameter is `String?` but the `!!` in persistReciterSheikhSetting makes null throw
+        // an NPE, so the nullable type is a trap: callers must use resetReciterSheikhSetting to
+        // clear. When the parameter becomes non-null (or null is made to clear the setting),
+        // replace this test with one asserting that behavior.
         assertThrows(NullPointerException::class.java) {
             AppPreferencesManager.persistReciterSheikhSetting(context, null)
         }
@@ -260,22 +262,31 @@ class AppPreferencesManagerTest {
     }
 
     @Test
-    fun `persisted zoom scale above the maximum is clamped`() {
+    fun `persisted zoom scale above the maximum is clamped on write`() {
         AppPreferencesManager.persistQuranPageZoomScaleSetting(context, 3f)
 
+        // Read the raw store: the getter normalizes too, so it would hide a missing write clamp.
         assertEquals(
             QuranPageZoom.MAX_SCALE,
-            AppPreferencesManager.getQuranPageZoomScaleSetting(context),
+            context.preferences("mushaf_prefs").getFloat("PREF_QURAN_PAGE_SCALE", 0f),
             0f
         )
     }
 
     @Test
-    fun `zoom scale read from a drifted stored value is normalized`() {
-        // A value written by an older build or with float drift must not leak out un-normalized.
-        context.preferences("mushaf_prefs").edit().putFloat("PREF_QURAN_PAGE_SCALE", 0.99999994f).apply()
+    fun `zoom scale read from a stored value below the minimum is clamped`() {
+        context.preferences("mushaf_prefs").edit().putFloat("PREF_QURAN_PAGE_SCALE", 0.5f).apply()
 
-        assertEquals(1f, AppPreferencesManager.getQuranPageZoomScaleSetting(context), 0f)
+        assertEquals(QuranPageZoom.MIN_SCALE, AppPreferencesManager.getQuranPageZoomScaleSetting(context), 0f)
+    }
+
+    @Test
+    fun `zoom scale read from a stored value with float drift is rounded`() {
+        // 1.1000001f is a different float from 1.1f and lies inside the valid range, so only the
+        // rounding step (not clamping) can bring it back to 1.1f.
+        context.preferences("mushaf_prefs").edit().putFloat("PREF_QURAN_PAGE_SCALE", 1.1000001f).apply()
+
+        assertEquals(1.1f, AppPreferencesManager.getQuranPageZoomScaleSetting(context), 0f)
     }
 
     // endregion
