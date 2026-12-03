@@ -478,7 +478,7 @@ class BookmarksViewModelTest {
         }
 
     @Test
-    fun `KNOWN ISSUE a slower older reload overwrites the result of a newer reload`() =
+    fun `a slower older reload does not overwrite the result of a newer reload`() =
         runTest(mainDispatcherRule.dispatcher) {
             seedTwoBookmarks()
             val viewModel = createViewModel()
@@ -503,9 +503,31 @@ class BookmarksViewModelTest {
             olderReloadMayReturn.complete(Unit)
             runCurrent()
 
-            // Expected: the newer data (type 1). Today the stale snapshot (type 2) wins, because
-            // reloads are independent launches and the older one is never cancelled.
-            assertEquals(2, viewModel.uiState.value.bookmarks.single().bookmarkType)
+            // The older reload was cancelled when the newer one started, so the newer data stays.
+            assertEquals(1, viewModel.uiState.value.bookmarks.single().bookmarkType)
+        }
+
+    @Test
+    fun `a superseded reload reports no error`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedTwoBookmarks()
+            val viewModel = createViewModel()
+            val olderReloadMayReturn = CompletableDeferred<Unit>()
+            interactor.onGetBookmarks = {
+                if (interactor.getBookmarksCalls == 2) olderReloadMayReturn.await()
+                null
+            }
+
+            viewModel.bookmarksEvents.test {
+                viewModel.deleteBookmark(10)
+                runCurrent()
+                viewModel.changeBookmarkType(bookmarkId = 11, bookmarkTypeId = 1)
+                runCurrent()
+                olderReloadMayReturn.complete(Unit)
+                runCurrent()
+
+                expectNoEvents()
+            }
         }
 
     @Test

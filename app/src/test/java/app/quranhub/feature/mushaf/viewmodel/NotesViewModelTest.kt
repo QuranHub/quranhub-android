@@ -352,7 +352,7 @@ class NotesViewModelTest {
         }
 
     @Test
-    fun `KNOWN ISSUE a slower older reload overwrites the result of a newer reload`() =
+    fun `a slower older reload does not overwrite the result of a newer reload`() =
         runTest(mainDispatcherRule.dispatcher) {
             seedTwoNotes()
             val viewModel = createViewModel()
@@ -377,10 +377,32 @@ class NotesViewModelTest {
             olderReloadMayReturn.complete(Unit)
             runCurrent()
 
-            // Expected: only note 2 (the delete's newer reload). Today the stale snapshot, which
-            // still contains note 1, wins, because reloads are independent launches and the older
-            // one is never cancelled.
-            assertEquals(listOf(1, 2), viewModel.uiState.value.notes.map { it.ayaId })
+            // The older reload (whose stale snapshot still contains note 1) was cancelled when
+            // the newer one started, so only note 2 remains.
+            assertEquals(listOf(2), viewModel.uiState.value.notes.map { it.ayaId })
+        }
+
+    @Test
+    fun `a superseded reload reports no error`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedTwoNotes()
+            val viewModel = createViewModel()
+            val olderReloadMayReturn = CompletableDeferred<Unit>()
+            interactor.onGetNotes = {
+                if (interactor.getNotesCalls == 2) olderReloadMayReturn.await()
+                null
+            }
+
+            viewModel.notesEvents.test {
+                viewModel.updateNote(Note(ayaId = 2, noteType = 1, noteText = "edited", noteRecorderPath = null))
+                runCurrent()
+                viewModel.deleteNote(1)
+                runCurrent()
+                olderReloadMayReturn.complete(Unit)
+                runCurrent()
+
+                expectNoEvents()
+            }
         }
 
     @Test
