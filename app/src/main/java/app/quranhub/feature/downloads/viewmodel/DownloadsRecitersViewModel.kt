@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import app.quranhub.feature.downloads.model.DisplayableDownload
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DownloadsRecitersViewModel @JvmOverloads constructor(
     application: Application,
@@ -93,8 +94,11 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             try {
                 val reciter = reciters[position]
-                if (store.reciterById(reciter.id) == null) {
-                    store.insertReciter(reciter)
+                // Room's blocking DAO calls throw on the main thread.
+                withContext(workDispatcher) {
+                    if (store.reciterById(reciter.id) == null) {
+                        store.insertReciter(reciter)
+                    }
                 }
                 audioDownloads.registerReciterRecitation(recitationId, reciter.id)
                 emitEvent(
