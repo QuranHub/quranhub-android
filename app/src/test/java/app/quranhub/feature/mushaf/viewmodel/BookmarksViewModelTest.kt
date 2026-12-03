@@ -442,6 +442,73 @@ class BookmarksViewModelTest {
         }
 
     @Test
+    fun `reload after a type change keeps the search query filter type and edit mode`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedTwoBookmarks()
+            val viewModel = createViewModel()
+            viewModel.onEditClicked()
+            viewModel.onSearchQueryChanged("query")
+            viewModel.onFilterTypeSelected(2)
+
+            viewModel.changeBookmarkType(bookmarkId = 10, bookmarkTypeId = 2)
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals("query", state.searchQuery)
+            assertEquals(2, state.filterType)
+            assertTrue(state.isEditMode)
+            assertEquals(2, state.bookmarks.first { it.bookmarkId == 10 }.bookmarkType)
+        }
+
+    @Test
+    fun `a delete followed by a type change once each reload finished shows both changes`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedTwoBookmarks()
+            val viewModel = createViewModel()
+
+            viewModel.deleteBookmark(10)
+            runCurrent()
+            viewModel.changeBookmarkType(bookmarkId = 11, bookmarkTypeId = 1)
+            runCurrent()
+
+            val bookmarks = viewModel.uiState.value.bookmarks
+            assertEquals(listOf(11), bookmarks.map { it.bookmarkId })
+            assertEquals(1, bookmarks.single().bookmarkType)
+            assertEquals(green.colorIndex, bookmarks.single().colorIndex)
+        }
+
+    @Test
+    fun `KNOWN ISSUE a slower older reload overwrites the result of a newer reload`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedTwoBookmarks()
+            val viewModel = createViewModel()
+            // The reload started by the delete reads its snapshot immediately but returns late.
+            val olderReloadMayReturn = CompletableDeferred<Unit>()
+            interactor.onGetBookmarks = {
+                if (interactor.getBookmarksCalls == 2) {
+                    val snapshot = interactor.bookmarks.toList()
+                    olderReloadMayReturn.await()
+                    snapshot
+                } else {
+                    null
+                }
+            }
+
+            viewModel.deleteBookmark(10)
+            runCurrent()
+            viewModel.changeBookmarkType(bookmarkId = 11, bookmarkTypeId = 1)
+            runCurrent()
+            assertEquals(1, viewModel.uiState.value.bookmarks.single().bookmarkType)
+
+            olderReloadMayReturn.complete(Unit)
+            runCurrent()
+
+            // Expected: the newer data (type 1). Today the stale snapshot (type 2) wins, because
+            // reloads are independent launches and the older one is never cancelled.
+            assertEquals(2, viewModel.uiState.value.bookmarks.single().bookmarkType)
+        }
+
+    @Test
     fun `failed delete shows an error keeps the list and does not reload`() =
         runTest(mainDispatcherRule.dispatcher) {
             seedTwoBookmarks()
@@ -521,7 +588,7 @@ class BookmarksViewModelTest {
         val deletedIds = mutableListOf<Int>()
         val typeChanges = mutableListOf<Pair<Int, Int>>()
 
-        var onGetBookmarks: (suspend () -> List<AyaBookmark>)? = null
+        var onGetBookmarks: (suspend () -> List<AyaBookmark>?)? = null
         var onGetTypes: (suspend () -> List<BookmarkType>)? = null
         var onGetHizbQuarter: (suspend (Int) -> HizbQuarterDataModel?)? = null
         var onDelete: (suspend (Int) -> Unit)? = null
