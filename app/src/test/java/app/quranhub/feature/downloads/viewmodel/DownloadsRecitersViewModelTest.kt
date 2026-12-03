@@ -5,6 +5,7 @@ import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.model.ReciterModel
+import app.quranhub.core.data.util.AudioDownloadsStore
 import app.quranhub.feature.downloads.viewmodel.BaseDownloadsViewModel.DownloadsEvent
 import app.quranhub.testutil.FakeAudioDownloadsStore
 import app.quranhub.testutil.FakeQuranAudioDeletion
@@ -13,6 +14,7 @@ import app.quranhub.testutil.FakeRemoteReciters
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplicationWithPreferences
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -26,6 +28,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
+import kotlin.coroutines.CoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DownloadsRecitersViewModelTest {
@@ -382,6 +385,84 @@ class DownloadsRecitersViewModelTest {
                 runCurrent()
 
                 expectNoEvents()
+            }
+        }
+
+    // endregion
+
+    // region threading
+
+    /** Runs everything it dispatches on [delegate] and flags that it is doing so, see [isRunning]. */
+    private class WorkMarkingDispatcher(private val delegate: CoroutineDispatcher) :
+        CoroutineDispatcher() {
+        var isRunning = false
+            private set
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            delegate.dispatch(context, Runnable {
+                isRunning = true
+                try {
+                    block.run()
+                } finally {
+                    isRunning = false
+                }
+            })
+        }
+    }
+
+    /** Records, for each blocking DAO-backed call, whether it ran on the work dispatcher. */
+    private class ThreadRecordingStore(
+        private val delegate: AudioDownloadsStore,
+        private val onWorkDispatcher: () -> Boolean
+    ) : AudioDownloadsStore by delegate {
+        val calls = mutableListOf<Pair<String, Boolean>>()
+
+        override fun reciterById(reciterId: String): Reciter? {
+            calls += "reciterById" to onWorkDispatcher()
+            return delegate.reciterById(reciterId)
+        }
+
+        override fun insertReciter(reciter: Reciter) {
+            calls += "insertReciter" to onWorkDispatcher()
+            delegate.insertReciter(reciter)
+        }
+    }
+
+    @Test
+    fun `downloading an item does its blocking reciter lookup and insert on the work dispatcher`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedRemote("a")
+            val workDispatcher = WorkMarkingDispatcher(StandardTestDispatcher(testScheduler))
+            val recordingStore = ThreadRecordingStore(store) { workDispatcher.isRunning }
+            val viewModel = DownloadsRecitersViewModel(
+                application, 0, remote, recordingStore, deletion, downloads, workDispatcher
+            )
+            runCurrent()
+
+            viewModel.onDownloadItem(0)
+            runCurrent()
+
+            assertEquals(
+                listOf("reciterById" to true, "insertReciter" to true),
+                recordingStore.calls
+            )
+        }
+
+    @Test
+    fun `downloading an item still opens the amount dialog when the work runs on another dispatcher`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedRemote("a")
+            val workDispatcher = WorkMarkingDispatcher(StandardTestDispatcher(testScheduler))
+            val viewModel = DownloadsRecitersViewModel(
+                application, 0, remote, store, deletion, downloads, workDispatcher
+            )
+            runCurrent()
+
+            viewModel.events.test {
+                viewModel.onDownloadItem(0)
+                runCurrent()
+
+                assertEquals(DownloadsEvent.OpenAudioDownloadAmountDialog(0, "a"), awaitItem())
             }
         }
 
