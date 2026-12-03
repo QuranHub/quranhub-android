@@ -317,6 +317,73 @@ class NotesViewModelTest {
         }
 
     @Test
+    fun `reload after an update keeps the search query filter type and edit mode`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedTwoNotes()
+            val viewModel = createViewModel()
+            viewModel.onNoteEditClicked()
+            viewModel.onSearchQueryChanged("query")
+            viewModel.onFilterTypeSelected(2)
+
+            viewModel.updateNote(Note(ayaId = 1, noteType = 1, noteText = "edited", noteRecorderPath = null))
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals("query", state.searchQuery)
+            assertEquals(2, state.filterType)
+            assertTrue(state.isEditMode)
+            assertEquals("edited", state.notes.first { it.ayaId == 1 }.noteText)
+        }
+
+    @Test
+    fun `an update followed by a delete once each reload finished shows both changes`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedTwoNotes()
+            val viewModel = createViewModel()
+
+            viewModel.updateNote(Note(ayaId = 2, noteType = 1, noteText = "edited", noteRecorderPath = null))
+            runCurrent()
+            viewModel.deleteNote(1)
+            runCurrent()
+
+            val notes = viewModel.uiState.value.notes
+            assertEquals(listOf(2), notes.map { it.ayaId })
+            assertEquals("edited", notes.single().noteText)
+        }
+
+    @Test
+    fun `KNOWN ISSUE a slower older reload overwrites the result of a newer reload`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedTwoNotes()
+            val viewModel = createViewModel()
+            // The reload started by the update reads its snapshot immediately but returns late.
+            val olderReloadMayReturn = CompletableDeferred<Unit>()
+            interactor.onGetNotes = {
+                if (interactor.getNotesCalls == 2) {
+                    val snapshot = interactor.notes.toList()
+                    olderReloadMayReturn.await()
+                    snapshot
+                } else {
+                    null
+                }
+            }
+
+            viewModel.updateNote(Note(ayaId = 2, noteType = 1, noteText = "edited", noteRecorderPath = null))
+            runCurrent()
+            viewModel.deleteNote(1)
+            runCurrent()
+            assertEquals(listOf(2), viewModel.uiState.value.notes.map { it.ayaId })
+
+            olderReloadMayReturn.complete(Unit)
+            runCurrent()
+
+            // Expected: only note 2 (the delete's newer reload). Today the stale snapshot, which
+            // still contains note 1, wins, because reloads are independent launches and the older
+            // one is never cancelled.
+            assertEquals(listOf(1, 2), viewModel.uiState.value.notes.map { it.ayaId })
+        }
+
+    @Test
     fun `failed delete shows an error keeps the list and does not reload`() =
         runTest(mainDispatcherRule.dispatcher) {
             seedTwoNotes()
@@ -361,7 +428,7 @@ class NotesViewModelTest {
         val editedNotes = mutableListOf<Note>()
         val deletedAyaIds = mutableListOf<Int>()
 
-        var onGetNotes: (suspend () -> List<DisplayedNote>)? = null
+        var onGetNotes: (suspend () -> List<DisplayedNote>?)? = null
         var onEdit: (suspend (Note) -> Unit)? = null
         var onDelete: (suspend (Int) -> Unit)? = null
 
