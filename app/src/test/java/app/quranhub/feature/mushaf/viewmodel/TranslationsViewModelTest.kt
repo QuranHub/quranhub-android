@@ -206,9 +206,11 @@ class TranslationsViewModelTest {
         }
 
     @Test
-    fun `KNOWN ISSUE a null language code fails the fetch with FetchFailed via a swallowed NullPointerException`() =
+    fun `a null language code reports FetchFailed without querying the remote`() =
         runTest(mainDispatcherRule.dispatcher) {
-            // fetchTranslationBooks() uses languageCode!!; the NPE is caught by the generic catch.
+            // Reached via a NullPointerException from `languageCode!!` that the generic catch in
+            // fetchTranslationBooks() swallows; an explicit null check would be cleaner.
+            // The user-visible outcome (FetchFailed, no crash) is what is asserted here.
             val viewModel = createViewModel(languageCode = null)
 
             assertTrue(remote.requestedLanguages.isEmpty())
