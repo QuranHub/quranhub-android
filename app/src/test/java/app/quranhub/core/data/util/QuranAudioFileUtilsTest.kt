@@ -29,9 +29,24 @@ class QuranAudioFileUtilsTest {
     }
 
     @Test
-    fun `getFileName keeps three digit sura and aya as is`() {
+    fun `getFileName keeps a three digit aya as is`() {
         assertEquals("002286.mp3", QuranAudioFileUtils.getFileName(sura = 2, aya = 286))
+    }
+
+    @Test
+    fun `getFileName keeps three digit sura and aya as is`() {
         assertEquals("999999.mp3", QuranAudioFileUtils.getFileName(sura = 999, aya = 999))
+    }
+
+    /**
+     * KNOWN ISSUE (characterization test, not desired behavior): a negative number is not
+     * rejected. Its minus sign counts as a digit, so `-1` is "padded" to `0-1` and the result is
+     * a malformed file name instead of `null`. Callers pass one-based numbers, so this is not
+     * reachable from the UI today. If input validation is added, flip this to `assertNull`.
+     */
+    @Test
+    fun `KNOWN ISSUE getFileName does not reject a negative sura`() {
+        assertEquals("0-1001.mp3", QuranAudioFileUtils.getFileName(sura = -1, aya = 1))
     }
 
     @Test
@@ -70,11 +85,15 @@ class QuranAudioFileUtilsTest {
     }
 
     @Test
-    fun `relative dir path with sheikh appends the sheikh directory with a trailing separator`() {
+    fun `relative dir path with sheikh appends the sheikh directory to hafs with a trailing separator`() {
         assertEquals(
             "/.quran_audio/hafs/husary/",
             QuranAudioFileUtils.getLocalRelativeDirPath(Constants.Recitation.HAFS_ID, "husary")
         )
+    }
+
+    @Test
+    fun `relative dir path with sheikh appends the sheikh directory to warsh with a trailing separator`() {
         assertEquals(
             "/.quran_audio/warsh/ibrahim_aldosary/",
             QuranAudioFileUtils.getLocalRelativeDirPath(
@@ -163,18 +182,30 @@ class QuranAudioFileUtilsTest {
     }
 
     @Test
-    fun `local dir path is null for an unknown recitation even when storage is available`() {
+    fun `local dir path for a sheikh is null for an unknown recitation even when storage is available`() {
         val context = contextWithExternalFilesDir(File("/storage/emulated/0/files"))
 
         assertNull(QuranAudioFileUtils.getLocalDirPath(context, UNKNOWN_RECITATION_ID, "husary"))
+    }
+
+    @Test
+    fun `local dir path for a recitation is null for an unknown recitation even when storage is available`() {
+        val context = contextWithExternalFilesDir(File("/storage/emulated/0/files"))
+
         assertNull(QuranAudioFileUtils.getLocalDirPath(context, UNKNOWN_RECITATION_ID))
     }
 
     @Test
-    fun `local dir path is null when external storage is not mounted`() {
+    fun `local dir path for a recitation is null when external storage is not mounted`() {
         val context = contextWithExternalFilesDir(null)
 
         assertNull(QuranAudioFileUtils.getLocalDirPath(context, Constants.Recitation.HAFS_ID))
+    }
+
+    @Test
+    fun `local dir path for a sheikh is null when external storage is not mounted`() {
+        val context = contextWithExternalFilesDir(null)
+
         assertNull(
             QuranAudioFileUtils.getLocalDirPath(context, Constants.Recitation.HAFS_ID, "husary")
         )

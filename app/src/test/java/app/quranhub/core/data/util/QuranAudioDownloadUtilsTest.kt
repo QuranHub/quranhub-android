@@ -55,22 +55,22 @@ class QuranAudioDownloadUtilsTest {
         assertNull(QuranAudioDownloadUtils.getDownloadUrlPath(HAFS_ID, "nobody", 1, 1000))
     }
 
+    /*
+     * KNOWN ISSUE (#406): the three tests below are characterization tests, not desired behavior.
+     * `getDownloadUrlPath` documents `null` for incorrect args, but for an unknown sheikh, an
+     * unknown recitation id, or a sheikh paired with the wrong recitation it returns a path with
+     * an EMPTY repo segment ("//verses/001001.mp3"), which would build a malformed download URL.
+     * When #406 is fixed, flip all three to `assertNull`.
+     */
+
     @Test
     fun `KNOWN ISSUE a sheikh paired with the wrong recitation yields an empty repo segment`() {
-        // Same known issue as below: the unsupported pair is not rejected with null.
         assertEquals(
             "//verses/001001.mp3",
             QuranAudioDownloadUtils.getDownloadUrlPath(HAFS_ID, "ibrahim_aldosary", 1, 1)
         )
     }
 
-    /**
-     * KNOWN ISSUE (characterization test, not desired behavior): for an unknown sheikh, or a
-     * sheikh paired with the wrong recitation, `getDownloadUrlPath` documents `null` for incorrect
-     * args but actually returns a path with an EMPTY repo segment ("//verses/001001.mp3"), which
-     * would build a malformed download URL. When fixed (return `null`), update this test.
-     * Tracked in #382.
-     */
     @Test
     fun `KNOWN ISSUE unknown sheikh yields a path with an empty repo segment instead of null`() {
         assertEquals(
