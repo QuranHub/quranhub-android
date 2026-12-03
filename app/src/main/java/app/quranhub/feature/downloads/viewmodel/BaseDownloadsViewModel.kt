@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
  */
 abstract class BaseDownloadsViewModel(
     application: Application,
-    private val workDispatcher: CoroutineDispatcher = Dispatchers.IO
+    protected val workDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : AndroidViewModel(application) {
 
     /**
