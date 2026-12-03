@@ -34,10 +34,15 @@ class AudioDownloadAmountViewModelTest {
 
     @Test
     fun `the initial sura is preselected with the download sura option`() {
-        val state = viewModel.uiState.value
+        val initial = viewModel.uiState.value
 
-        assertEquals(18, state.suraId)
-        assertEquals(AudioDownloadAmountViewModel.AudioDownloadAmountUiState().selectedOption, state.selectedOption)
+        assertEquals(18, initial.suraId)
+        // OPTION_DOWNLOAD_SURA is private, so compare with what the sura option itself selects
+        // (not with the UiState default, which would only prove the default equals itself).
+        viewModel.onSuraDownloadOptionSelected()
+        assertEquals(viewModel.uiState.value.selectedOption, initial.selectedOption)
+        viewModel.onDownloadAllOptionSelected()
+        assertNotEquals(viewModel.uiState.value.selectedOption, initial.selectedOption)
     }
 
     @Test
