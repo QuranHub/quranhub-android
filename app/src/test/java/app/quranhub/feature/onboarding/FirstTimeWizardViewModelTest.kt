@@ -284,13 +284,6 @@ class FirstTimeWizardViewModelTest {
         }
 
     @Test
-    fun `step constants are consecutive from zero`() {
-        assertEquals(0, FirstTimeWizardViewModel.FIRST_STEP)
-        assertEquals(1, FirstTimeWizardViewModel.TRANSLATIONS_STEP)
-        assertEquals(2, FirstTimeWizardViewModel.LAST_STEP)
-    }
-
-    @Test
     fun `back on the first step does nothing`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()

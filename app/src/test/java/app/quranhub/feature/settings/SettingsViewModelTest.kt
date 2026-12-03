@@ -85,8 +85,12 @@ class SettingsViewModelTest {
 
     private fun reciter(id: String, names: Map<String, String>) = ReciterModel(id = id, name = names)
 
-    private suspend fun SettingsViewModel.assertNoEvents() {
-        events.test { expectNoEvents() }
+    private suspend fun SettingsViewModel.assertNoEvents(testScope: TestScope) {
+        events.test {
+            // events are sent from viewModelScope.launch, which only runs once the scheduler advances
+            testScope.runCurrent()
+            expectNoEvents()
+        }
     }
 
     // region loading
@@ -263,7 +267,7 @@ class SettingsViewModelTest {
 
             assertEquals(before, viewModel.uiState.value)
             assertEquals("book-1", AppPreferencesManager.getQuranTranslationBook(application))
-            viewModel.assertNoEvents()
+            viewModel.assertNoEvents(this)
         }
 
     @Test
@@ -277,7 +281,7 @@ class SettingsViewModelTest {
             Locale.setDefault(Locale.forLanguageTag("ar"))
 
             assertEquals("ar", AppPreferencesManager.getAppLangSetting(application))
-            viewModel.assertNoEvents()
+            viewModel.assertNoEvents(this)
         }
 
     // endregion
@@ -316,7 +320,7 @@ class SettingsViewModelTest {
 
             assertEquals(english, viewModel.uiState.value.appLangIndex)
             assertEquals("en", AppPreferencesManager.getAppLangSetting(application))
-            viewModel.assertNoEvents()
+            viewModel.assertNoEvents(this)
         }
 
     // endregion

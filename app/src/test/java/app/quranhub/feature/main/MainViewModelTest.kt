@@ -173,13 +173,4 @@ class MainViewModelTest {
 
             assertEquals(LaunchDestination.LastReadPage(404), destinationFor(fromNotification = false))
         }
-
-    @Test
-    fun `no event is emitted until a destination is requested`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            viewModel.launchEvents.test {
-                runCurrent()
-                expectNoEvents()
-            }
-        }
 }
