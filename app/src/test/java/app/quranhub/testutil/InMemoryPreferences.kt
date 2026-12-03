@@ -26,28 +26,45 @@ class InMemoryPreferencesApplication : Application() {
         getSharedPreferences(name, MODE_PRIVATE) as InMemorySharedPreferences
 }
 
-/** Minimal in-memory [SharedPreferences]; edits are applied on `apply()`/`commit()` like the real one. */
+/**
+ * Minimal in-memory [SharedPreferences]. Edits are applied on `apply()`/`commit()` (both
+ * synchronously), and the editor follows the Android semantics tests can observe:
+ * `putString`/`putStringSet` with `null` removes the key, `clear()` is applied before the puts of
+ * the same editor regardless of call order, and a getter for a key stored with another type throws
+ * [ClassCastException].
+ *
+ * Known deviations from Android (do not rely on them in tests, and don't assume this fake proves
+ * the behavior):
+ * - Change listeners are never notified; (un)registering is a no-op.
+ * - Nothing is persisted to disk and there is no `apply()` vs `commit()` asynchrony; `commit()`
+ *   always returns `true`.
+ * - `getStringSet` returns the stored instance, not a defensive copy.
+ * - The `mode` passed to `getSharedPreferences` is ignored.
+ */
 class InMemorySharedPreferences : SharedPreferences {
 
-    private val values = mutableMapOf<String, Any?>()
+    private val values = mutableMapOf<String, Any>()
 
     override fun getAll(): MutableMap<String, *> = values.toMutableMap()
 
     override fun getString(key: String, defValue: String?): String? =
-        values[key] as? String ?: defValue
+        if (key in values) values[key] as String else defValue
 
     @Suppress("UNCHECKED_CAST")
     override fun getStringSet(key: String, defValues: MutableSet<String>?): MutableSet<String>? =
-        values[key] as? MutableSet<String> ?: defValues
+        if (key in values) values[key] as MutableSet<String> else defValues
 
-    override fun getInt(key: String, defValue: Int): Int = values[key] as? Int ?: defValue
+    override fun getInt(key: String, defValue: Int): Int =
+        if (key in values) values[key] as Int else defValue
 
-    override fun getLong(key: String, defValue: Long): Long = values[key] as? Long ?: defValue
+    override fun getLong(key: String, defValue: Long): Long =
+        if (key in values) values[key] as Long else defValue
 
-    override fun getFloat(key: String, defValue: Float): Float = values[key] as? Float ?: defValue
+    override fun getFloat(key: String, defValue: Float): Float =
+        if (key in values) values[key] as Float else defValue
 
     override fun getBoolean(key: String, defValue: Boolean): Boolean =
-        values[key] as? Boolean ?: defValue
+        if (key in values) values[key] as Boolean else defValue
 
     override fun contains(key: String): Boolean = values.containsKey(key)
 
@@ -62,14 +79,11 @@ class InMemorySharedPreferences : SharedPreferences {
     ) = Unit
 
     private inner class Editor : SharedPreferences.Editor {
-        private val pending = mutableMapOf<String, Any?>()
-        private val removed = mutableSetOf<String>()
+        // Last write per key wins; a null value means "remove", as on Android.
+        private val modified = mutableMapOf<String, Any?>()
         private var clearAll = false
 
-        private fun put(key: String, value: Any?) = apply {
-            removed.remove(key)
-            pending[key] = value
-        }
+        private fun put(key: String, value: Any?) = apply { modified[key] = value }
 
         override fun putString(key: String, value: String?) = put(key, value)
         override fun putStringSet(key: String, values: MutableSet<String>?) = put(key, values)
@@ -78,21 +92,16 @@ class InMemorySharedPreferences : SharedPreferences {
         override fun putFloat(key: String, value: Float) = put(key, value)
         override fun putBoolean(key: String, value: Boolean) = put(key, value)
 
-        override fun remove(key: String) = apply {
-            pending.remove(key)
-            removed.add(key)
-        }
+        override fun remove(key: String) = apply { modified[key] = null }
 
-        override fun clear() = apply {
-            pending.clear()
-            removed.clear()
-            clearAll = true
-        }
+        // Like Android: puts made before clear() in the same editor still take effect.
+        override fun clear() = apply { clearAll = true }
 
         override fun commit(): Boolean {
             if (clearAll) values.clear()
-            removed.forEach { values.remove(it) }
-            values.putAll(pending)
+            for ((key, value) in modified) {
+                if (value == null) values.remove(key) else values[key] = value
+            }
             return true
         }
 
