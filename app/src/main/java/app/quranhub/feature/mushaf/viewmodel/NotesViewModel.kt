@@ -8,6 +8,8 @@ import app.quranhub.core.data.local.entity.Note
 import app.quranhub.feature.mushaf.interactor.NotesInteractor
 import app.quranhub.feature.mushaf.interactor.NotesInteractorImp
 import app.quranhub.feature.mushaf.model.DisplayedNote
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,12 +46,16 @@ class NotesViewModel @JvmOverloads constructor(
     private val _notesEvents = Channel<NotesEvent>(Channel.BUFFERED)
     val notesEvents: Flow<NotesEvent> = _notesEvents.receiveAsFlow()
 
+    /** The in-flight reload, if any. Only the latest reload may publish its result. */
+    private var reloadJob: Job? = null
+
     init {
         loadNotes()
     }
 
     private fun loadNotes() {
-        viewModelScope.launch {
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
             try {
                 val displayedNotes = interactor.getNotes()
                 _uiState.update {
@@ -59,6 +65,9 @@ class NotesViewModel @JvmOverloads constructor(
                         isListEditable = displayedNotes.isNotEmpty()
                     )
                 }
+            } catch (e: CancellationException) {
+                // A newer reload superseded this one: it owns the state and the error reporting now.
+                throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(loading = false) }
                 _notesEvents.send(NotesEvent.ShowError(context.getString(R.string.data_failed)))
