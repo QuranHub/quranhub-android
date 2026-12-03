@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -66,7 +67,7 @@ class AyaRepeatPolicyTest {
 
         policy.onCompletion(Constants.Quran.NUM_OF_VERSES)
 
-        assertEquals(true, SharedRepeatModel.isRepeatModelChanged)
+        assertTrue(SharedRepeatModel.isRepeatModelChanged)
         assertNotNull(SharedRepeatModel.repeatModel)
     }
 
