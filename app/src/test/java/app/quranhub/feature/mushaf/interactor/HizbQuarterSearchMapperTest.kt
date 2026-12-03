@@ -132,6 +132,11 @@ class HizbQuarterSearchMapperTest {
         assertEquals(0, model.quarter)
     }
 
+    /**
+     * Defensive, unreachable today: aya ids come from the Mushaf database and are always in
+     * 1..6236. Pinned so a future change that lets other ids through is noticed; whether such ids
+     * should be skipped or rejected is a product decision.
+     */
     @Test
     fun `KNOWN ISSUE aya id above the Quran size throws instead of being skipped`() = runTest {
         val failure = runCatching { map(ayaId = 6237) }.exceptionOrNull()

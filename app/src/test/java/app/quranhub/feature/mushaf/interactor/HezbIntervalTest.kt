@@ -65,9 +65,13 @@ class HezbIntervalTest {
     }
 
     @Test
-    fun `quarter ids span exactly 1 to 240 across the first and last juz`() {
-        assertEquals(1, HezbInterval.quarterId(1, 1, 1))
-        assertEquals(240, HezbInterval.quarterId(30, 2, 4))
+    fun `quarter ids across all juz hezb and quarter combinations are exactly 1 to 240 and unique`() {
+        val ids = (1..30).flatMap { juz ->
+            (1..2).flatMap { hezb -> (1..4).map { quarter -> HezbInterval.quarterId(juz, hezb, quarter) } }
+        }
+
+        assertEquals(240, ids.size)
+        assertEquals((1..240).toList(), ids.sorted())
     }
 
     @Test

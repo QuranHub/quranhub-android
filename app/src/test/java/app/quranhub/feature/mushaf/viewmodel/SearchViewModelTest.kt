@@ -91,7 +91,7 @@ class SearchViewModelTest {
         }
 
     @Test
-    fun `cancelled search does not publish a result or an error`() =
+    fun `cancelling a search does not report an error`() =
         runTest(mainDispatcherRule.dispatcher) {
             val first = CompletableDeferred<List<SearchModel>>()
             interactor.onSearchAya = { query -> if (query == "first") first.await() else emptyList() }
@@ -159,6 +159,12 @@ class SearchViewModelTest {
             }
         }
 
+    /**
+     * Defensive, unreachable today: the ViewModel's own cancellation is always followed by a new
+     * search that overwrites the state, and the interactor has no realistic path to a foreign
+     * [CancellationException] (Room suspend calls don't throw one, and `coroutineScope`/`async`
+     * rethrow the child's real exception). Pinned so a future interactor that does is noticed.
+     */
     @Test
     fun `KNOWN ISSUE cancellation thrown by the interactor leaves the state stuck on loading`() =
         runTest(mainDispatcherRule.dispatcher) {
