@@ -65,6 +65,18 @@ class QuranPageViewModelTest {
         return viewModel
     }
 
+    /**
+     * Records every `saving` value [viewModel] publishes from now on. The collector is unconfined,
+     * so even a transient `true` that is reset before the test body resumes is captured.
+     */
+    private fun TestScope.recordSavingStates(viewModel: QuranPageViewModel): List<Boolean> {
+        val states = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect { states += it.saving }
+        }
+        return states
+    }
+
     private suspend fun QuranPageViewModel.assertNoEvents() {
         events.test { expectNoEvents() }
     }
@@ -336,12 +348,13 @@ class QuranPageViewModelTest {
     fun `insertAyaBookmark does nothing when no aya is selected`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
+            val savingStates = recordSavingStates(viewModel)
 
             viewModel.insertAyaBookmark(1)
             runCurrent()
 
             assertEquals(emptyList<AyaBookmark>(), interactor.insertedBookmarks)
-            assertFalse(viewModel.uiState.value.saving)
+            assertEquals(listOf(false), savingStates) // never became true
             viewModel.assertNoEvents()
         }
 
@@ -414,12 +427,13 @@ class QuranPageViewModelTest {
     fun `addCustomBookmark does nothing when no aya is selected`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
+            val savingStates = recordSavingStates(viewModel)
 
             viewModel.addCustomBookmark("Memorize", 1)
             runCurrent()
 
             assertEquals(emptyList<Pair<Aya, BookmarkType>>(), interactor.insertedCustomBookmarks)
-            assertFalse(viewModel.uiState.value.saving)
+            assertEquals(listOf(false), savingStates) // never became true
             viewModel.assertNoEvents()
         }
 
@@ -550,12 +564,13 @@ class QuranPageViewModelTest {
     @Test
     fun `removeBookmark does nothing when no aya is selected`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
+        val savingStates = recordSavingStates(viewModel)
 
         viewModel.removeBookmark()
         runCurrent()
 
         assertEquals(emptyList<Int>(), interactor.removedBookmarkAyaIds)
-        assertFalse(viewModel.uiState.value.saving)
+        assertEquals(listOf(false), savingStates) // never became true
         viewModel.assertNoEvents()
     }
 
