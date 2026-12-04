@@ -17,7 +17,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
-class SearchViewModel(application: Application) : AndroidViewModel(application) {
+class SearchViewModel @JvmOverloads constructor(
+    application: Application,
+    private val interactor: SearchInteractor = SearchInteractorImp(application)
+) : AndroidViewModel(application) {
 
     sealed interface SearchEvent {
         data class ShowError(val message: String) : SearchEvent
@@ -29,7 +32,6 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
     )
 
     private val context: Application = application
-    private val interactor: SearchInteractor = SearchInteractorImp(application)
 
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
