@@ -8,6 +8,7 @@ import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.ReciterModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +20,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+class SettingsViewModel @JvmOverloads constructor(
+    application: Application,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val reciterNameLookup: (reciterId: String) -> String? = { reciterId ->
+        UserDatabase.getInstance(application).reciterDao.getById(reciterId)?.name
+    }
+) : AndroidViewModel(application) {
 
     sealed interface SettingsEvent {
         data class AppLanguageChanged(val langCode: String) : SettingsEvent
@@ -52,7 +59,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private fun loadSettings() {
         viewModelScope.launch {
-            val loaded = withContext(Dispatchers.IO) {
+            val loaded = withContext(ioDispatcher) {
                 val appLangIndex = Constants.Language.CODES.indexOf(
                     AppPreferencesManager.getAppLangSetting(context)
                 )
@@ -80,12 +87,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private suspend fun loadReciterName() {
         val reciterId = _uiState.value.reciterId ?: return
-        val reciterName = withContext(Dispatchers.IO) {
+        val reciterName = withContext(ioDispatcher) {
             try {
-                UserDatabase.getInstance(context)
-                    .reciterDao
-                    .getById(reciterId)
-                    ?.name
+                reciterNameLookup(reciterId)
             } catch (e: Exception) {
                 Log.e(TAG, "loadReciterName: ", e)
                 null
