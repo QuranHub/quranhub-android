@@ -6,6 +6,8 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.feature.downloads.model.DisplayableDownload
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -22,7 +24,10 @@ import kotlinx.coroutines.withContext
  * [DisplayableDownload] listing once at creation (and on [refresh]), exposed
  * as StateFlow so the listing survives rotation.
  */
-abstract class BaseDownloadsViewModel(application: Application) : AndroidViewModel(application) {
+abstract class BaseDownloadsViewModel(
+    application: Application,
+    private val workDispatcher: CoroutineDispatcher = Dispatchers.IO
+) : AndroidViewModel(application) {
 
     /**
      * One-time events emitted to the hosting screen.
@@ -82,7 +87,5 @@ abstract class BaseDownloadsViewModel(application: Application) : AndroidViewMod
 
     companion object {
         private val TAG = BaseDownloadsViewModel::class.java.simpleName
-
-        protected val workDispatcher = kotlinx.coroutines.Dispatchers.IO
     }
 }
