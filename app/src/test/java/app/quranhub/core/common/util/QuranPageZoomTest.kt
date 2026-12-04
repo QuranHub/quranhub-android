@@ -1,6 +1,8 @@
 package app.quranhub.core.common.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuranPageZoomTest {
@@ -56,15 +58,15 @@ class QuranPageZoomTest {
 
     @Test
     fun `can zoom in below maximum but not at it`() {
-        assertEquals(true, QuranPageZoom.canZoomIn(1f))
-        assertEquals(true, QuranPageZoom.canZoomIn(1.45f))
-        assertEquals(false, QuranPageZoom.canZoomIn(1.5f))
+        assertTrue(QuranPageZoom.canZoomIn(1f))
+        assertTrue(QuranPageZoom.canZoomIn(1.45f))
+        assertFalse(QuranPageZoom.canZoomIn(1.5f))
     }
 
     @Test
     fun `can zoom out above minimum but not at it`() {
-        assertEquals(true, QuranPageZoom.canZoomOut(1.5f))
-        assertEquals(true, QuranPageZoom.canZoomOut(1.05f))
-        assertEquals(false, QuranPageZoom.canZoomOut(1f))
+        assertTrue(QuranPageZoom.canZoomOut(1.5f))
+        assertTrue(QuranPageZoom.canZoomOut(1.05f))
+        assertFalse(QuranPageZoom.canZoomOut(1f))
     }
 }

@@ -1,11 +1,7 @@
 package app.quranhub.core.common.flowholder
 
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.yield
+import app.cash.turbine.test
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -18,43 +14,40 @@ class AudioPlaybackStateHolderTest {
     }
 
     @Test
-    fun `starts in STOPPED state`() = runBlocking {
-        val initial = AudioPlaybackStateHolder.state.first()
-        assertEquals(AudioPlaybackState.STOPPED, initial.state)
-        assertEquals(0L, initial.seq)
-    }
+    fun `delivers every update even when the same state repeats`() = runTest {
+        AudioPlaybackStateHolder.state.test {
+            // Initial state replayed on subscription
+            assertEquals(AudioPlaybackUpdate(AudioPlaybackState.STOPPED, 0L), awaitItem())
 
-    @Test
-    fun `delivers every update even when the same state repeats`() = runBlocking {
-        val collected = mutableListOf<AudioPlaybackUpdate>()
-        val job = launch {
-            AudioPlaybackStateHolder.state.take(4).toList(collected)
+            AudioPlaybackStateHolder.update(AudioPlaybackState.NOT_DOWNLOADED)
+            assertEquals(AudioPlaybackUpdate(AudioPlaybackState.NOT_DOWNLOADED, 1L), awaitItem())
+
+            // A plain StateFlow would conflate this equal state; the sequence number prevents that.
+            AudioPlaybackStateHolder.update(AudioPlaybackState.NOT_DOWNLOADED)
+            assertEquals(AudioPlaybackUpdate(AudioPlaybackState.NOT_DOWNLOADED, 2L), awaitItem())
+
+            AudioPlaybackStateHolder.update(AudioPlaybackState.PLAYING)
+            assertEquals(AudioPlaybackUpdate(AudioPlaybackState.PLAYING, 3L), awaitItem())
         }
-        yield() // let the collector subscribe before emitting
-        AudioPlaybackStateHolder.update(AudioPlaybackState.NOT_DOWNLOADED)
-        yield()
-        AudioPlaybackStateHolder.update(AudioPlaybackState.NOT_DOWNLOADED)
-        yield()
-        AudioPlaybackStateHolder.update(AudioPlaybackState.PLAYING)
-        job.join()
-        assertEquals(
-            listOf(
-                AudioPlaybackState.STOPPED, // initial replay on subscription
-                AudioPlaybackState.NOT_DOWNLOADED,
-                AudioPlaybackState.NOT_DOWNLOADED,
-                AudioPlaybackState.PLAYING
-            ),
-            collected.map { it.state }
-        )
-        assertEquals(listOf(0L, 1L, 2L, 3L), collected.map { it.seq })
     }
 
     @Test
-    fun `latest update is available to late collectors`() = runBlocking {
+    fun `latest update is available to late collectors`() = runTest {
         AudioPlaybackStateHolder.update(AudioPlaybackState.PAUSED)
-        assertEquals(
-            AudioPlaybackState.PAUSED,
-            AudioPlaybackStateHolder.state.first().state
-        )
+
+        AudioPlaybackStateHolder.state.test {
+            assertEquals(AudioPlaybackState.PAUSED, awaitItem().state)
+        }
+    }
+
+    @Test
+    fun `reset returns to STOPPED with sequence zero`() = runTest {
+        AudioPlaybackStateHolder.update(AudioPlaybackState.PLAYING)
+
+        AudioPlaybackStateHolder.reset()
+
+        AudioPlaybackStateHolder.state.test {
+            assertEquals(AudioPlaybackUpdate(AudioPlaybackState.STOPPED, 0L), awaitItem())
+        }
     }
 }
