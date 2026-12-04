@@ -17,7 +17,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class NotesViewModel(application: Application) : AndroidViewModel(application) {
+class NotesViewModel @JvmOverloads constructor(
+    application: Application,
+    private val interactor: NotesInteractor = NotesInteractorImp(application)
+) : AndroidViewModel(application) {
 
     sealed interface NotesEvent {
         data object ListNotEditable : NotesEvent
@@ -34,7 +37,6 @@ class NotesViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     private val context: Application = application
-    private val interactor: NotesInteractor = NotesInteractorImp(application)
 
     private val _uiState = MutableStateFlow(NotesUiState())
     val uiState: StateFlow<NotesUiState> = _uiState.asStateFlow()

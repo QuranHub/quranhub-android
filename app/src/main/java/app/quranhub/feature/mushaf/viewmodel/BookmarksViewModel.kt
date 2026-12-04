@@ -19,7 +19,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class BookmarksViewModel(application: Application) : AndroidViewModel(application) {
+class BookmarksViewModel @JvmOverloads constructor(
+    application: Application,
+    private val bookmarksInteractor: BookmarksInteractor = BookmarksInteractorImp(application)
+) : AndroidViewModel(application) {
 
     sealed interface BookmarksEvent {
         data object ListNotEditable : BookmarksEvent
@@ -37,7 +40,6 @@ class BookmarksViewModel(application: Application) : AndroidViewModel(applicatio
     )
 
     private val context: Application = application
-    private val bookmarksInteractor: BookmarksInteractor = BookmarksInteractorImp(application)
 
     private val _uiState = MutableStateFlow(BookmarksUiState())
     val uiState: StateFlow<BookmarksUiState> = _uiState.asStateFlow()
