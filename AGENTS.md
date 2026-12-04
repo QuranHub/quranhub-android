@@ -54,9 +54,9 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Toolchain & commands
 
-- JDK 21 (Temurin), Gradle 9.7.1 wrapper, AGP 9.3.2, Kotlin 2.4.10, KSP. compileSdk 37 / targetSdk 36 / minSdk 24.
+- Java 21 source/target compatibility (CI runs Temurin JDK 25), Gradle 9.9.3 wrapper, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14. compileSdk 37 / targetSdk 37 / minSdk 24. Versions live in `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties`; check them there if this line looks stale.
 - Verify changes with `./gradlew build` — this is exactly what CI runs (GitHub Actions `android.yml`, master push/PR only). `lint` has `abortOnError = false`, so lint failures don't fail the build.
-- Tests are scaffolding only (`ExampleUnitTest`, `ExampleInstrumentedTest`). There is no real test suite; don't treat `test`/`connectedAndroidTest` as meaningful verification.
+- Local unit tests live in `app/src/test` and run with `./gradlew testDebugUnitTest` (also part of `./gradlew build`). The suite is being built up area by area (tracking issue #379). `connectedAndroidTest` is not run in CI and there are no meaningful instrumented tests, so don't rely on it. See **Testing** below.
 
 ## Modules
 
@@ -70,6 +70,43 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 - `feature/` is feature-organized (`main` shell, `mushaf`, `settings`, `downloads`, `onboarding`); `core/data` splits into `local` (Room), `remote` (api.quranhub.app REST), `repository`, `service` (FCM, audio downloader).
 - Entry point `QuranhubApplication` is a `MultiDexApplication`. It re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic.
 - Firebase: `app/google-services.json` is committed. Crashlytics is toggled via the `enableCrashlytics` manifest placeholder (true in release, false in debug), not by build-type-specific code.
+
+## Testing
+
+JVM unit tests only (`app/src/test`, no emulator, no Robolectric/Room test deps until an area needs them). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK. `unitTests.isReturnDefaultValues = true`, so `android.util.Log` and other framework stubs return defaults instead of throwing.
+
+### Conventions
+
+- **Naming:** backtick sentences describing the behavior, e.g. ``fun `normalize snaps drifted value below one back to one`()`` (see `QuranPageZoomTest`). One class per production class, in the same package as it.
+- **One behavior per test.** Arrange / act / assert; no logic (loops, `if`) in assertions.
+- **Coroutines and Flows:** use `runTest` and Turbine (`flow.test { awaitItem() … }`) for `StateFlow`/`Flow`/`Channel`. Never `Thread.sleep`, `delay` on the real clock, or `runBlocking` in new tests; use the test scheduler (`advanceUntilIdle()`, `runCurrent()`).
+- **Fakes over mocks** for interactors and repositories (they are interfaces): write a small in-memory fake and assert on resulting state. Use MockK only for what can't be faked cheaply (`Application`, framework classes) or to verify an interaction that is itself the behavior.
+- **Not worth testing:** trivial getters/setters and data-class plumbing, Android framework wiring (Activities, Fragments, Services, `onCreate` lifecycles), view/adapter binding code, third-party library behavior. Extract logic out of those into plain classes and test that instead.
+- **Characterize bugs before fixing:** when a test exposes a real bug, pin current behavior in a test whose name starts with `KNOWN ISSUE` (e.g. ``fun `KNOWN ISSUE superseded load emits a spurious failure`()``) and fix the bug in a separate PR, which flips the test to the correct behavior. (Alternatively `@Ignore("#issue")` the desired behavior.)
+- **Mutation-check new tests:** after writing tests for a piece of logic, temporarily break the production code (flip a condition, drop a branch) and confirm at least one test fails; then revert. A test that still passes proves nothing.
+
+### Helpers (`app/src/test/java/app/quranhub/testutil/`)
+
+- `MainDispatcherRule` — JUnit rule that sets `Dispatchers.Main` to a test dispatcher (default `UnconfinedTestDispatcher`; pass `StandardTestDispatcher()` to control scheduling) and resets it afterwards. Required for anything using `viewModelScope`. Add `@get:Rule val mainDispatcherRule = MainDispatcherRule()`; use `runTest(mainDispatcherRule.dispatcher)` when the test should share its scheduler.
+- `fakeApplication(strings, stringArrays)` — relaxed MockK `Application` whose `getString(id)` / `getString(id, args)` / `resources.getStringArray(id)` return the supplied values, or a deterministic `"string_<id>"` / empty array. Use for ViewModels that take `Application` and read resources.
+
+### ViewModel seam convention
+
+ViewModels construct their dependencies internally (`private val interactor = XInteractorImp(application)`), which makes them untestable. When adding tests for a ViewModel, expose the dependency as a constructor parameter **with a default**, so existing `by viewModels()` / factory call sites keep compiling and tests can pass a fake:
+
+```kotlin
+class XViewModel @JvmOverloads constructor(
+    application: Application,
+    private val interactor: XInteractor = XInteractorImp(application),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+) : AndroidViewModel(application) { … }
+```
+
+- **Always add `@JvmOverloads`.** Plain Kotlin default parameters only generate the full-arity constructor, so reflection-based lookups such as `ViewModelProvider(this)[X::class.java]` (which look for an `(Application)` constructor) fail at runtime with "Cannot create an instance". Put the new collaborators last so the generated overloads keep the original signature.
+- Depend on the interface (extract one if only an `*Imp` class exists), not the implementation.
+- Where `withContext(Dispatchers.IO/Default)` is hardcoded, inject the `CoroutineDispatcher` the same way and pass `StandardTestDispatcher(testScheduler)` / `UnconfinedTestDispatcher` from the test.
+- Singletons used as state (e.g. `AudioPlaybackStateHolder`) must expose a `@VisibleForTesting reset()` and be reset in `@Before`.
+- Keep the refactor behavior-preserving and in the same PR as the tests that need it, but put the production seam in its own commit **before** the commit that adds the tests, so reviewers can check it in isolation. Don't change unrelated call sites.
 
 ## Room gotchas
 

@@ -60,6 +60,13 @@ android {
     lint {
         abortOnError = false
     }
+
+    testOptions {
+        unitTests {
+            // android.util.Log etc. return defaults instead of throwing on the JVM
+            isReturnDefaultValues = true
+        }
+    }
 }
 
 room {
@@ -123,6 +130,9 @@ dependencies {
 
     // Testing
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
+    testImplementation(libs.mockk)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.espresso.core)
 }
