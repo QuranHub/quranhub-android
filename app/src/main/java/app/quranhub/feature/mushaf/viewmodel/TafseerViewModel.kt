@@ -19,7 +19,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class TafseerViewModel(application: Application) : AndroidViewModel(application) {
+class TafseerViewModel @JvmOverloads constructor(
+    application: Application,
+    private val interactor: TafseerInteractor = TafseerInteractorImp(application)
+) : AndroidViewModel(application) {
 
     data class TafseerUiState(
         val loading: Boolean = true,
@@ -31,8 +34,6 @@ class TafseerViewModel(application: Application) : AndroidViewModel(application)
         data object NoDownloadedBooks : TafseerEvent
         data object DataLoadFailed : TafseerEvent
     }
-
-    private val interactor: TafseerInteractor = TafseerInteractorImp(application)
 
     private var currentBookId: String? = AppPreferencesManager.getQuranTranslationBook(application)
     private var currentLanguage: String =
