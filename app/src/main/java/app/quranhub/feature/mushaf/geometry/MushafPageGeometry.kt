@@ -78,8 +78,7 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
             val ratioEdit = containerHeight.toFloat() / height
             scaleFactor *= ratioEdit.toDouble()
             height = containerHeight
-            // KNOWN ISSUE (#425): ratioEdit is below 1, so toInt() is 0 and the width collapses to 0.
-            width *= ratioEdit.toInt()
+            width = (width * ratioEdit).toInt()
         }
         return ImageSize(width, height)
     }
