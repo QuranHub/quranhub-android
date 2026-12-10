@@ -17,12 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.lang.reflect.Proxy
 
-/**
- * In-memory DAO fakes for interactor tests. Each fake implements only the methods the
- * interactors call; any other DAO method throws, so a test can't silently rely on one.
- */
-
-/** A [T] whose every method throws; fakes delegate to it and override what they support. */
+/** A [T] whose every method throws, so a fake that delegates to it can't silently miss a call. */
 inline fun <reified T : Any> unsupported(): T =
     Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ ->
         throw UnsupportedOperationException("${T::class.simpleName}.${method.name} is not faked")
@@ -77,10 +72,7 @@ class FakeNoteDao : NoteDao by unsupported() {
     }
 }
 
-/**
- * Ayas for the page and note lookups. The search queries are not re-implemented: they return
- * [searchResults] and record which query ran, with its arguments, in [searchCalls].
- */
+/** Search queries aren't re-implemented: they return [searchResults] and log each call in [searchCalls]. */
 class FakeAyaDao(ayas: List<Aya> = emptyList()) : AyaDao by unsupported() {
     private val ayas = ayas.associateBy { it.id }
     var searchResults: List<SearchModel> = emptyList()

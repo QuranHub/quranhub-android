@@ -10,16 +10,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * Which search query [SearchInteractorImp] runs, with which hizb quarter interval, and how it tags
- * the results. Hizb quarter `n` of juz `j` is quarter id `(j-1)*8 + n` (hezb 2 starts 4 quarters
- * later); the expected ids below are worked out by hand from that rule.
- */
+/** Hizb quarter `n` of juz `j` is quarter id `(j-1)*8 + n`; hezb 2 starts 4 quarters later. */
 class SearchInteractorImpTest {
 
     private val term = "الله"
 
-    // Quarter 1 holds ayas 1..10, quarter 6 (juz 1, hezb 2, quarter 2) holds ayas 11..20.
+    // Quarter 6 is juz 1, hezb 2, quarter 2.
     private val ayaDao = FakeAyaDao()
     private val interactor = SearchInteractorImp(
         fakeApplication(),

@@ -91,6 +91,8 @@ JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Te
 - `fakeApplication(strings, stringArrays)` — relaxed MockK `Application` whose `getString(id)` / `getString(id, args)` / `resources.getStringArray(id)` return the supplied values, or a deterministic `"string_<id>"` / empty array. Use for ViewModels that take `Application` and read resources.
 - `InMemoryPreferencesApplication` — real `Application` subclass whose `getSharedPreferences` is backed by in-memory `SharedPreferences`. Use it as the `Context`/`Application` for `AppPreferencesManager`, `SharedPrefsUtils` and anything reading prefs through a context; no Robolectric needed. `preferences("mushaf_prefs")` exposes the raw store for assertions.
 
+- `FakeBookmarkDao` / `FakeNoteDao` / `FakeAyaDao` / `FakeHizbQuarterDao` (`FakeDaos.kt`) — in-memory DAOs for interactor tests; build new fakes with `unsupported<Dao>()` delegation so unfaked methods throw.
+
 - `InMemoryUserDatabaseRule` / `DatabaseSingletonsRule` / `aya(...)` (`RoomTestSupport.kt`) — Room tests under Robolectric; see Room testing below.
 
 ### ViewModel seam convention
