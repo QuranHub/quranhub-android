@@ -13,6 +13,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7
+      with:
+        lfs: true
     - name: set up JDK 21
       uses: actions/setup-java@v6
       with:
@@ -25,3 +27,7 @@ jobs:
       run: chmod +x gradlew
     - name: Build with Gradle
       run: ./gradlew build
+    # Skipped until the record-snapshots workflow has committed the first goldens.
+    - name: Verify Paparazzi snapshots
+      if: hashFiles('app/src/test/snapshots/**/*.png') != ''
+      run: ./gradlew verifyPaparazziDebug -Ppaparazzi
