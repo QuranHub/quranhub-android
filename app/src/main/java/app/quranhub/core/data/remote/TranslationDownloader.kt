@@ -17,11 +17,25 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** What [app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel] needs from a downloader. */
+interface TranslationBookDownloader {
+    val translationBook: TranslationBook
+    fun download()
+    fun cancel()
+}
+
+fun interface TranslationBookDownloaderFactory {
+    fun create(
+        book: TranslationBook,
+        callback: TranslationDownloader.TranslationDownloadCallback
+    ): TranslationBookDownloader
+}
+
 class TranslationDownloader(
-    val translationBook: TranslationBook,
+    override val translationBook: TranslationBook,
     appContext: Context,
     private val callback: TranslationDownloadCallback?
-) {
+) : TranslationBookDownloader {
     private val appContext: Context
 
     private var downloadId = 0
@@ -35,7 +49,7 @@ class TranslationDownloader(
         this.appContext = appContext.applicationContext
     }
 
-    fun download() {
+    override fun download() {
         // TODO refactor to use foreground service
         val downloadUrl = translationBook.fileDownloadPath
         val dbPath = appContext.getDatabasePath(translationBook.databaseName)
@@ -114,7 +128,7 @@ class TranslationDownloader(
      * Cancels the PRDownloader request and this downloader's coroutine scope.
      * The cleanup DB deletes (cancel/error) still run via [NonCancellable].
      */
-    fun cancel() {
+    override fun cancel() {
         PRDownloader.cancel(downloadId)
         scope.cancel()
     }
