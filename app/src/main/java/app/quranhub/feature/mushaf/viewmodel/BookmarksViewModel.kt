@@ -10,6 +10,8 @@ import app.quranhub.feature.mushaf.dialogs.BookmarkEditDialog
 import app.quranhub.feature.mushaf.interactor.BookmarksInteractor
 import app.quranhub.feature.mushaf.interactor.BookmarksInteractorImp
 import app.quranhub.feature.mushaf.model.DisplayableBookmark
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,12 +49,16 @@ class BookmarksViewModel @JvmOverloads constructor(
     private val _bookmarksEvents = Channel<BookmarksEvent>(Channel.BUFFERED)
     val bookmarksEvents: Flow<BookmarksEvent> = _bookmarksEvents.receiveAsFlow()
 
+    /** The in-flight reload, if any. Only the latest reload may publish its result. */
+    private var reloadJob: Job? = null
+
     init {
         loadBookmarks()
     }
 
     private fun loadBookmarks() {
-        viewModelScope.launch {
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
             try {
                 val ayaBookmarks = bookmarksInteractor.getBookmarks()
                 val types = bookmarksInteractor.getBookmarkTypes()
@@ -65,6 +71,9 @@ class BookmarksViewModel @JvmOverloads constructor(
                         isListEditable = displayableBookmarks.isNotEmpty()
                     )
                 }
+            } catch (e: CancellationException) {
+                // A newer reload superseded this one: it owns the state and the error reporting now.
+                throw e
             } catch (e: Exception) {
                 _uiState.update { it.copy(loading = false) }
                 _bookmarksEvents.send(BookmarksEvent.ShowError(context.getString(R.string.data_failed)))
