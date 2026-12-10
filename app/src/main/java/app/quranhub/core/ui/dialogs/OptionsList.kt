@@ -76,6 +76,7 @@ internal fun OptionsList(
     selectedIndex: Int,
     onOptionClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    dividerAfterLast: Boolean = false,
 ) {
     LazyColumn(modifier) {
         itemsIndexed(options) { index, option ->
@@ -86,6 +87,9 @@ internal fun OptionsList(
                 selected = index == selectedIndex,
                 onClick = { onOptionClick(index) },
             )
+            if (dividerAfterLast && index == options.lastIndex) {
+                HorizontalDivider(thickness = 1.dp, color = ListDivider)
+            }
         }
     }
 }
