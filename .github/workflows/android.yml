@@ -3,8 +3,8 @@ name: Android CI
 on:
   push:
     branches: [ "master" ]
+  # No branch filter, so stacked PRs targeting another PR's branch also get the build check.
   pull_request:
-    branches: [ "master" ]
 
 jobs:
   build:
