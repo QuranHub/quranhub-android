@@ -69,7 +69,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 - No DI framework; wiring is manual (ViewModels via `viewModelScope` + factory DSL). Cross-component communication uses explicit, typed flow holders (e.g. `core/common/flowholder/AudioPlaybackStateHolder`, `core/common/flowholder/DownloadFinishedHolder`) — not events or implicit channels. Async uses coroutines + Flows only.
 - `feature/` is feature-organized (`main` shell, `mushaf`, `settings`, `downloads`, `onboarding`); `core/data` splits into `local` (Room), `remote` (api.quranhub.app REST), `repository`, `service` (FCM, audio downloader).
 - Entry point `QuranhubApplication` is a `MultiDexApplication`. It re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic.
-- Firebase: `app/google-services.json` is committed. Crashlytics is toggled via the `enableCrashlytics` manifest placeholder (true in release, false in debug), not by build-type-specific code.
+- Firebase: `app/google-services.json` is committed. Crashlytics is toggled via the `enableCrashlytics` manifest placeholder (true in release, false in debug), not by build-type-specific code. Likewise, Firebase Performance's logcat output (`firebase_performance_logcat_enabled`) is driven by the `enablePerfLogcat` placeholder (true in debug, false in release) so release builds don't log from the main thread.
 
 ## Testing
 

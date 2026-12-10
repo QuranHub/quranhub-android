@@ -32,11 +32,13 @@ android {
             )
 
             manifestPlaceholders["enableCrashlytics"] = true
+            manifestPlaceholders["enablePerfLogcat"] = false
         }
         debug {
             isMinifyEnabled = false
 
             manifestPlaceholders["enableCrashlytics"] = false
+            manifestPlaceholders["enablePerfLogcat"] = true
         }
     }
 
