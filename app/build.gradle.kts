@@ -83,8 +83,7 @@ android {
     }
 }
 
-// Paparazzi's layoutlib replaces the stub android.jar (and clashes with Robolectric) in the test
-// JVM, so snapshot tests run alone with -Ppaparazzi and layoutlib is left out otherwise.
+// layoutlib replaces the stub android.jar in the test JVM, so snapshot tests run alone with -Ppaparazzi.
 val snapshotTests = project.hasProperty("paparazzi")
 tasks.withType<Test>().configureEach {
     useJUnit {
