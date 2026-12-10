@@ -37,7 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.quranhub.R
@@ -183,12 +186,16 @@ private fun QuranRecitersDialogRoute(
     onBackClick: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is ReciterPickerEvent.NoReciters -> onNoReciters()
-                is ReciterPickerEvent.ReciterSelected ->
-                    onReciterSelected(event.recitationId, event.reciterModel)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        // STARTED only, so results and dismiss() never land after onSaveInstanceState.
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { event ->
+                when (event) {
+                    is ReciterPickerEvent.NoReciters -> onNoReciters()
+                    is ReciterPickerEvent.ReciterSelected ->
+                        onReciterSelected(event.recitationId, event.reciterModel)
+                }
             }
         }
     }

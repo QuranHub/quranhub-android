@@ -29,7 +29,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.quranhub.R
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.settings.SettingsViewModel.SettingsEvent
@@ -47,10 +50,14 @@ fun SettingsRoute(
     onShareAppClick: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is SettingsEvent.AppLanguageChanged -> onAppLanguageChanged(event.langCode)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        // STARTED only, so the restart never runs after onSaveInstanceState.
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { event ->
+                when (event) {
+                    is SettingsEvent.AppLanguageChanged -> onAppLanguageChanged(event.langCode)
+                }
             }
         }
     }
