@@ -7,7 +7,7 @@ import android.content.SharedPreferences
 /**
  * An [Application] whose `getSharedPreferences` returns in-memory [SharedPreferences], so code that
  * reads/writes preferences through a `Context` (`SharedPrefsUtils`, `AppPreferencesManager`) runs on
- * the plain JVM without Robolectric.
+ * the plain JVM.
  *
  * Each preferences file name gets its own store, like on a device. [applicationContext] returns
  * this instance, so `application.applicationContext` behaves consistently.
