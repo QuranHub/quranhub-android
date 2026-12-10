@@ -24,7 +24,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.quranhub.R
-import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
@@ -40,6 +39,8 @@ import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.AddNoteListener
 import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog
 import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog.AyaPropertiesListener
 import app.quranhub.feature.mushaf.flowholder.QuranPageClickHolder
+import app.quranhub.feature.mushaf.geometry.AyaPoint
+import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
 import app.quranhub.feature.mushaf.util.FragmentUtils.isSafeFragment
 import app.quranhub.feature.mushaf.util.ImageUtil
@@ -54,7 +55,6 @@ import com.bumptech.glide.request.target.Target
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
     ReciterSelectionListener, AudioDownloadListener {
@@ -113,19 +113,13 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
     var currentAyaIndex = 0
         private set
 
-    private var imageScaleFactor = 0.0
+    private lateinit var geometry: MushafPageGeometry
 
     private var pageAyasList: MutableList<Aya>? = null
 
     private var ayaShadowsViews: MutableList<View>? = null
 
     private var recitationId = 0
-
-    private var margin = 0
-    private var lineHeight = 0.0
-    private var top = 0.0
-    private var start = 0.0
-    private var end = 0.0
 
     private var playFirstAyaAudio = false
 
@@ -146,6 +140,7 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
             nightMode = requireArguments().getBoolean(ARG_NIGHT_MODE, false)
             zoomScaleFactor = requireArguments().getFloat(ARG_ZOOM_SCALE_FACTOR, 1f)
         }
+        geometry = MushafPageGeometry(quranPageNum)
     }
 
     override fun onCreateView(
@@ -163,6 +158,7 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
         setZoomScale()
         setParentFragment()
         recitationId = AppPreferencesManager.getRecitationSetting(requireContext())
+        geometry.recitationId = recitationId
         ayaShadowsViews = ArrayList()
         observeViewModel()
 
@@ -188,7 +184,6 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
                     "quran image container: $quranImageContainerWidth , $quranImageContainerHeight"
                 )
                 scaleQuranImage()
-                calculateImageMetrics()
                 ayaActionsArgs = Bundle()
                 initOnLongClickQuranPage()
                 if (savedInstanceState == null) {
@@ -283,15 +278,11 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
             if (currentAya != null) {
                 viewModel.selectAya(currentAya!!)
                 viewModel.loadAyaState(currentAya!!.id)
-                val currentAyaY: Int = when (recitationId) {
-                    Constants.Recitation.HAFS_ID -> currentAya!!.y
-                    Constants.Recitation.WARSH_ID -> currentAya!!.yw
-                    else -> throw RuntimeException("Cannot identify recitation")
-                }
+                val scrollY = geometry.scrollY(currentAya!!.point())
 
                 // scroll to selected aya after landscape orientation
                 _binding?.containerSv?.post {
-                    _binding?.containerSv?.scrollTo(0, (currentAyaY * imageScaleFactor).toInt())
+                    _binding?.containerSv?.scrollTo(0, scrollY)
                 }
             }
             noteDialogOpen = savedInstanceState.getBoolean("open_dialog")
@@ -320,35 +311,7 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
         outState.putBoolean("AYA_AUDIO_DOWNLOADED", isAyaAudioDownloaded)
     }
 
-    private fun calculateImageMetrics() {
-        when (recitationId) {
-            Constants.Recitation.HAFS_ID -> {
-                lineHeight = (if (quranPageNum in 1..2) 50 else 70) * imageScaleFactor
-                end = (if (quranPageNum in 1..2) 628 else 729) * imageScaleFactor
-                start = (if (quranPageNum in 1..2) 218 else 79) * imageScaleFactor
-                top = (if (quranPageNum in 1..2) 390 else 75) * imageScaleFactor
-                margin = if (quranPageNum in 1..2) 5 else 10
-            }
-
-            Constants.Recitation.WARSH_ID -> {
-                lineHeight = (if (quranPageNum in 1..2) 37 else 63) * imageScaleFactor
-                end = (if (quranPageNum in 1..2) 454 else 580) * imageScaleFactor
-                start =
-                    (if (quranPageNum == 1) 170 else if (quranPageNum == 2) 148 else 41) * imageScaleFactor
-                top = (if (quranPageNum in 1..2) 378 else 42) * imageScaleFactor
-                margin = if (quranPageNum in 1..2) 8 else 5
-            }
-
-            else -> {
-                error("Cannot identify recitation")
-            }
-        }
-    }
-
-    private fun getScaledY(y: Int, withHeight: Boolean) =
-        (y - margin) * imageScaleFactor + if (withHeight) lineHeight else 0.0
-
-    private fun getScaledX(x: Int) = x * imageScaleFactor
+    private fun Aya.point(): AyaPoint = geometry.ayaPoint(x, y, xw, yw)
 
     private fun initBookmarkDialog() {
         bookmarkDialog = AddBookmarkDialog()
@@ -380,12 +343,7 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
            instead we want it to coordinate to the quran image origin */
         var yLocation =
             ScreenUtils.getStatusBarHeight(requireContext(), binding.pageIv) // base yLocation
-        val y: Int = when (recitationId) {
-            Constants.Recitation.HAFS_ID -> currentAya!!.y
-            Constants.Recitation.WARSH_ID -> currentAya!!.yw
-            else -> throw RuntimeException("Cannot identify recitation")
-        }
-        yLocation += (getScaledY(y, false) + 1.2 * lineHeight).toInt()
+        yLocation += geometry.actionsMenuOffsetY(currentAya!!.point())
         ayaActionsDialog = AyaActionsDialog()
         ayaActionsArgs!!.putInt(AyaActionsDialog.ARG_Y_LOCATION, yLocation)
         ayaActionsDialog!!.arguments = ayaActionsArgs
@@ -407,42 +365,17 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
             currentAya = null
             previousAya = null
             if (pageAyasList != null && pageAyasList!!.size > 0) {
-                var ayaX: Double
-                var ayaY: Double
-                var prev: Aya? = null
-                for (i in pageAyasList!!.indices) {
-                    val aya = pageAyasList!![i]
-                    var x: Int
-                    var y: Int
-                    when (recitationId) {
-                        Constants.Recitation.HAFS_ID -> {
-                            x = aya.x
-                            y = aya.y
-                        }
-
-                        Constants.Recitation.WARSH_ID -> {
-                            x = aya.xw
-                            y = aya.yw
-                        }
-
-                        else -> throw RuntimeException("Cannot identify recitation")
-                    }
-                    ayaX = getScaledX(x)
-                    ayaY = getScaledY(y, true)
-                    if (longClickYLocation <= ayaY) {
-                        if (ayaY - longClickYLocation <= lineHeight && longClickXLocation < ayaX) {
-                            prev = aya
-                            continue
-                        }
-                        // We have found the clicked Aya
-                        currentAyaIndex = i
-                        currentAya = aya
-                        previousAya = prev
-                        Log.d(TAG, "currentAya: $currentAya")
-                        Log.d(TAG, "previousAya: $previousAya")
-                        break
-                    }
-                    prev = aya
+                val ayas = pageAyasList!!
+                val i = geometry.hitTest(
+                    ayas.map { it.point() }, longClickXLocation, longClickYLocation
+                )
+                if (i >= 0) {
+                    // We have found the clicked Aya
+                    currentAyaIndex = i
+                    currentAya = ayas[i]
+                    previousAya = ayas.getOrNull(i - 1)
+                    Log.d(TAG, "currentAya: $currentAya")
+                    Log.d(TAG, "previousAya: $previousAya")
                 }
             } else {
                 Toast.makeText(activity, R.string.select_aya_fail, Toast.LENGTH_LONG).show()
@@ -450,49 +383,17 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
         }
 
     private fun scaleQuranImage() {
-        val quranPageOriginalWidth: Int
-        val quranPageOriginalHeight: Int
-        when (recitationId) {
-            Constants.Recitation.HAFS_ID -> {
-                if (quranPageNum in 1..2) {
-                    quranPageOriginalWidth = Constants.Quran.HAFS_PAGE_IMG_FIRST_TWO_ORIGINAL_WIDTH
-                    quranPageOriginalHeight =
-                        Constants.Quran.HAFS_PAGE_IMG_FIRST_TWO_ORIGINAL_HEIGHT
-                } else {
-                    quranPageOriginalWidth = Constants.Quran.HAFS_PAGE_IMG_ORIGINAL_WIDTH
-                    quranPageOriginalHeight = Constants.Quran.HAFS_PAGE_IMG_ORIGINAL_HEIGHT
-                }
-            }
-
-            Constants.Recitation.WARSH_ID -> {
-                quranPageOriginalWidth = Constants.Quran.WARSH_PAGE_IMG_ORIGINAL_WIDTH
-                quranPageOriginalHeight = Constants.Quran.WARSH_PAGE_IMG_ORIGINAL_HEIGHT
-            }
-
-            else -> error("Cannot identify recitation")
-        }
-
-        // make width fit in mobile screen and lineHeight scale
-        if (_binding == null) return
-        val params = binding.pageIv.layoutParams as RelativeLayout.LayoutParams
-        if (quranPageOriginalWidth != quranImageContainerWidth) {
-            imageScaleFactor =
-                (quranImageContainerWidth.toFloat() / quranPageOriginalWidth).toDouble()
-            params.width = quranImageContainerWidth
-            params.height = (quranPageOriginalHeight * imageScaleFactor).toInt()
+        val size = geometry.measure(
+            quranImageContainerWidth, quranImageContainerHeight,
+            ScreenUtils.isPortrait(requireContext())
+        )
+        if (size != null) {
+            val params = binding.pageIv.layoutParams as RelativeLayout.LayoutParams
+            params.width = size.width
+            params.height = size.height
             binding.pageIv.layoutParams = params
         }
-
-        // handle if lineHeight will be bigger than container lineHeight when above "if" is true
-        if (context != null && ScreenUtils.isPortrait(requireContext()) && params.height > quranImageContainerHeight) {
-            Log.d(TAG, "TRUE: portrait && params.lineHeight > quranImageContainerHeight")
-            val ratioEdit = quranImageContainerHeight.toFloat() / params.height
-            imageScaleFactor *= ratioEdit.toDouble() // the total scale done on the image
-            params.height = quranImageContainerHeight
-            params.width *= ratioEdit.toInt()
-            binding.pageIv.layoutParams = params
-        }
-        Log.d(TAG, "final ImageScaleFactor: $imageScaleFactor")
+        Log.d(TAG, "final ImageScaleFactor: ${geometry.scaleFactor}")
     }
 
     override fun onDestroyView() {
@@ -576,81 +477,27 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
     private fun drawShadow() {
         if (!isSafeFragment(this) || _binding == null) return
         // Page metrics are computed on the first real layout; until then
-        // lineHeight is 0 and the line loop below would never advance,
+        // lineHeight is 0 and the highlight line loop would never advance,
         // spinning the main thread forever (ANR fe589865, issue #364).
-        if (lineHeight <= 0.0 || !lineHeight.isFinite()) return
+        if (!geometry.hasMetrics) return
         val ayaShadowColor = ContextCompat.getColor(
             requireContext(),
             if (nightMode) R.color.aya_shadow_color_night_mode else R.color.aya_shadow_color
         )
 
         removePrevAyaShadows() // remove any if exists
-        var shadowView: View
-        var params: RelativeLayout.LayoutParams
-        val prevAyaY: Double
-        val prevAyaX: Double
-        if (previousAya != null) {
-            val prevX: Int
-            val prevY: Int
-            when (recitationId) {
-                Constants.Recitation.HAFS_ID -> {
-                    prevY = previousAya!!.y
-                    prevX = previousAya!!.x
-                }
-
-                Constants.Recitation.WARSH_ID -> {
-                    prevY = previousAya!!.yw
-                    prevX = previousAya!!.xw
-                }
-
-                else -> throw RuntimeException("Cannot identify recitation")
-            }
-            prevAyaY = getScaledY(prevY, false)
-            prevAyaX = getScaledX(prevX)
-        } else {
-            prevAyaY = top
-            prevAyaX = end
-        }
-        val curX: Int
-        val curY: Int
-        when (recitationId) {
-            Constants.Recitation.HAFS_ID -> {
-                curX = currentAya!!.x
-                curY = currentAya!!.y
-            }
-
-            Constants.Recitation.WARSH_ID -> {
-                curX = currentAya!!.xw
-                curY = currentAya!!.yw
-            }
-
-            else -> throw RuntimeException("Cannot identify recitation")
-        }
-        var currentAyaY = getScaledY(curY, false)
-        val currentAyaX = getScaledX(curX)
-        var endWidth = end
-        var startWidth = currentAyaX
-        var firstLine = true
-        // draw line from current aya line to prev aya
-        while (currentAyaY >= prevAyaY - lineHeight * 0.66) {
-            shadowView = View(requireContext())
+        val lines = geometry.highlightLines(currentAya!!.point(), previousAya?.point())
+        for (line in lines) {
+            val shadowView = View(requireContext())
             ayaShadowsViews!!.add(shadowView)
             binding.quranPageContainer.addView(shadowView)
-            params = shadowView.layoutParams as RelativeLayout.LayoutParams
+            val params = shadowView.layoutParams as RelativeLayout.LayoutParams
             shadowView.setBackgroundColor(ayaShadowColor)
-            if (!firstLine) {
-                startWidth = start.toInt().toDouble()
-            }
-            if (currentAyaY - prevAyaY < lineHeight * 0.66) {
-                endWidth = prevAyaX
-            }
-            params.leftMargin = startWidth.toInt()
-            params.topMargin = currentAyaY.toInt()
-            params.width = abs(endWidth - startWidth).toInt()
-            params.height = lineHeight.toInt()
+            params.leftMargin = line.left
+            params.topMargin = line.top
+            params.width = line.width
+            params.height = line.height
             shadowView.layoutParams = params
-            currentAyaY -= lineHeight
-            firstLine = false
         }
     }
 
