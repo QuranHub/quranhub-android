@@ -26,6 +26,10 @@ class DownloadsSurasViewModel @JvmOverloads constructor(
     workDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : BaseDownloadsViewModel(application, workDispatcher) {
 
+    init {
+        refresh()
+    }
+
     override suspend fun loadDownloads(): List<DisplayableDownload> {
         val context = appContext
         val suras = context.resources.getStringArray(R.array.sura_name)
