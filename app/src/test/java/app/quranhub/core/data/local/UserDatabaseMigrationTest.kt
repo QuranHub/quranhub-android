@@ -99,6 +99,7 @@ class UserDatabaseMigrationTest {
             ),
             tables.associateWith { db.count(it) }
         )
+        assertFalse("Book" in db.tableNames())
     }
 
     @Test
