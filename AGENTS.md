@@ -76,7 +76,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Testing
 
-JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). Robolectric is still declared but no test uses it (removal tracked in #427). `unitTests.isReturnDefaultValues = true`, so `android.util.Log` and other framework stubs return defaults instead of throwing.
+JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). `unitTests.isReturnDefaultValues = true`, so `android.util.Log` and other framework stubs return defaults instead of throwing.
 
 ### Conventions
 
@@ -99,7 +99,7 @@ JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Te
 
 - `MainDispatcherRule` — JUnit rule that sets `Dispatchers.Main` to a test dispatcher (default `UnconfinedTestDispatcher`; pass `StandardTestDispatcher()` to control scheduling) and resets it afterwards. Required for anything using `viewModelScope`. Add `@get:Rule val mainDispatcherRule = MainDispatcherRule()`; use `runTest(mainDispatcherRule.dispatcher)` when the test should share its scheduler.
 - `fakeApplication(strings, stringArrays)` — relaxed MockK `Application` whose `getString(id)` / `getString(id, args)` / `resources.getStringArray(id)` return the supplied values, or a deterministic `"string_<id>"` / empty array. Use for ViewModels that take `Application` and read resources.
-- `InMemoryPreferencesApplication` — real `Application` subclass whose `getSharedPreferences` is backed by in-memory `SharedPreferences`. Use it as the `Context`/`Application` for `AppPreferencesManager`, `SharedPrefsUtils` and anything reading prefs through a context; no Robolectric needed. `preferences("mushaf_prefs")` exposes the raw store for assertions.
+- `InMemoryPreferencesApplication` — real `Application` subclass whose `getSharedPreferences` is backed by in-memory `SharedPreferences`. Use it as the `Context`/`Application` for `AppPreferencesManager`, `SharedPrefsUtils` and anything reading prefs through a context. `preferences("mushaf_prefs")` exposes the raw store for assertions.
 
 - `FakeBookmarkDao` / `FakeNoteDao` / `FakeAyaDao` / `FakeHizbQuarterDao` (`FakeDaos.kt`) — in-memory DAOs for interactor tests; build new fakes with `unsupported<Dao>()` delegation so unfaked methods throw.
 
@@ -130,7 +130,7 @@ class XViewModel @JvmOverloads constructor(
 
 ### Room testing
 
-Room tests run on the plain JVM (no Robolectric) against the bundled SQLite driver (`androidx.sqlite:sqlite-bundled-jvm`, whose jar ships the desktop native libraries; the Android `sqlite-bundled` variant can't load its JNI library on the JVM). The context is a MockK `fakeApplication()`.
+Room tests run on the plain JVM against the bundled SQLite driver (`androidx.sqlite:sqlite-bundled-jvm`, whose jar ships the desktop native libraries; the Android `sqlite-bundled` variant can't load its JNI library on the JVM). The context is a MockK `fakeApplication()`.
 
 - **DAOs:** use `InMemoryUserDatabaseRule` (empty in-memory `UserDatabase` on `BundledSQLiteDriver`, main-thread queries allowed because the JVM's null main-looper stub would break Room's check). It does not run the production seed callback.
 - **Exceptions:** constraint and other SQLite failures surface as `androidx.sqlite.SQLiteException`, which on Android is a typealias for the `android.database.SQLException` stub, so the message is always null; assert the type only.

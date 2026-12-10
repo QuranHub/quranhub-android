@@ -66,19 +66,10 @@ android {
         abortOnError = false
     }
 
-    sourceSets {
-        // Exported Room schemas, read by MigrationTestHelper in the JVM (Robolectric) tests.
-        // Robolectric only sees the main variant's merged assets, so they go in the debug
-        // source set (a few KB of JSON, debug builds only; release is unaffected).
-        getByName("debug").assets.directories.add("$projectDir/schemas")
-    }
-
     testOptions {
         unitTests {
             // android.util.Log etc. return defaults instead of throwing on the JVM
             isReturnDefaultValues = true
-            // Robolectric (Room DAO/migration tests) needs the merged resources and assets
-            isIncludeAndroidResources = true
         }
     }
 }
@@ -174,7 +165,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
-    testImplementation(libs.robolectric)
     testImplementation(libs.room.testing)
     testImplementation(libs.sqlite.bundled.jvm)
     androidTestImplementation(libs.androidx.junit)
