@@ -140,7 +140,6 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
             nightMode = requireArguments().getBoolean(ARG_NIGHT_MODE, false)
             zoomScaleFactor = requireArguments().getFloat(ARG_ZOOM_SCALE_FACTOR, 1f)
         }
-        geometry = MushafPageGeometry(quranPageNum)
     }
 
     override fun onCreateView(
@@ -158,7 +157,7 @@ class QuranPageFragment : Fragment(), AyaPropertiesListener, AddNoteListener,
         setZoomScale()
         setParentFragment()
         recitationId = AppPreferencesManager.getRecitationSetting(requireContext())
-        geometry.recitationId = recitationId
+        geometry = MushafPageGeometry(quranPageNum, recitationId)
         ayaShadowsViews = ArrayList()
         observeViewModel()
 

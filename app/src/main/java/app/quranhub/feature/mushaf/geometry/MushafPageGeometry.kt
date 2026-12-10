@@ -11,9 +11,7 @@ data class ImageSize(val width: Int, val height: Int)
 /** One highlight line, in scaled pixels relative to the page container. */
 data class LineRect(val left: Int, val top: Int, val width: Int, val height: Int)
 
-class MushafPageGeometry(private val pageNum: Int) {
-
-    var recitationId = Constants.Recitation.HAFS_ID
+class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int) {
 
     var scaleFactor = 0.0
         private set

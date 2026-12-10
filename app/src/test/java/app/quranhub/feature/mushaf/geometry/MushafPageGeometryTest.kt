@@ -13,7 +13,7 @@ class MushafPageGeometryTest {
     )
 
     private fun geometry(recitation: Int, page: Int) =
-        MushafPageGeometry(page).apply { recitationId = recitation }
+        MushafPageGeometry(page, recitation)
 
     // Container widths of twice the original image width give a scale factor of exactly 2.
     private fun hafsPage3() = geometry(HAFS_ID, 3).apply { measure(1614, 1000, isPortrait = false) }
