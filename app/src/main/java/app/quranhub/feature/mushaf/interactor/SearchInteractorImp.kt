@@ -38,8 +38,9 @@ class SearchInteractorImp(context: Context) : SearchInteractor {
         selectedJuz: Int,
         selectedHezb: Int
     ): List<SearchModel> {
-        val startHezbInterval = hezbIntervalStart(selectedJuz, selectedHezb)
-        val endHezbInterval = startHezbInterval + 3
+        val hezbRange = HezbInterval.hezbRange(selectedJuz, selectedHezb)
+        val startHezbInterval = hezbRange.first
+        val endHezbInterval = hezbRange.last
         return searchAndAttachHizbQuarters {
             if (selectedSura == 0) {
                 mushafDatabase.ayaDao.getJuzHezbSearchResult(
@@ -67,7 +68,7 @@ class SearchInteractorImp(context: Context) : SearchInteractor {
         selectedHezb: Int,
         selectedQuarter: Int
     ): List<SearchModel> {
-        val startHezbInterval = hezbIntervalStart(selectedJuz, selectedHezb) + (selectedQuarter - 1)
+        val startHezbInterval = HezbInterval.quarterId(selectedJuz, selectedHezb, selectedQuarter)
         return searchAndAttachHizbQuarters {
             if (selectedSura == 0) {
                 mushafDatabase.ayaDao.getJuzHezbSearchResult(
@@ -86,14 +87,6 @@ class SearchInteractorImp(context: Context) : SearchInteractor {
                 )
             }
         }
-    }
-
-    private fun hezbIntervalStart(selectedJuz: Int, selectedHezb: Int): Int {
-        var startHezbInterval = (selectedJuz - 1) * 8 + 1
-        if (selectedHezb == 2) {
-            startHezbInterval += 4
-        }
-        return startHezbInterval
     }
 
     private suspend fun searchAndAttachHizbQuarters(
