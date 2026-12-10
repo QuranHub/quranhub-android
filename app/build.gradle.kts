@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.crashlytics)
     alias(libs.plugins.firebase.perf)
     alias(libs.plugins.room)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.paparazzi)
 }
 
 android {
@@ -52,6 +54,7 @@ android {
         viewBinding = true
         dataBinding = true
         buildConfig = true
+        compose = true
     }
 
     bundle {
@@ -77,6 +80,24 @@ android {
             // Robolectric (Room DAO/migration tests) needs the merged resources and assets
             isIncludeAndroidResources = true
         }
+    }
+}
+
+// Paparazzi's layoutlib replaces the stub android.jar (and clashes with Robolectric) in the test
+// JVM, so snapshot tests run alone with -Ppaparazzi and layoutlib is left out otherwise.
+val snapshotTests = project.hasProperty("paparazzi")
+tasks.withType<Test>().configureEach {
+    useJUnit {
+        if (snapshotTests) {
+            includeCategories("app.quranhub.testutil.SnapshotTest")
+        } else {
+            excludeCategories("app.quranhub.testutil.SnapshotTest")
+        }
+    }
+}
+if (!snapshotTests) {
+    configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+        exclude(group = "com.android.tools.layoutlib", module = "layoutlib")
     }
 }
 
@@ -115,6 +136,16 @@ dependencies {
     implementation(libs.ssp.android)
     implementation(libs.fancyshowcaseview)
     implementation(libs.circular.progress.button)
+
+    // Compose
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material)
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime.compose)
 
     // Downloads
     implementation(project(":lib:prdownloader-service"))
