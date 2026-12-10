@@ -5,11 +5,14 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.Constants
-import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.ReciterModel
 import app.quranhub.core.data.repository.RecitationsRepository
+import app.quranhub.core.data.repository.RemoteReciters
+import app.quranhub.core.data.util.AudioDownloadsStore
+import app.quranhub.core.data.util.RoomAudioDownloadsStore
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -26,10 +29,13 @@ import kotlinx.coroutines.withContext
  * for a recitation (remote Firestore with a local-database fallback), tracks
  * the user's selection and persists it on select.
  */
-class ReciterPickerViewModel(
+class ReciterPickerViewModel @JvmOverloads constructor(
     application: Application,
     private val recitationId: Int,
-    private val selectedReciterId: String?
+    private val selectedReciterId: String?,
+    private val recitationsRepository: RemoteReciters = RecitationsRepository(),
+    private val store: AudioDownloadsStore = RoomAudioDownloadsStore(application),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : AndroidViewModel(application) {
 
     sealed interface ReciterPickerEvent {
@@ -48,8 +54,6 @@ class ReciterPickerViewModel(
     )
 
     private val appContext = application
-
-    private val recitationsRepository = RecitationsRepository()
 
     private var reciterModels: List<ReciterModel> = emptyList()
 
@@ -77,7 +81,7 @@ class ReciterPickerViewModel(
 
             try {
                 val reciters =
-                    withContext(Dispatchers.IO) {
+                    withContext(ioDispatcher) {
                         recitationsRepository.getRecitersForRecitation(recitationKey)
                     }
                 reciterModels = reciters
@@ -103,7 +107,7 @@ class ReciterPickerViewModel(
 
                 // try to display the downloaded reciters
                 // TODO load from DB only for a selected aya, or page or sura, to guarantee reciter is downloaded
-                val localReciters = withContext(Dispatchers.IO) { loadRecitersFromDb() }
+                val localReciters = withContext(ioDispatcher) { loadRecitersFromDb() }
                 reciterModels = localReciters
                 _uiState.update { state ->
                     state.copy(
@@ -123,9 +127,7 @@ class ReciterPickerViewModel(
     }
 
     private fun loadRecitersFromDb(): List<ReciterModel> {
-        val recitersList = UserDatabase.getInstance(appContext)
-            .reciterDao
-            .getAllForRecitation(recitationId)
+        val recitersList = store.recitersForRecitation(recitationId)
 
         // Convert from Reciter to ReciterModel
         return recitersList.map { r ->
@@ -151,11 +153,10 @@ class ReciterPickerViewModel(
             _uiState.update { it.copy(isSelectEnabled = false) }
             try {
                 val selectedReciterModel = reciterModels[state.selectedReciterIndex]
-                withContext(Dispatchers.IO) {
+                withContext(ioDispatcher) {
                     // Store selected reciter in DB
-                    val userDatabase = UserDatabase.getInstance(appContext)
-                    if (userDatabase.reciterDao.getById(selectedReciterModel.id) == null) {
-                        userDatabase.reciterDao.insert(
+                    if (store.reciterById(selectedReciterModel.id) == null) {
+                        store.insertReciter(
                             Reciter(
                                 selectedReciterModel.id,
                                 selectedReciterModel.getLocalizedName(appContext),

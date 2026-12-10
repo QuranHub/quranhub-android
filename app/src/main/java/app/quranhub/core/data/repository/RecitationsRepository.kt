@@ -8,11 +8,16 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class RecitationsRepository {
+/** Source of the remote reciters of a recitation. */
+interface RemoteReciters {
+    suspend fun getRecitersForRecitation(recitationKey: String): List<ReciterModel>
+}
+
+class RecitationsRepository : RemoteReciters {
 
     private val db = FirebaseFirestore.getInstance()
 
-    suspend fun getRecitersForRecitation(recitationKey: String): List<ReciterModel> {
+    override suspend fun getRecitersForRecitation(recitationKey: String): List<ReciterModel> {
         return suspendCancellableCoroutine { continuation ->
             db.collection("recitations")
                 .document(recitationKey)
