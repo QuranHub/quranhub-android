@@ -56,7 +56,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 ## Toolchain & commands
 
 - Java 21 source/target compatibility (CI runs Temurin JDK 25), Gradle 9.9.3 wrapper, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14. compileSdk 37 / targetSdk 37 / minSdk 24. Versions live in `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties`; check them there if this line looks stale.
-- Verify changes with `./gradlew build` — this is exactly what CI runs (GitHub Actions `android.yml`, master push/PR only). `lint` has `abortOnError = false`, so lint failures don't fail the build.
+- Verify changes with `./gradlew build verifyPaparazziDebug` — this is exactly what CI runs (GitHub Actions `android.yml`, master push/PR only). `lint` has `abortOnError = false`, so lint failures don't fail the build.
 - Local unit tests live in `app/src/test` and run with `./gradlew testDebugUnitTest` (also part of `./gradlew build`). The suite is being built up area by area (tracking issue #379). There are no instrumented tests, and CI doesn't run `connectedAndroidTest`. See **Testing** below.
 
 ## Modules
@@ -76,7 +76,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Testing
 
-JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). `unitTests.isReturnDefaultValues = true`, so `android.util.Log` and other framework stubs return defaults instead of throwing.
+JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verifyPaparazziDebug`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). `android.util.Log` calls return defaults instead of throwing (a test-source shadow, see Snapshot tests).
 
 ### Conventions
 
@@ -90,10 +90,10 @@ JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Te
 
 ### Snapshot tests (Paparazzi)
 
-- Compose screens and dialogs get Paparazzi snapshot tests annotated `@Category(SnapshotTest::class)`, using `snapshotPaparazzi()` / `snapshotPaparazzi(ArabicRtl)` from `testutil/SnapshotTest.kt` (pinned to render at SDK 36 through Paparazzi's environment, since AGP rejects `testOptions.targetSdk` on app modules). Snapshot the stateless `XxxScreen`/content composable, not the route.
-- Paparazzi's layoutlib replaces the stub `android.jar` and clashes with Robolectric in one JVM, so the category only runs with `-Ppaparazzi`: plain `testDebugUnitTest` excludes it (and drops layoutlib from the test runtime), `./gradlew :app:testDebugUnitTest -Ppaparazzi` runs only snapshot tests.
-- Goldens live in `app/src/test/snapshots/` and are tracked with Git LFS (`.gitattributes`). Record them locally with `./gradlew recordPaparazziDebug -Ppaparazzi` and commit them with the change; CI only verifies. macOS and Linux renders differ by at most one colour level on some edge pixels, within Paparazzi's tolerance, so recording rewrites PNGs whose screen did not change: commit only the goldens of screens you changed or added.
-- CI (`android.yml`) runs `verifyPaparazziDebug -Ppaparazzi` after `build` once goldens exist.
+- Compose screens and dialogs get Paparazzi snapshot tests, using `snapshotPaparazzi()` / `snapshotPaparazzi(ArabicRtl)` from `testutil/SnapshotTest.kt` (pinned to render at SDK 36 through Paparazzi's environment, since AGP rejects `testOptions.targetSdk` on app modules). Snapshot the stateless `XxxScreen`/content composable, not the route.
+- Snapshot and unit tests share one test JVM. Paparazzi's layoutlib puts a real `android.jar` on the test classpath whose natives are bound only once a Paparazzi rule starts, so `app/src/test/java/android/util/Log.java` and `android/app/Instrumentation.java` shadow the two framework classes unit tests touch (`Log` keeps the `isReturnDefaultValues` behaviour). If a unit test hits `UnsatisfiedLinkError` from another framework class, keep that class out of the test rather than adding more shadows.
+- Goldens live in `app/src/test/snapshots/` and are tracked with Git LFS (`.gitattributes`). Record them locally with `./gradlew recordPaparazziDebug` and commit them with the change; CI only verifies. macOS and Linux renders differ by at most one colour level on some edge pixels, within Paparazzi's tolerance, so recording rewrites PNGs whose screen did not change: commit only the goldens of screens you changed or added.
+- CI (`android.yml`) runs `./gradlew build verifyPaparazziDebug`; plain `testDebugUnitTest` runs snapshot tests without comparing them.
 
 ### Helpers (`app/src/test/java/app/quranhub/testutil/`)
 
