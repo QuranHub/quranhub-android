@@ -10,24 +10,45 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.recyclerview.widget.DividerItemDecoration
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import app.quranhub.R
-import app.quranhub.core.data.model.ReciterModel
-import app.quranhub.databinding.DialogQuranRecitersBinding
-import app.quranhub.core.ui.adapter.OptionsListAdapter
-import app.quranhub.core.ui.dialogs.QuranRecitersDialogFragment.ReciterSelectionListener
-import app.quranhub.core.ui.viewmodel.ReciterPickerViewModel
 import app.quranhub.core.common.util.DialogUtils.adjustDialogSize
-import kotlinx.coroutines.launch
+import app.quranhub.core.data.model.ReciterModel
+import app.quranhub.core.ui.dialogs.QuranRecitersDialogFragment.ReciterSelectionListener
+import app.quranhub.core.ui.theme.QuranhubColors
+import app.quranhub.core.ui.theme.QuranhubTheme
+import app.quranhub.core.ui.viewmodel.ReciterPickerViewModel
+import app.quranhub.core.ui.viewmodel.ReciterPickerViewModel.ReciterPickerEvent
+import app.quranhub.core.ui.viewmodel.ReciterPickerViewModel.ReciterPickerUiState
 
 /**
  * A `DialogFragment` that displays the available Quran reciters for the user to choose from.
@@ -38,13 +59,10 @@ import kotlinx.coroutines.launch
  * Use the [QuranRecitersDialogFragment.newInstance] factory method to
  * create an instance of this fragment.
  */
-class QuranRecitersDialogFragment : DialogFragment(), OptionsListAdapter.ItemClickListener {
+class QuranRecitersDialogFragment : DialogFragment() {
 
     private var recitationId = 0
     private var selectedReciterId: String? = null
-    private var _binding: DialogQuranRecitersBinding? = null
-    private val binding get() = _binding!!
-    private var adapter: OptionsListAdapter? = null
     private var reciterSelectionListener: ReciterSelectionListener? = null
 
     private val viewModel: ReciterPickerViewModel by viewModels {
@@ -89,98 +107,29 @@ class QuranRecitersDialogFragment : DialogFragment(), OptionsListAdapter.ItemCli
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View {
-        _binding = DialogQuranRecitersBinding.inflate(inflater, container, false)
-        initDialogView()
-        return binding.root
-    }
-
-    private fun initDialogView() {
-        binding.tvMsgDownloadedRecitersOnly.visibility = View.GONE
-        binding.tvMsgInternetConnectionFailed.visibility = View.GONE
-        binding.btnSelect.isEnabled = false
-        binding.btnSelect.setOnClickListener { onSelectClick() }
-        binding.btnBack.setOnClickListener { onBackClick() }
-        observeViewModel()
-    }
-
-    private fun observeViewModel() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    viewModel.uiState.collect { state ->
-                        render(state)
-                    }
-                }
-                launch {
-                    viewModel.events.collect { event ->
-                        when (event) {
-                            is ReciterPickerViewModel.ReciterPickerEvent.NoReciters ->
-                                Toast.makeText(
-                                    requireContext(), R.string.no_reciters,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            is ReciterPickerViewModel.ReciterPickerEvent.ReciterSelected -> {
-                                reciterSelectionListener!!.onReciterSelected(
-                                    event.recitationId, event.reciterModel
-                                )
-                                dismiss()
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun render(state: ReciterPickerViewModel.ReciterPickerUiState) {
-        val binding = _binding ?: return
-
-        binding.progressBar.visibility = if (state.loading) View.VISIBLE else View.GONE
-        binding.tvMsgDownloadedRecitersOnly.visibility =
-            if (state.showDownloadedOnlyMessage) View.VISIBLE else View.GONE
-        binding.tvMsgInternetConnectionFailed.visibility =
-            if (state.showNoInternetMessage) View.VISIBLE else View.GONE
-        binding.btnSelect.isEnabled = state.isSelectEnabled
-
-        if (binding.rvReciters.adapter == null && state.reciterNames.isNotEmpty()) {
-            binding.rvReciters.setHasFixedSize(true)
-            binding.rvReciters.layoutManager = LinearLayoutManager(
-                context, RecyclerView.VERTICAL, false
-            )
-            binding.rvReciters.addItemDecoration(
-                DividerItemDecoration(
-                    context, DividerItemDecoration.VERTICAL
+    ): View = ComposeView(requireContext()).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        setContent {
+            QuranhubTheme {
+                QuranRecitersDialogRoute(
+                    viewModel = viewModel,
+                    onNoReciters = {
+                        Toast.makeText(requireContext(), R.string.no_reciters, Toast.LENGTH_SHORT)
+                            .show()
+                    },
+                    onReciterSelected = { recitationId, reciter ->
+                        reciterSelectionListener!!.onReciterSelected(recitationId, reciter)
+                        dismiss()
+                    },
+                    onBackClick = ::dismiss,
                 )
-            )
-            adapter = OptionsListAdapter(state.reciterNames, null, state.selectedReciterIndex, this)
-            binding.rvReciters.adapter = adapter
-        } else {
-            adapter?.setSelectedOptionIndex(state.selectedReciterIndex)
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
         adjustDialogSize(this)
-    }
-
-    override fun onItemClick(clickedItemIndex: Int) {
-        viewModel.onReciterClicked(clickedItemIndex)
-    }
-
-    private fun onBackClick() {
-        dismiss()
-    }
-
-    private fun onSelectClick() {
-        viewModel.onSelectClicked()
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
-        adapter = null
     }
 
     override fun onDetach() {
@@ -223,5 +172,112 @@ class QuranRecitersDialogFragment : DialogFragment(), OptionsListAdapter.ItemCli
             recitersDialogFragment.arguments = args
             return recitersDialogFragment
         }
+    }
+}
+
+@Composable
+private fun QuranRecitersDialogRoute(
+    viewModel: ReciterPickerViewModel,
+    onNoReciters: () -> Unit,
+    onReciterSelected: (recitationId: Int, reciter: ReciterModel) -> Unit,
+    onBackClick: () -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is ReciterPickerEvent.NoReciters -> onNoReciters()
+                is ReciterPickerEvent.ReciterSelected ->
+                    onReciterSelected(event.recitationId, event.reciterModel)
+            }
+        }
+    }
+    QuranRecitersDialogContent(
+        state = state,
+        onReciterClick = viewModel::onReciterClicked,
+        onBackClick = onBackClick,
+        onSelectClick = viewModel::onSelectClicked,
+    )
+}
+
+@Composable
+internal fun QuranRecitersDialogContent(
+    state: ReciterPickerUiState,
+    onReciterClick: (Int) -> Unit,
+    onBackClick: () -> Unit,
+    onSelectClick: () -> Unit,
+) {
+    DialogFrame(stringResource(R.string.title_dialog_quran_reciter)) {
+        if (state.showDownloadedOnlyMessage) {
+            Text(
+                text = stringResource(R.string.msg_downloaded_reciters_only),
+                modifier = Modifier.padding(horizontal = 8.dp),
+                fontSize = 14.sp,
+            )
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(bottom = 4.dp)
+        ) {
+            OptionsList(
+                options = state.reciterNames,
+                thumbnails = null,
+                selectedIndex = state.selectedReciterIndex,
+                onOptionClick = onReciterClick,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (state.loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(48.dp),
+                    color = QuranhubColors.Accent,
+                )
+            }
+            if (state.showNoInternetMessage) {
+                Text(
+                    text = stringResource(R.string.msg_internet_connection_failed),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(16.dp),
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        Row(
+            Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            DialogButton(stringResource(R.string.back), enabled = true, onClick = onBackClick)
+            DialogButton(
+                stringResource(R.string.select),
+                enabled = state.isSelectEnabled,
+                onClick = onSelectClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.DialogButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 48.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(10.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = QuranhubColors.Primary,
+            contentColor = androidx.compose.ui.graphics.Color.White,
+            // What the old disabled @drawable/button rendered as on device.
+            disabledContainerColor = androidx.compose.ui.graphics.Color(0xFFE4E4E4),
+            disabledContentColor = androidx.compose.ui.graphics.Color.White,
+        ),
+    ) {
+        Text(text, fontSize = 14.sp)
     }
 }
