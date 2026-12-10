@@ -211,7 +211,7 @@ internal fun QuranRecitersDialogContent(
         if (state.showDownloadedOnlyMessage) {
             Text(
                 text = stringResource(R.string.msg_downloaded_reciters_only),
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier.padding(horizontal = 10.dp),
                 fontSize = 14.sp,
             )
         }
@@ -219,7 +219,7 @@ internal fun QuranRecitersDialogContent(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(bottom = 4.dp)
+                .padding(bottom = 5.dp)
         ) {
             OptionsList(
                 options = state.reciterNames,
@@ -241,15 +241,15 @@ internal fun QuranRecitersDialogContent(
                     text = stringResource(R.string.msg_internet_connection_failed),
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .padding(16.dp),
+                        .padding(19.dp),
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,
                 )
             }
         }
         Row(
-            Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             DialogButton(stringResource(R.string.back), enabled = true, onClick = onBackClick)
             DialogButton(

@@ -139,7 +139,7 @@ private fun SettingsCategory(title: String, content: @Composable ColumnScope.() 
         modifier = Modifier
             .fillMaxWidth()
             .background(QuranhubColors.LightGrey)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
         color = QuranhubColors.Primary,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
@@ -150,7 +150,7 @@ private fun SettingsCategory(title: String, content: @Composable ColumnScope.() 
 @Composable
 private fun SettingDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 10.dp),
+        modifier = Modifier.padding(horizontal = 12.dp),
         thickness = Dp.Hairline,
         color = QuranhubColors.DarkGrey,
     )
@@ -162,13 +162,13 @@ private fun SettingItem(name: String, currentValue: String?, onClick: () -> Unit
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SettingName(name, Modifier.weight(1f))
         Text(
             text = currentValue.orEmpty(),
-            modifier = Modifier.padding(end = 12.dp),
+            modifier = Modifier.padding(end = 14.dp),
             color = QuranhubColors.PrimaryLight,
             fontSize = 14.sp,
         )
@@ -180,7 +180,7 @@ private fun SettingItem(name: String, currentValue: String?, onClick: () -> Unit
         Image(
             painter = painterResource(arrow),
             contentDescription = null,
-            modifier = Modifier.padding(end = 16.dp),
+            modifier = Modifier.padding(end = 19.dp),
         )
     }
 }
@@ -191,7 +191,7 @@ private fun SettingSwitch(name: String, checked: Boolean, onCheckedChange: (Bool
         Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 8.dp),
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SettingName(name, Modifier.weight(1f))
@@ -199,7 +199,7 @@ private fun SettingSwitch(name: String, checked: Boolean, onCheckedChange: (Bool
         Switch(
             checked = checked,
             onCheckedChange = null,
-            modifier = Modifier.padding(end = 16.dp),
+            modifier = Modifier.padding(end = 19.dp),
             colors = SwitchDefaults.colors(
                 checkedThumbColor = QuranhubColors.Accent,
                 checkedTrackColor = QuranhubColors.Accent,
@@ -216,7 +216,7 @@ private fun SettingSwitch(name: String, checked: Boolean, onCheckedChange: (Bool
 private fun SettingName(name: String, modifier: Modifier) {
     Text(
         text = name,
-        modifier = modifier.padding(start = 16.dp, end = 16.dp),
+        modifier = modifier.padding(start = 19.dp, end = 19.dp),
         color = QuranhubColors.Primary,
         fontSize = 14.sp,
     )

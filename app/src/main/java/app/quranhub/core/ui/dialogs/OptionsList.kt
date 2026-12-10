@@ -6,7 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -52,7 +57,7 @@ internal fun DialogFrame(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(QuranhubColors.Primary)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 19.dp, vertical = 10.dp),
             color = Color.White,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -95,24 +100,29 @@ private fun OptionRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (thumbnail != null) {
-            Image(
-                painter = painterResource(thumbnail),
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp)
-                    .width(40.dp),
-                contentScale = ContentScale.FillWidth,
+            // Spacer + paint keeps the flag out of the row's intrinsic height, like the old 0dp-high ImageView.
+            Spacer(
+                Modifier
+                    .padding(start = 14.dp, top = 5.dp, bottom = 5.dp)
+                    .width(48.dp)
+                    .fillMaxHeight()
+                    .paint(
+                        painterResource(thumbnail),
+                        sizeToIntrinsics = false,
+                        contentScale = ContentScale.Inside,
+                    )
             )
         }
         Text(
             text = text,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 14.dp, end = 19.dp, top = 14.dp, bottom = 14.dp),
             color = QuranhubColors.Primary,
             fontSize = 14.sp,
         )
@@ -120,7 +130,7 @@ private fun OptionRow(
             painter = painterResource(R.drawable.check_gold_ic),
             contentDescription = null,
             modifier = Modifier
-                .padding(end = 12.dp)
+                .padding(end = 14.dp, top = 14.dp, bottom = 14.dp)
                 .alpha(if (selected) 1f else 0f),
         )
     }
