@@ -139,6 +139,15 @@ dependencies {
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.perf)
 
+    // Security pin (GHSA-xxph-c9ww-hj94, CVE-2023-2976, CVE-2020-8908): Firebase brings in Guava transitively
+    // (33.6.0-android via Firestore/gRPC at runtime, 31.1-android via Analytics at compile time), and the latest
+    // firebase-bom still doesn't ship a patched one. Remove once Firebase's own Guava is >= 33.7.2.
+    constraints {
+        implementation(libs.guava) {
+            because("Firebase's transitive Guava is below 33.7.2, which has known vulnerabilities")
+        }
+    }
+
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
