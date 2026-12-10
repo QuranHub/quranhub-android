@@ -10,11 +10,8 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /** Reciter / recitation / reciter-recitation relations and the download-count queries. */
-@RunWith(RobolectricTestRunner::class)
 class ReciterRecitationDaoTest {
 
     @get:Rule
