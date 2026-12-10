@@ -23,10 +23,13 @@ import kotlinx.coroutines.withContext
  * Base ViewModel for the download listing screens. Each screen loads its
  * [DisplayableDownload] listing once at creation (and on [refresh]), exposed
  * as StateFlow so the listing survives rotation.
+ *
+ * Subclasses must call [refresh] once from an `init` block declared after all
+ * of their properties to start the first load.
  */
 abstract class BaseDownloadsViewModel(
     application: Application,
-    private val workDispatcher: CoroutineDispatcher = Dispatchers.IO
+    protected val workDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : AndroidViewModel(application) {
 
     /**
@@ -57,13 +60,14 @@ abstract class BaseDownloadsViewModel(
     )
     val events: Flow<DownloadsEvent> = _events.receiveAsFlow()
 
-    init {
-        refresh()
-    }
-
     /**
      * Reloads the listing (used initially, on download completion and after
      * a delete).
+     *
+     * Not called from this class's constructor: [loadDownloads] reads the
+     * subclass's properties, which are not assigned until this constructor has
+     * returned. Each concrete subclass starts the first load itself, from an
+     * `init` block placed after all of its properties.
      */
     fun refresh() {
         viewModelScope.launch {

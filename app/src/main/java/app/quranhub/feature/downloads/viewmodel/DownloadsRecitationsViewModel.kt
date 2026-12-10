@@ -21,6 +21,10 @@ class DownloadsRecitationsViewModel @JvmOverloads constructor(
     workDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : BaseDownloadsViewModel(application, workDispatcher) {
 
+    init {
+        refresh()
+    }
+
     override suspend fun loadDownloads(): List<DisplayableDownload> {
         val context = appContext
 
