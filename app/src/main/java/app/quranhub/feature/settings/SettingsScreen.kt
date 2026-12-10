@@ -1,0 +1,223 @@
+package app.quranhub.feature.settings
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Switch
+import androidx.compose.material.SwitchDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.quranhub.R
+import app.quranhub.core.ui.theme.QuranhubColors
+import app.quranhub.feature.settings.SettingsViewModel.SettingsEvent
+import app.quranhub.feature.settings.SettingsViewModel.SettingsUiState
+
+@Composable
+fun SettingsRoute(
+    viewModel: SettingsViewModel,
+    onAppLanguageChanged: (langCode: String) -> Unit,
+    onAppLanguageClick: () -> Unit,
+    onTranslationLanguageClick: () -> Unit,
+    onRecitationClick: () -> Unit,
+    onReciterClick: () -> Unit,
+    onAppVersionClick: () -> Unit,
+    onShareAppClick: () -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is SettingsEvent.AppLanguageChanged -> onAppLanguageChanged(event.langCode)
+            }
+        }
+    }
+    SettingsScreen(
+        state = state,
+        onAppLanguageClick = onAppLanguageClick,
+        onTranslationLanguageClick = onTranslationLanguageClick,
+        onScreenReadingBacklightChange = viewModel::onScreenReadingBacklightChanged,
+        onLastReadPageChange = viewModel::onLastReadPageChanged,
+        onRecitationClick = onRecitationClick,
+        onReciterClick = onReciterClick,
+        onAppVersionClick = onAppVersionClick,
+        onShareAppClick = onShareAppClick,
+    )
+}
+
+@Composable
+fun SettingsScreen(
+    state: SettingsUiState,
+    onAppLanguageClick: () -> Unit,
+    onTranslationLanguageClick: () -> Unit,
+    onScreenReadingBacklightChange: (Boolean) -> Unit,
+    onLastReadPageChange: (Boolean) -> Unit,
+    onRecitationClick: () -> Unit,
+    onReciterClick: () -> Unit,
+    onAppVersionClick: () -> Unit,
+    onShareAppClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(Color.White)
+            .verticalScroll(rememberScrollState())
+            .padding(top = 4.dp)
+    ) {
+        SettingsCategory(stringResource(R.string.settings_category_language)) {
+            SettingItem(
+                stringResource(R.string.setting_app_lang), state.appLangName, onAppLanguageClick
+            )
+            SettingDivider()
+            SettingItem(
+                stringResource(R.string.setting_quran_translation_lang),
+                state.translationLangName,
+                onTranslationLanguageClick,
+            )
+        }
+        SettingsCategory(stringResource(R.string.settings_category_recitation)) {
+            SettingSwitch(
+                stringResource(R.string.setting_screen_reading_backlight),
+                state.screenReadingBacklight,
+                onScreenReadingBacklightChange,
+            )
+            SettingDivider()
+            SettingSwitch(
+                stringResource(R.string.setting_last_read_page),
+                state.lastReadPage,
+                onLastReadPageChange,
+            )
+            SettingDivider()
+            SettingItem(
+                stringResource(R.string.setting_quran_recitation),
+                state.recitationName,
+                onRecitationClick,
+            )
+        }
+        SettingsCategory(stringResource(R.string.settings_category_sound)) {
+            SettingItem(
+                stringResource(R.string.setting_quran_reader), state.reciterName, onReciterClick
+            )
+        }
+        SettingsCategory(stringResource(R.string.settings_category_aboutapp)) {
+            SettingItem(
+                stringResource(R.string.setting_about_app_version), null, onAppVersionClick
+            )
+            SettingDivider()
+            SettingItem(stringResource(R.string.setting_share_app), null, onShareAppClick)
+        }
+    }
+}
+
+@Composable
+private fun SettingsCategory(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Text(
+        text = title,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(QuranhubColors.LightGrey)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        color = QuranhubColors.Primary,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Bold,
+    )
+    Column(content = content)
+}
+
+@Composable
+private fun SettingDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 10.dp),
+        thickness = Dp.Hairline,
+        color = QuranhubColors.DarkGrey,
+    )
+}
+
+@Composable
+private fun SettingItem(name: String, currentValue: String?, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingName(name, Modifier.weight(1f))
+        Text(
+            text = currentValue.orEmpty(),
+            modifier = Modifier.padding(end = 12.dp),
+            color = QuranhubColors.PrimaryLight,
+            fontSize = 14.sp,
+        )
+        val arrow = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
+            R.drawable.arrow_backward_gray_ic
+        } else {
+            R.drawable.arrow_forward_gray_ic
+        }
+        Image(
+            painter = painterResource(arrow),
+            contentDescription = null,
+            modifier = Modifier.padding(end = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun SettingSwitch(name: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingName(name, Modifier.weight(1f))
+        // Material 2 switch: same look as the platform Switch the XML screen used.
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.padding(end = 16.dp),
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = QuranhubColors.Accent,
+                checkedTrackColor = QuranhubColors.Accent,
+                checkedTrackAlpha = 0.3f,
+                uncheckedThumbColor = Color(0xFFF1F1F1),
+                uncheckedTrackColor = Color.Black,
+                uncheckedTrackAlpha = 0.3f,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun SettingName(name: String, modifier: Modifier) {
+    Text(
+        text = name,
+        modifier = modifier.padding(start = 16.dp, end = 16.dp),
+        color = QuranhubColors.Primary,
+        fontSize = 14.sp,
+    )
+}
