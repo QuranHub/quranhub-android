@@ -1,11 +1,13 @@
 name: Record snapshots
 
-# Goldens are recorded only here, never locally. Add the `record-snapshots` label to a PR
-# (works on stacked PRs too) or run it manually on a branch.
+# Goldens are recorded only here: label a PR `record-snapshots` or run it manually on a branch.
 on:
   workflow_dispatch:
   pull_request:
     types: [labeled]
+
+concurrency:
+  group: record-${{ github.event.pull_request.head.ref || github.ref_name }}
 
 permissions:
   contents: write
@@ -13,7 +15,10 @@ permissions:
 
 jobs:
   record:
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'record-snapshots'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'record-snapshots' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
 
     steps:
@@ -31,7 +36,9 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
     - name: Record Paparazzi snapshots
-      run: ./gradlew recordPaparazziDebug -Ppaparazzi
+      run: |
+        rm -rf app/src/test/snapshots/images
+        ./gradlew recordPaparazziDebug -Ppaparazzi
 
     - name: Commit changed goldens
       run: |
