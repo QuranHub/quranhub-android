@@ -3,13 +3,10 @@ package app.quranhub.feature.settings
 import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.feature.settings.SettingsViewModel.SettingsUiState
 import app.quranhub.testutil.ArabicRtl
-import app.quranhub.testutil.SnapshotTest
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
 import org.junit.Test
-import org.junit.experimental.categories.Category
 
-@Category(SnapshotTest::class)
 class SettingsScreenSnapshotTest {
 
     @get:Rule
@@ -37,7 +34,6 @@ class SettingsScreenSnapshotTest {
     }
 }
 
-@Category(SnapshotTest::class)
 class SettingsScreenArabicSnapshotTest {
 
     @get:Rule

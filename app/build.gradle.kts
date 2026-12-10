@@ -68,26 +68,9 @@ android {
 
     testOptions {
         unitTests {
-            // android.util.Log etc. return defaults instead of throwing on the JVM
+            // Framework stubs missing from layoutlib return defaults instead of throwing on the JVM
             isReturnDefaultValues = true
         }
-    }
-}
-
-// layoutlib replaces the stub android.jar in the test JVM, so snapshot tests run alone with -Ppaparazzi.
-val snapshotTests = project.hasProperty("paparazzi")
-tasks.withType<Test>().configureEach {
-    useJUnit {
-        if (snapshotTests) {
-            includeCategories("app.quranhub.testutil.SnapshotTest")
-        } else {
-            excludeCategories("app.quranhub.testutil.SnapshotTest")
-        }
-    }
-}
-if (!snapshotTests) {
-    configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
-        exclude(group = "com.android.tools.layoutlib", module = "layoutlib")
     }
 }
 

@@ -4,7 +4,7 @@ import android.util.Log
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Guards `unitTests.isReturnDefaultValues`: ViewModels call `Log` and must not throw on the JVM. */
+/** Guards the test-source `android.util.Log` shadow: ViewModels call `Log` and must not throw on the JVM. */
 class UnitTestConfigTest {
 
     @Test
