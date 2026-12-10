@@ -89,6 +89,7 @@ JVM unit tests only (`app/src/test`, no emulator, no Robolectric/Room test deps 
 
 - `MainDispatcherRule` — JUnit rule that sets `Dispatchers.Main` to a test dispatcher (default `UnconfinedTestDispatcher`; pass `StandardTestDispatcher()` to control scheduling) and resets it afterwards. Required for anything using `viewModelScope`. Add `@get:Rule val mainDispatcherRule = MainDispatcherRule()`; use `runTest(mainDispatcherRule.dispatcher)` when the test should share its scheduler.
 - `fakeApplication(strings, stringArrays)` — relaxed MockK `Application` whose `getString(id)` / `getString(id, args)` / `resources.getStringArray(id)` return the supplied values, or a deterministic `"string_<id>"` / empty array. Use for ViewModels that take `Application` and read resources.
+- `InMemoryPreferencesApplication` — real `Application` subclass whose `getSharedPreferences` is backed by in-memory `SharedPreferences`. Use it as the `Context`/`Application` for `AppPreferencesManager`, `SharedPrefsUtils` and anything reading prefs through a context; no Robolectric needed. `preferences("mushaf_prefs")` exposes the raw store for assertions.
 
 ### ViewModel seam convention
 
