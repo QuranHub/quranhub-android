@@ -1,44 +1,37 @@
 package app.quranhub.feature.mushaf.interactor
 
 import app.quranhub.core.data.Constants
-import app.quranhub.core.data.local.db.MushafDatabase
-import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.AyaBookmark
-import app.quranhub.testutil.DatabaseSingletonsRule
-import app.quranhub.testutil.robolectricApplication
-import kotlinx.coroutines.Dispatchers
+import app.quranhub.core.data.local.entity.BookmarkType
+import app.quranhub.core.data.model.HizbQuarterDataModel
+import app.quranhub.testutil.FakeBookmarkDao
+import app.quranhub.testutil.FakeHizbQuarterDao
+import app.quranhub.testutil.aya
+import app.quranhub.testutil.fakeApplication
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-@RunWith(RobolectricTestRunner::class)
 class BookmarksInteractorImpTest {
 
-    @get:Rule
-    val singletons = DatabaseSingletonsRule()
+    private val bookmarkDao = FakeBookmarkDao()
+    private val quarterOfAya1 = HizbQuarterDataModel(1, 1, "text", 1, 2, juz = 1, hizb = 1, quarter = 1)
+    private val interactor = BookmarksInteractorImp(
+        fakeApplication(),
+        bookmarkDao,
+        FakeHizbQuarterDao(dataByAya = mapOf(1 to quarterOfAya1))
+    )
 
-    private val app get() = robolectricApplication()
-    private val interactor by lazy { BookmarksInteractorImp(app) }
-
-    private suspend fun bookmarkAya(ayaId: Int, typeId: Int) = withContext(Dispatchers.IO) {
-        val aya = MushafDatabase.getInstance(app).ayaDao.findAyaById(ayaId)!!
-        UserDatabase.getInstance(app).bookmarkDao.insertAyaBookmark(AyaBookmark(ayaId, typeId, aya))
-    }
+    private fun bookmarkAya(ayaId: Int, typeId: Int) =
+        bookmarkDao.insertAyaBookmark(AyaBookmark(ayaId, typeId, aya(ayaId)))
 
     @Test
-    fun `a fresh install offers the four built-in bookmark types`() = runTest {
-        assertEquals(
-            setOf(
-                Constants.BookmarkType.FAVORITE, Constants.BookmarkType.RECITING,
-                Constants.BookmarkType.NOTE, Constants.BookmarkType.MEMORIZE
-            ),
-            interactor.getBookmarkTypes().map { it.typeId }.toSet()
-        )
+    fun `bookmark types are the saved types`() = runTest {
+        val favorite = BookmarkType(Constants.BookmarkType.FAVORITE, "Favorite")
+        bookmarkDao.insertBookmarkType(favorite)
+
+        assertEquals(listOf(favorite), interactor.getBookmarkTypes())
     }
 
     @Test
@@ -49,8 +42,7 @@ class BookmarksInteractorImpTest {
 
         assertEquals(2, bookmark.bookmarkId)
         assertEquals(Constants.BookmarkType.FAVORITE, bookmark.bookmarkTypeId)
-        assertEquals(1, bookmark.aya.sura)
-        assertEquals(2, bookmark.aya.suraAya)
+        assertEquals(aya(2), bookmark.aya)
     }
 
     @Test
@@ -73,12 +65,8 @@ class BookmarksInteractorImpTest {
     }
 
     @Test
-    fun `the hizb quarter of an aya is looked up in the mushaf asset`() = runTest {
-        val quarter = interactor.getHizbQuarterForAya(1)!!
-
-        assertEquals(1, quarter.juz)
-        assertEquals(1, quarter.hizb)
-        assertEquals(1, quarter.quarter)
+    fun `the hizb quarter of an aya comes from the mushaf`() = runTest {
+        assertEquals(quarterOfAya1, interactor.getHizbQuarterForAya(1))
     }
 
     @Test
