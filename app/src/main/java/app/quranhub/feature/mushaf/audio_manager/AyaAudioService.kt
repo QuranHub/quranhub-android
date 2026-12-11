@@ -29,7 +29,6 @@ import app.quranhub.feature.main.MainActivity
 import app.quranhub.feature.mushaf.model.AyaIdInfo
 import app.quranhub.core.data.model.SuraVersesNumber
 import app.quranhub.core.common.util.LocaleUtils.isRTL
-import app.quranhub.core.data.util.SharedPrefsUtils.saveBoolean
 import app.quranhub.core.data.util.SharedPrefsUtils.saveInteger
 import app.quranhub.core.common.flowholder.AudioPlaybackState
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
@@ -162,7 +161,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
     }
 
     private fun updateNotificationState(isPausd: Boolean) {
-        saveBoolean(this, AUDIO_PLAYING, !isPausd)
+        AudioPlaybackStateHolder.audioPlaying = !isPausd
         if (isPausd) {
             notificationManager!!.notify(NOTIFICATION_ID, pausedNotificationBuilder!!.build())
         } else {
@@ -264,7 +263,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
         releaseAudio()
         stopAyaAudioDelay()
         AudioPlaybackStateHolder.serviceRunning = false
-        saveBoolean(this, AUDIO_PLAYING, false)
+        AudioPlaybackStateHolder.audioPlaying = false
     }
 
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
@@ -408,7 +407,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
     private fun onAudioPrepared(audioPath: String) {
         currentAudioPath = audioPath
         if (requestedPlayback != RequestedPlayback.PLAY) return
-        saveBoolean(this, AUDIO_PLAYING, true)
+        AudioPlaybackStateHolder.audioPlaying = true
         ayaIdInfoArrayList?.getOrNull(currentAyaId - 1)?.let {
             updateNotificationContent(false, it)
         }
@@ -620,6 +619,5 @@ class AyaAudioService : BaseService(), OnCompletionListener {
 
         const val SURA_VERSES_KEY = "SURA_VERSES_KEY"
 
-        const val AUDIO_PLAYING = "AUDIO_PLAYING"
     }
 }
