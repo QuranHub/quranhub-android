@@ -52,7 +52,7 @@ fun QuranRecitersDialog(
 ) {
     val application = LocalContext.current.applicationContext as Application
     val context = LocalContext.current
-    // One ViewModel per opening, like the per-show DialogFragment it replaces.
+    // Keyed per opening: each opening starts fresh, and rotation keeps it.
     val opening = rememberSaveable { UUID.randomUUID().toString() }
     val viewModel = viewModel(key = "QuranRecitersDialog:$opening") {
         ReciterPickerViewModel(application, recitationId, selectedReciterId)

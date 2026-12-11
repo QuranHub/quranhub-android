@@ -2,6 +2,7 @@ package app.quranhub.feature.main
 
 import android.os.Parcelable
 import app.quranhub.core.data.model.TopicCategory
+import app.quranhub.feature.mushaf.ui.TafseerArgs
 import kotlinx.parcelize.Parcelize
 
 /** A screen on the app's back stack. */
@@ -38,13 +39,7 @@ sealed interface Destination : Parcelable {
     data object Search : Destination
 
     @Parcelize
-    data class Tafseer(
-        val suraName: String?,
-        val sura: Int,
-        val bookDbName: String?,
-        val bookName: String?,
-        val aya: Int,
-    ) : Destination
+    data class Tafseer(val args: TafseerArgs) : Destination
 
     @Parcelize
     data object Settings : Destination
