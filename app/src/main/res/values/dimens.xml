@@ -28,9 +28,6 @@
 
     <!-- Action Bar Dimensions (DO NOT PROVIDE ALTERNATIVE RESOURCES) -->
     <dimen name="app_bar_icon_dimen">@dimen/_20sdp</dimen>
-    <dimen name="app_bar_padding">16dp</dimen>
     <!---->
-
-    <dimen name="dropshadow_height">4dp</dimen>
 
 </resources>
