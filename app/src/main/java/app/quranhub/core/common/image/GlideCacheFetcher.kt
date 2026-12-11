@@ -12,10 +12,7 @@ import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.security.MessageDigest
 
-/**
- * Serves page images from the disk cache Glide filled before the app moved to Coil, so pages
- * users downloaded for offline reading still open. Uncached urls fall through to the network.
- */
+/** Reads Glide's on-disk cache, which keys each image as SHA-256(url) + ".0"; misses fall through to the network. */
 class GlideCacheFetcher(private val file: File, private val options: Options) : Fetcher {
 
     override suspend fun fetch(): FetchResult? {
@@ -37,7 +34,6 @@ class GlideCacheFetcher(private val file: File, private val options: Options) : 
     companion object {
         const val DIRECTORY = "image_manager_disk_cache"
 
-        // Glide keys a source image by the SHA-256 of its url; ".0" is its only DiskLruCache value.
         fun fileName(url: String): String =
             MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
                 .joinToString("") { "%02x".format(it) } + ".0"
