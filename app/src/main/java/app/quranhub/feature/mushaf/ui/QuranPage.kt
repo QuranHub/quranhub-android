@@ -55,7 +55,6 @@ import app.quranhub.R
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.mushaf.geometry.AyaPoint
 import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
-import kotlin.math.ceil
 
 enum class PageImageStatus { Loading, Loaded, Failed }
 
@@ -71,10 +70,7 @@ private val NightModeFilter = ColorFilter.colorMatrix(
     )
 )
 
-/**
- * The mushaf pages, right to left: pager index = page - 1. [pageContent] lays out left to right
- * because the page geometry measures from the image's left edge.
- */
+/** Right-to-left mushaf pages (index = page - 1); content is LTR as the geometry measures from the left. */
 @Composable
 fun MushafPager(
     pagerState: PagerState,
@@ -95,16 +91,10 @@ fun MushafPager(
     }
 }
 
-/**
- * One mushaf page image scaled to the screen width, with the aya at [selectedIndex] highlighted.
- * [zoom] scales the page around its centre without changing the scroll range.
- * [onLongPress] gets the index of the aya under the touch (-1 for none) and the window y at which
- * the aya actions menu belongs.
- */
+/** One mushaf page scaled to the screen width with the aya at [selectedIndex] highlighted. */
 @Composable
 fun QuranPage(
-    page: Int,
-    recitationId: Int,
+    geometry: MushafPageGeometry,
     painter: Painter,
     status: PageImageStatus,
     ayaPoints: List<AyaPoint>,
@@ -113,7 +103,7 @@ fun QuranPage(
     zoom: Float,
     busy: Boolean,
     onTap: () -> Unit,
-    onLongPress: (index: Int, menuY: Int) -> Unit,
+    onLongPress: (index: Int?, menuY: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
@@ -121,15 +111,12 @@ fun QuranPage(
         val width = constraints.maxWidth
         val viewportHeight = maxHeight
         val height = constraints.maxHeight
-        val geometry = remember(page, recitationId, width, height, portrait) {
-            MushafPageGeometry(page, recitationId)
-        }
-        val imageSize = remember(geometry) { geometry.measure(width, height, portrait) }
+        val imageSize = remember(geometry, width, height, portrait) { geometry.measure(width, height, portrait) }
         val density = LocalDensity.current
         val scrollState = rememberScrollState()
         val selected = selectedIndex?.let(ayaPoints::getOrNull)
         val previous = selectedIndex?.let { ayaPoints.getOrNull(it - 1) }
-        LaunchedEffect(geometry) {
+        LaunchedEffect(geometry, imageSize) {
             selected?.let { scrollState.scrollTo(geometry.scrollY(it)) }
         }
         when {
@@ -142,7 +129,6 @@ fun QuranPage(
         val currentOnTap by rememberUpdatedState(onTap)
         val currentOnLongPress by rememberUpdatedState(onLongPress)
         var imageTop by remember { mutableIntStateOf(0) }
-        val statusBarAllowance = ceil(25 * density.density).toInt()
         Column(
             Modifier.fillMaxSize().verticalScroll(scrollState),
             verticalArrangement = Arrangement.Center,
@@ -159,16 +145,15 @@ fun QuranPage(
                 Box(
                     imageModifier
                         .onGloballyPositioned { imageTop = it.positionInWindow().y.toInt() }
-                        .pointerInput(geometry) {
+                        .pointerInput(geometry, imageSize) {
                             detectTapGestures(
                                 onTap = { currentOnTap() },
                                 onLongPress = { touch ->
                                     if (currentStatus != PageImageStatus.Loaded) return@detectTapGestures
                                     val points = currentPoints
                                     val index = geometry.hitTest(points, touch.x.toInt(), touch.y.toInt())
-                                    val menuY = imageTop - statusBarAllowance +
-                                        (points.getOrNull(index)?.let(geometry::actionsMenuOffsetY) ?: 0)
-                                    currentOnLongPress(index, menuY)
+                                    val aya = index?.let(points::getOrNull)
+                                    currentOnLongPress(index, geometry.actionsMenuY(imageTop, density.density, aya))
                                 },
                             )
                         },

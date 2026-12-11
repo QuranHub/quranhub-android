@@ -107,14 +107,14 @@ class QuranPageViewModel @JvmOverloads constructor(
     fun selectedAyaOn(page: Int): Aya? =
         _uiState.value.selectedAya?.takeIf { _uiState.value.selection?.page == page }
 
-    /** A long press hit the aya at [index] of [page], or no aya when [index] is negative. */
-    fun onLongPress(page: Int, index: Int) {
+    /** A long press hit the aya at [index] of [page], or no aya when [index] is null. */
+    fun onLongPress(page: Int, index: Int?) {
         if (_uiState.value.pageAyas[page].isNullOrEmpty()) {
             _events.trySend(QuranPageEvent.ShowMessage(context.getString(R.string.select_aya_fail)))
             return
         }
         audioPrepared = false
-        if (index < 0) {
+        if (index == null) {
             setSelection(null)
             return
         }
