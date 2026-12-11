@@ -108,8 +108,8 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
             initializer {
                 MushafViewModel(
                     requireActivity().application,
-                    createSavedStateHandle(),
-                    arguments?.getInt(ARG_INIT_PAGE, 1) ?: 1
+                    savedStateHandle = createSavedStateHandle(),
+                    initialPage = arguments?.getInt(ARG_INIT_PAGE, 1) ?: 1
                 )
             }
         }
@@ -118,7 +118,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     private val pageViewModel: QuranPageViewModel by viewModels {
         viewModelFactory {
             initializer {
-                QuranPageViewModel(requireActivity().application, createSavedStateHandle())
+                QuranPageViewModel(requireActivity().application, savedStateHandle = createSavedStateHandle())
             }
         }
     }

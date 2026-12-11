@@ -26,9 +26,9 @@ import kotlinx.coroutines.launch
 
 class MushafViewModel @JvmOverloads constructor(
     application: Application,
+    private val interactor: Mus7fInteractor = Mus7fInteractorImp(application),
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     initialPage: Int = 1,
-    private val interactor: Mus7fInteractor = Mus7fInteractorImp(application)
 ) : AndroidViewModel(application) {
 
     sealed interface MushafEvent {
