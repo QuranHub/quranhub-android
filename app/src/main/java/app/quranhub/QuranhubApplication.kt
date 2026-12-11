@@ -3,14 +3,20 @@ package app.quranhub
 import android.content.Context
 import android.content.res.Configuration
 import android.app.Application
+import app.quranhub.core.common.image.GlideCacheFetcher
 import app.quranhub.core.common.util.LocaleUtils
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.disk.directory
 import com.downloader.PRDownloader
 import com.google.firebase.Firebase
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.initialize
 
-class QuranhubApplication : Application() {
+class QuranhubApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
@@ -35,6 +41,18 @@ class QuranhubApplication : Application() {
         // on every application restart and configuration change.
         LocaleUtils.initAppLanguage(this)
     }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components { add(GlideCacheFetcher.Factory(cacheDir.resolve(GlideCacheFetcher.DIRECTORY))) }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("image_cache"))
+                    // Room for every page of a mushaf downloaded for offline reading.
+                    .maxSizeBytes(250L * 1024 * 1024)
+                    .build()
+            }
+            .build()
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(LocaleUtils.initAppLanguage(base))

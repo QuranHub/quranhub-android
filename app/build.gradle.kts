@@ -93,6 +93,8 @@ dependencies {
     // UI-related
     implementation(libs.glide)
     ksp(libs.glide.ksp)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     implementation(libs.material)
     implementation(libs.constraintlayout)
     implementation(libs.materialdrawer)
