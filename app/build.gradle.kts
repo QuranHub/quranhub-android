@@ -82,9 +82,8 @@ dependencies {
     // Misc.
     implementation(libs.core.ktx)
     implementation(libs.appcompat)
+    implementation(libs.media)
     implementation(libs.activity.ktx)
-    implementation(libs.fragment.ktx)
-    implementation(libs.easypermissions)
     implementation(libs.androidx.annotation)
     implementation(libs.kotlin.parcelize.runtime)
     implementation(libs.kotlinx.coroutines.android)
@@ -93,11 +92,6 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.material)
-    implementation(libs.cardview)
-    implementation(libs.recyclerview)
-    implementation(libs.legacy.support.v4)
-    implementation(libs.sdp.android)
-    implementation(libs.ssp.android)
     implementation(libs.fancyshowcaseview)
 
     // Compose
@@ -145,5 +139,4 @@ dependencies {
     testImplementation(libs.room.testing)
     testImplementation(libs.sqlite.bundled.jvm)
     androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.espresso.core)
 }
