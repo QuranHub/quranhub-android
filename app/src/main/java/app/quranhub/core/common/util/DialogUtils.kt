@@ -1,6 +1,5 @@
 package app.quranhub.core.common.util
 
-import android.view.WindowManager
 import androidx.fragment.app.DialogFragment
 
 object DialogUtils {
@@ -51,22 +50,6 @@ object DialogUtils {
                     (totalWidth * widthScreenRatioLandscape).toInt(),
                     (totalHeight * heightScreenRatioLandscape).toInt()
                 )
-        }
-    }
-
-    @JvmStatic
-    fun wrapDialogHeight(dialogFragment: DialogFragment) {
-        val totalWidth = dialogFragment.resources.displayMetrics.widthPixels
-        if (ScreenUtils.isPortrait(dialogFragment.requireContext())) {
-            dialogFragment.dialog!!.window!!.setLayout(
-                (totalWidth * DIALOG_STD_WIDTH_SCREEN_RATIO_PORTRAIT).toInt(),
-                WindowManager.LayoutParams.WRAP_CONTENT
-            )
-        } else {
-            dialogFragment.dialog!!.window!!.setLayout(
-                (totalWidth * DIALOG_STD_WIDTH_SCREEN_RATIO_LANDSCAPE).toInt(),
-                WindowManager.LayoutParams.WRAP_CONTENT
-            )
         }
     }
 
