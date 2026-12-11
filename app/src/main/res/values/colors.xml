@@ -9,17 +9,13 @@
 
     <color name="white_color">@android:color/white</color>
     <color name="black_color">@android:color/black</color>
-    <color name="transparent_color">@android:color/transparent</color>
-    <color name="light_grey">#F0F0F0</color>
     <color name="dark_grey">#DAA5A5A5</color>
     <color name="red_color">#dd1452</color>
 
-    <color name="dialog_color">@color/color_primary</color>
     <color name="aya_shadow_color">#3DB28752</color>
     <color name="aya_shadow_color_night_mode">#3DE8AF6A</color>
     <color name="drawer_selected_tint">@color/color_accent</color>
     <color name="drawer_text_color">@color/color_primary</color>
-    <color name="search_bar_bg_color">@color/white_color</color>
 
     <array name="bookmark_colors">
         <item>#ef9a9a</item>
