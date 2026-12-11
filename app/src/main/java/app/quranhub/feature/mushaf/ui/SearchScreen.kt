@@ -2,6 +2,8 @@ package app.quranhub.feature.mushaf.ui
 
 import android.content.res.Configuration
 import android.widget.Toast
+import androidx.annotation.ArrayRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,6 +45,7 @@ import app.quranhub.R
 import app.quranhub.core.data.model.SearchModel
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.core.ui.widget.SearchField
+import app.quranhub.feature.mushaf.model.SearchFilter
 import app.quranhub.feature.mushaf.model.SearchFilters
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchEvent
@@ -51,19 +54,14 @@ import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchUiState
 @Composable
 fun SearchRoute(
     viewModel: SearchViewModel,
-    query: String,
-    filters: SearchFilters,
-    filtersShown: Boolean,
     onMenuClick: () -> Unit,
-    onQueryChange: (String) -> Unit,
-    onToggleFilters: () -> Unit,
-    onJuzClick: () -> Unit,
-    onSuraClick: () -> Unit,
-    onHizbClick: () -> Unit,
-    onQuarterClick: () -> Unit,
+    onFilterClick: (SearchFilter) -> Unit,
     onResultClick: (SearchModel) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val filtersShown by viewModel.filtersShown.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
@@ -76,8 +74,8 @@ fun SearchRoute(
         }
     }
     SearchScreen(
-        state, query, filters, filtersShown, onMenuClick, onQueryChange, onToggleFilters,
-        onJuzClick, onSuraClick, onHizbClick, onQuarterClick, onResultClick,
+        state, query, filters, filtersShown, onMenuClick, viewModel::onQueryChange, viewModel::toggleFilters,
+        onFilterClick, onResultClick,
     )
 }
 
@@ -90,10 +88,7 @@ fun SearchScreen(
     onMenuClick: () -> Unit,
     onQueryChange: (String) -> Unit,
     onToggleFilters: () -> Unit,
-    onJuzClick: () -> Unit,
-    onSuraClick: () -> Unit,
-    onHizbClick: () -> Unit,
-    onQuarterClick: () -> Unit,
+    onFilterClick: (SearchFilter) -> Unit,
     onResultClick: (SearchModel) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Color.White)) {
@@ -125,7 +120,7 @@ fun SearchScreen(
                     )
                 }
                 if (filtersShown) {
-                    SearchFilterBar(filters, onJuzClick, onSuraClick, onHizbClick, onQuarterClick)
+                    SearchFilterBar(filters, onFilterClick)
                 }
             }
         }
@@ -143,41 +138,17 @@ fun SearchScreen(
     }
 }
 
-/** Two rows of two in portrait, one row of four in landscape. */
 @Composable
-private fun SearchFilterBar(
-    filters: SearchFilters,
-    onJuzClick: () -> Unit,
-    onSuraClick: () -> Unit,
-    onHizbClick: () -> Unit,
-    onQuarterClick: () -> Unit,
-) {
-    val juz = if (filters.juz == 0) {
-        stringResource(R.string.chapter)
-    } else {
-        stringArrayResource(R.array.agza2_name)[filters.juz - 1].substringAfter(' ')
-    }
-    val sura = if (filters.sura == 0) {
-        stringResource(R.string.sura)
-    } else {
-        stringArrayResource(R.array.sura_name)[filters.sura - 1]
-    }
-    val hizb = if (filters.hizb == 0) {
-        stringResource(R.string.hizb)
-    } else {
-        stringArrayResource(R.array.hezb_name)[filters.hizb - 1]
-    }
-    val quarter = if (filters.quarter == 0) {
-        stringResource(R.string.rub3)
-    } else {
-        stringArrayResource(R.array.quarter_name)[filters.quarter - 1]
-    }
-    val cells: List<@Composable (Modifier) -> Unit> = listOf(
-        { FilterCell(juz, onJuzClick, it) },
-        { FilterCell(sura, onSuraClick, it) },
-        { FilterCell(hizb, onHizbClick, it) },
-        { FilterCell(quarter, onQuarterClick, it) },
+private fun SearchFilterBar(filters: SearchFilters, onFilterClick: (SearchFilter) -> Unit) {
+    val labels = mapOf(
+        SearchFilter.Juz to filterLabel(filters.juz, R.string.chapter, R.array.agza2_name) { it.substringAfter(' ') },
+        SearchFilter.Sura to filterLabel(filters.sura, R.string.sura, R.array.sura_name),
+        SearchFilter.Hizb to filterLabel(filters.hizb, R.string.hizb, R.array.hezb_name),
+        SearchFilter.Quarter to filterLabel(filters.quarter, R.string.rub3, R.array.quarter_name),
     )
+    val cells: List<@Composable (Modifier) -> Unit> = labels.map { (filter, label) ->
+        { FilterCell(label, { onFilterClick(filter) }, it) }
+    }
     Column(Modifier.padding(bottom = 14.dp)) {
         if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
             Row { cells.forEach { it(Modifier.weight(1f)) } }
@@ -187,6 +158,14 @@ private fun SearchFilterBar(
         }
     }
 }
+
+@Composable
+private fun filterLabel(
+    value: Int,
+    @StringRes all: Int,
+    @ArrayRes names: Int,
+    shorten: (String) -> String = { it },
+): String = if (value == 0) stringResource(all) else shorten(stringArrayResource(names)[value - 1])
 
 @Composable
 private fun FilterCell(label: String, onClick: () -> Unit, modifier: Modifier) {

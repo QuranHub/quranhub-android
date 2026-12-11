@@ -2,11 +2,13 @@ package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.quranhub.R
+import app.quranhub.core.data.model.SearchModel
 import app.quranhub.feature.mushaf.interactor.SearchInteractor
 import app.quranhub.feature.mushaf.interactor.SearchInteractorImp
-import app.quranhub.core.data.model.SearchModel
+import app.quranhub.feature.mushaf.model.SearchFilters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -16,11 +18,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import app.quranhub.feature.mushaf.model.SearchFilters
 import kotlinx.coroutines.launch
 
 class SearchViewModel @JvmOverloads constructor(
     application: Application,
+    private val savedState: SavedStateHandle = SavedStateHandle(),
     private val interactor: SearchInteractor = SearchInteractorImp(application)
 ) : AndroidViewModel(application) {
 
@@ -38,6 +40,17 @@ class SearchViewModel @JvmOverloads constructor(
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
 
+    private val _query = MutableStateFlow(savedState[KEY_QUERY] ?: "")
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    private val _filters = MutableStateFlow(
+        savedState.get<IntArray>(KEY_FILTERS)?.let { SearchFilters(it[0], it[1], it[2], it[3]) } ?: SearchFilters()
+    )
+    val filters: StateFlow<SearchFilters> = _filters.asStateFlow()
+
+    private val _filtersShown = MutableStateFlow(false)
+    val filtersShown: StateFlow<Boolean> = _filtersShown.asStateFlow()
+
     private val _suras = MutableStateFlow<List<Int>?>(null)
     val suras: StateFlow<List<Int>?> = _suras.asStateFlow()
 
@@ -47,32 +60,64 @@ class SearchViewModel @JvmOverloads constructor(
     private var surasJob: Job? = null
     private var searchJob: Job? = null
 
-    fun search(query: String, filters: SearchFilters) {
-        val (juz, sura, hizb, quarter) = filters
+    fun onQueryChange(query: String) {
+        _query.value = query
+        savedState[KEY_QUERY] = query
+        search()
+    }
+
+    fun toggleFilters() {
+        _filtersShown.update { !it }
+    }
+
+    /** Picking the current juz again still resets the sura, but doesn't search again. */
+    fun pickJuz(juz: Int) {
+        val juzChanged = juz != _filters.value.juz
+        setFilters(_filters.value.pickJuz(juz))
+        if (juz != 0) getChapterSuras(juz)
+        if (juzChanged) search()
+    }
+
+    fun pickSura(optionIndex: Int) {
+        setFilters(_filters.value.pickSura(optionIndex, _suras.value.orEmpty()))
+        search()
+    }
+
+    fun pickHizb(hizb: Int) {
+        setFilters(_filters.value.pickHizb(hizb))
+        search()
+    }
+
+    fun pickQuarter(quarter: Int) {
+        setFilters(_filters.value.pickQuarter(quarter))
+        search()
+    }
+
+    private fun setFilters(filters: SearchFilters) {
+        _filters.value = filters
+        savedState[KEY_FILTERS] = with(filters) { intArrayOf(juz, sura, hizb, quarter) }
+    }
+
+    private fun search() {
+        val query = _query.value
+        val (juz, sura, hizb, quarter) = _filters.value
         when {
             query.isBlank() -> {
                 searchJob?.cancel()
                 _uiState.value = SearchUiState(results = emptyList())
             }
-            juz != 0 && hizb != 0 && quarter != 0 ->
-                searchWithSuraAndJuzAndHizbQuarter(query, sura, juz, hizb, quarter)
-            juz != 0 && hizb != 0 -> searchWithSuraAndJuzAndHizb(query, sura, juz, hizb)
-            sura != 0 && juz != 0 -> searchWithSuraAndJuz(query, sura, juz)
-            sura != 0 -> searchWithSura(query, sura)
-            juz != 0 -> searchWithJuz(query, juz)
-            else -> simpleSearch(query)
+            juz != 0 && hizb != 0 && quarter != 0 -> runSearch {
+                interactor.searchWithSuraAndJuzAndHizbQuarter(query, sura, juz, hizb, quarter)
+            }
+            juz != 0 && hizb != 0 -> runSearch { interactor.searchWithSuraAndJuzAndHizb(query, sura, juz, hizb) }
+            sura != 0 && juz != 0 -> runSearch { interactor.searchWithSuraAndJuz(query, sura, juz) }
+            sura != 0 -> runSearch { interactor.searchAyaInSura(query, sura) }
+            juz != 0 -> runSearch { interactor.searchAyaInGuz(query, juz) }
+            else -> runSearch { interactor.searchAya(query) }
         }
     }
 
-    fun simpleSearch(input: String) = search { interactor.searchAya(input) }
-
-    fun searchWithSura(input: String, suraNumber: Int) =
-        search { interactor.searchAyaInSura(input, suraNumber) }
-
-    fun searchWithJuz(input: String, juzNumber: Int) =
-        search { interactor.searchAyaInGuz(input, juzNumber) }
-
-    fun getChapterSuras(juzNumber: Int) {
+    private fun getChapterSuras(juzNumber: Int) {
         surasJob?.cancel()
         surasJob = viewModelScope.launch {
             try {
@@ -87,33 +132,7 @@ class SearchViewModel @JvmOverloads constructor(
         }
     }
 
-    fun searchWithSuraAndJuz(input: String, selectedSura: Int, selectedJuz: Int) =
-        search { interactor.searchWithSuraAndJuz(input, selectedSura, selectedJuz) }
-
-    fun searchWithSuraAndJuzAndHizb(
-        input: String,
-        selectedSura: Int,
-        selectedJuz: Int,
-        selectedHezb: Int
-    ) = search { interactor.searchWithSuraAndJuzAndHizb(input, selectedSura, selectedJuz, selectedHezb) }
-
-    fun searchWithSuraAndJuzAndHizbQuarter(
-        input: String,
-        selectedSura: Int,
-        selectedJuz: Int,
-        selectedHezb: Int,
-        selectedQuarter: Int
-    ) = search {
-        interactor.searchWithSuraAndJuzAndHizbQuarter(
-            input,
-            selectedSura,
-            selectedJuz,
-            selectedHezb,
-            selectedQuarter
-        )
-    }
-
-    private fun search(searchQuery: suspend () -> List<SearchModel>) {
+    private fun runSearch(searchQuery: suspend () -> List<SearchModel>) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             _uiState.update { it.copy(loading = true) }
@@ -127,5 +146,10 @@ class SearchViewModel @JvmOverloads constructor(
                 _events.send(SearchEvent.ShowError(context.getString(R.string.search_failed)))
             }
         }
+    }
+
+    private companion object {
+        const val KEY_QUERY = "query"
+        const val KEY_FILTERS = "filters"
     }
 }
