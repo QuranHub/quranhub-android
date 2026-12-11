@@ -27,6 +27,7 @@ import app.quranhub.feature.main.Destination.Reader
 import app.quranhub.feature.mushaf.ui.BookmarksDestination
 import app.quranhub.feature.mushaf.ui.MushafReaderDestination
 import app.quranhub.feature.mushaf.ui.NotesDestination
+import app.quranhub.feature.mushaf.ui.OpenAya
 import app.quranhub.feature.mushaf.ui.ReaderNavigation
 import app.quranhub.feature.mushaf.ui.SearchDestination
 import app.quranhub.feature.mushaf.ui.SuraJuzIndexDestination
@@ -46,7 +47,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainNavHost(
     viewModel: MainViewModel,
-    onExit: () -> Unit,
     onRestart: (reopenSettings: Boolean) -> Unit,
     onOnboardingFinished: () -> Unit,
     onLightTopBarChanged: (Boolean) -> Unit,
@@ -55,14 +55,14 @@ fun MainNavHost(
     val selectedItem by viewModel.selectedDrawerItem.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val canGoBack by viewModel.canGoBack.collectAsStateWithLifecycle()
+    val drawerAvailable by viewModel.drawerAvailable.collectAsStateWithLifecycle()
     val top = backStack.last()
-    val drawerAvailable = top !is Destination.Settings && top !is Destination.Downloads &&
-        top !is Destination.Onboarding
     val currentOnLightTopBarChanged by rememberUpdatedState(onLightTopBarChanged)
     LaunchedEffect(top is Reader) { currentOnLightTopBarChanged(top is Reader) }
 
     val openDrawer: () -> Unit = { scope.launch { drawerState.open() } }
-    val back: () -> Unit = { if (!viewModel.back()) onExit() }
+    val back: () -> Unit = viewModel::back
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -84,8 +84,8 @@ fun MainNavHost(
             }
         },
     ) {
-        // NavDisplay only handles Back with an entry to pop; single side screens return to the reader.
-        BackHandler(enabled = backStack.size == 1 && top !is Reader && top !is Destination.Onboarding) { back() }
+        // NavDisplay handles Back only while it has an entry to pop.
+        BackHandler(enabled = canGoBack, onBack = back)
         NavDisplay(
             backStack = backStack,
             onBack = back,
@@ -124,7 +124,7 @@ private fun Screen(
     onRestart: (reopenSettings: Boolean) -> Unit,
     onOnboardingFinished: () -> Unit,
 ) {
-    val openAya = { page: Int, ayaId: Int -> viewModel.goToAya(page, ayaId, keepCurrent = false) }
+    val openAya: OpenAya = viewModel::goToAya
     when (destination) {
         is Reader -> MushafReaderDestination(
             initPage = destination.page,
@@ -152,9 +152,7 @@ private fun Screen(
         }
         Destination.Bookmarks -> BookmarksDestination(openDrawer, openAya)
         Destination.Notes -> NotesDestination(openDrawer, openAya)
-        Destination.Search -> SearchDestination(openDrawer) { page, ayaId ->
-            viewModel.goToAya(page, ayaId, keepCurrent = true)
-        }
+        Destination.Search -> SearchDestination(openDrawer, openAya)
         is Destination.Tafseer -> TafseerDestination(destination.args, openDrawer)
         Destination.Settings -> SettingsDestination(onNavigateUp = back) { onRestart(true) }
         Destination.Downloads -> DownloadsDestination(onNavigateUp = back)

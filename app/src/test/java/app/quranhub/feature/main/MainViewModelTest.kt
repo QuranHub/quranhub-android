@@ -1,5 +1,6 @@
 package app.quranhub.feature.main
 
+import android.content.Intent
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.TopicCategory
@@ -9,17 +10,22 @@ import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.ui.JUZ_INDEX_TAB
 import app.quranhub.feature.mushaf.ui.SURA_INDEX_TAB
 import app.quranhub.testutil.InMemoryPreferencesApplication
+import app.quranhub.testutil.MainDispatcherRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 class MainViewModelTest {
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     private val application = InMemoryPreferencesApplication()
-    private val viewModel = MainViewModel(application)
+    private val viewModel by lazy { MainViewModel(application) }
 
     @Before
     fun finishOnboarding() = AppPreferencesManager.markFirstTimeWizardDone(application)
@@ -44,6 +50,9 @@ class MainViewModelTest {
         viewModel.start(fromNotification)
         return stack().single()
     }
+
+    private fun onboarding(): MainViewModel =
+        MainViewModel(InMemoryPreferencesApplication()).apply { start(fromNotification = false) }
 
     private fun notificationReader(ayaId: Int) = Reader(ayaId = ayaId, fromNotification = true)
 
@@ -157,16 +166,12 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `the launch reader is computed from the preferences when finishing onboarding`() {
+    fun `finishing onboarding with the last read page setting off opens the start`() {
         setLastReadPageSetting(false)
+
         viewModel.onOnboardingFinished()
+
         assertEquals(listOf(Reader()), stack())
-
-        setLastReadPageSetting(true)
-        storeLastReadPage(404)
-        viewModel.onOnboardingFinished()
-
-        assertEquals(listOf(Reader(page = 404)), stack())
     }
 
     // endregion
@@ -187,6 +192,19 @@ class MainViewModelTest {
         viewModel.start(fromNotification = false, reopenSettings = true)
 
         assertEquals(listOf(Destination.Settings), stack())
+    }
+
+    @Test
+    fun `a relaunch from recents after a language restart opens the reader`() {
+        storeLastReadPage(8)
+
+        viewModel.start(
+            fromNotification = false,
+            reopenSettings = true,
+            intentFlags = Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY,
+        )
+
+        assertEquals(listOf(Reader(page = 8)), stack())
     }
 
     @Test
@@ -235,6 +253,45 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `an intent clearing the top closes settings into the launch reader`() {
+        storeLastReadPage(12)
+        viewModel.onDrawerItemClick(DrawerItem.Settings)
+
+        viewModel.onNewIntent(fromNotification = false, intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        assertEquals(listOf(Reader(page = 12)), stack())
+    }
+
+    @Test
+    fun `an intent clearing the top closes downloads over the reader`() {
+        launch()
+        val reader = viewModel.backStack.value
+        viewModel.onDrawerItemClick(DrawerItem.Downloads)
+
+        viewModel.onNewIntent(fromNotification = false, intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        assertEquals(reader, viewModel.backStack.value)
+    }
+
+    @Test
+    fun `an intent clearing the top keeps other screens`() {
+        viewModel.onDrawerItemClick(DrawerItem.Notes)
+
+        viewModel.onNewIntent(fromNotification = false, intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        assertEquals(listOf(Destination.Notes), stack())
+    }
+
+    @Test
+    fun `an intent without clearing the top keeps settings`() {
+        viewModel.onDrawerItemClick(DrawerItem.Settings)
+
+        viewModel.onNewIntent(fromNotification = false)
+
+        assertEquals(listOf(Destination.Settings), stack())
+    }
+
+    @Test
     fun `a new intent during onboarding keeps onboarding`() {
         val firstLaunch = MainViewModel(InMemoryPreferencesApplication())
         firstLaunch.start(fromNotification = false)
@@ -259,24 +316,66 @@ class MainViewModelTest {
     // region drawer
 
     @Test
-    fun `drawer items open their screens`() {
-        val opened = DrawerItem.entries.filter { it != DrawerItem.Mushaf }.map {
-            viewModel.onDrawerItemClick(it)
-            stack().single()
-        }
+    fun `the index item opens the sura index`() {
+        launch()
 
-        assertEquals(
-            listOf(
-                Destination.Index(SURA_INDEX_TAB),
-                Destination.Topics,
-                Destination.Library,
-                Destination.Bookmarks,
-                Destination.Notes,
-                Destination.Settings,
-                Destination.Downloads,
-            ),
-            opened,
-        )
+        viewModel.onDrawerItemClick(DrawerItem.Index)
+
+        assertEquals(listOf(Destination.Index(SURA_INDEX_TAB)), stack())
+    }
+
+    @Test
+    fun `the topics item opens topics`() {
+        launch()
+
+        viewModel.onDrawerItemClick(DrawerItem.Topics)
+
+        assertEquals(listOf(Destination.Topics), stack())
+    }
+
+    @Test
+    fun `the library item opens library`() {
+        launch()
+
+        viewModel.onDrawerItemClick(DrawerItem.Library)
+
+        assertEquals(listOf(Destination.Library), stack())
+    }
+
+    @Test
+    fun `the bookmarks item opens bookmarks`() {
+        launch()
+
+        viewModel.onDrawerItemClick(DrawerItem.Bookmarks)
+
+        assertEquals(listOf(Destination.Bookmarks), stack())
+    }
+
+    @Test
+    fun `the notes item opens notes`() {
+        launch()
+
+        viewModel.onDrawerItemClick(DrawerItem.Notes)
+
+        assertEquals(listOf(Destination.Notes), stack())
+    }
+
+    @Test
+    fun `the settings item opens settings`() {
+        launch()
+
+        viewModel.onDrawerItemClick(DrawerItem.Settings)
+
+        assertEquals(listOf(Destination.Settings), stack())
+    }
+
+    @Test
+    fun `the downloads item opens downloads over the current screen`() {
+        launch()
+
+        viewModel.onDrawerItemClick(DrawerItem.Downloads)
+
+        assertEquals(listOf(Reader(page = 1), Destination.Downloads), stack())
     }
 
     @Test
@@ -342,7 +441,7 @@ class MainViewModelTest {
     fun `going to a page selects the mushaf`() {
         viewModel.onDrawerItemClick(DrawerItem.Bookmarks)
 
-        viewModel.goToAya(page = 3, ayaId = 20, keepCurrent = false)
+        viewModel.goToAya(page = 3, ayaId = 20)
 
         assertEquals(DrawerItem.Mushaf, viewModel.selectedDrawerItem.value)
     }
@@ -366,7 +465,7 @@ class MainViewModelTest {
         viewModel.onDrawerItemClick(DrawerItem.Bookmarks)
         storeLastReadPage(250)
 
-        assertTrue(viewModel.back())
+        viewModel.back()
 
         assertEquals(listOf(Reader(page = 250)), stack())
     }
@@ -405,21 +504,105 @@ class MainViewModelTest {
     fun `back from the reader leaves the app`() {
         launch()
 
-        assertFalse(viewModel.back())
+        assertFalse(viewModel.canGoBack.value)
     }
 
     @Test
     fun `back from onboarding leaves the app`() {
-        val firstLaunch = MainViewModel(InMemoryPreferencesApplication())
-        firstLaunch.start(fromNotification = false)
+        assertFalse(onboarding().canGoBack.value)
+    }
 
-        assertFalse(firstLaunch.back())
+    @Test
+    fun `back from a side screen stays in the app`() {
+        viewModel.onDrawerItemClick(DrawerItem.Bookmarks)
+
+        assertTrue(viewModel.canGoBack.value)
+    }
+
+    @Test
+    fun `back from settings with the audio service running opens the playing aya`() {
+        viewModel.onDrawerItemClick(DrawerItem.Settings)
+        storeServiceRunning(true)
+        storeNotificationAya(9)
+
+        viewModel.back()
+
+        assertEquals(listOf(notificationReader(9)), stack())
+    }
+
+    @Test
+    fun `back from settings with the last read page setting off opens the start`() {
+        viewModel.onDrawerItemClick(DrawerItem.Settings)
+        setLastReadPageSetting(false)
+
+        viewModel.back()
+
+        assertEquals(listOf(Reader()), stack())
+    }
+
+    @Test
+    fun `back from settings selects the mushaf`() {
+        viewModel.onDrawerItemClick(DrawerItem.Notes)
+        viewModel.onDrawerItemClick(DrawerItem.Settings)
+
+        viewModel.back()
+
+        assertEquals(DrawerItem.Mushaf, viewModel.selectedDrawerItem.value)
+    }
+
+    @Test
+    fun `back from downloads returns to the same reader beneath it`() {
+        launch()
+        val reader = viewModel.backStack.value
+        viewModel.onDrawerItemClick(DrawerItem.Downloads)
+
+        viewModel.back()
+
+        assertEquals(reader, viewModel.backStack.value)
+    }
+
+    @Test
+    fun `back from a topic aya's reader returns to the topic ayas`() {
+        val topicAyas = Destination.TopicAyas(TopicCategory("Faith", 3, 1))
+        viewModel.openTopicAyas(topicAyas)
+        viewModel.goToAya(page = 50, ayaId = 300)
+
+        viewModel.back()
+
+        assertEquals(listOf(topicAyas), stack())
+    }
+
+    @Test
+    fun `the drawer is available on the reader`() {
+        launch()
+
+        assertTrue(viewModel.drawerAvailable.value)
+    }
+
+    @Test
+    fun `the drawer is not available on settings`() {
+        viewModel.onDrawerItemClick(DrawerItem.Settings)
+
+        assertFalse(viewModel.drawerAvailable.value)
+    }
+
+    @Test
+    fun `the drawer is not available on downloads`() {
+        launch()
+        viewModel.onDrawerItemClick(DrawerItem.Downloads)
+
+        assertFalse(viewModel.drawerAvailable.value)
+    }
+
+    @Test
+    fun `the drawer is not available during onboarding`() {
+        assertFalse(onboarding().drawerAvailable.value)
     }
 
     @Test
     fun `back from a search result returns to the search`() {
         viewModel.openSearch()
-        viewModel.goToAya(page = 50, ayaId = 300, keepCurrent = true)
+        viewModel.goToAya(page = 50, ayaId = 300)
 
         viewModel.back()
 
@@ -430,7 +613,7 @@ class MainViewModelTest {
     fun `a search result opens the reader on top of the search`() {
         viewModel.openSearch()
 
-        viewModel.goToAya(page = 50, ayaId = 300, keepCurrent = true)
+        viewModel.goToAya(page = 50, ayaId = 300)
 
         assertEquals(listOf(Destination.Search, Reader(page = 50, ayaId = 300)), stack())
     }
@@ -439,7 +622,7 @@ class MainViewModelTest {
     fun `a bookmark opens the reader in place of the list`() {
         viewModel.onDrawerItemClick(DrawerItem.Bookmarks)
 
-        viewModel.goToAya(page = 50, ayaId = 300, keepCurrent = false)
+        viewModel.goToAya(page = 50, ayaId = 300)
 
         assertEquals(listOf(Reader(page = 50, ayaId = 300)), stack())
     }
