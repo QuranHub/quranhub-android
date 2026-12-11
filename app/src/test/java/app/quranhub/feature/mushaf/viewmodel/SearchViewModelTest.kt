@@ -5,7 +5,9 @@ import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.model.SearchModel
 import app.quranhub.feature.mushaf.interactor.SearchInteractor
+import app.quranhub.feature.mushaf.model.FilterChoices
 import app.quranhub.feature.mushaf.model.SearchFilter
+import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.OptionPicker
 import app.quranhub.feature.mushaf.model.SearchFilters
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchEvent
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchUiState
@@ -35,7 +37,15 @@ class SearchViewModelTest {
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val errorMessage = "search failed"
-    private val application = fakeApplication(strings = mapOf(R.string.search_failed to errorMessage))
+    private val allJuz = "All juz"
+    private val juzNames = List(30) { "Juz ${it + 1}" }
+    private val application = fakeApplication(
+        strings = mapOf(R.string.search_failed to errorMessage, R.string.all_guz2 to allJuz),
+        stringArrays = mapOf(
+            R.array.agza2_name to juzNames.toTypedArray(),
+            R.array.sura_name to Array(114) { "Sura ${it + 1}" },
+        ),
+    )
     private val interactor = FakeSearchInteractor()
     private val savedState = SavedStateHandle()
     private val viewModel = SearchViewModel(application, savedState, interactor)
@@ -46,7 +56,26 @@ class SearchViewModelTest {
     fun `openPicker opens the picker of the filter`() {
         viewModel.openPicker(SearchFilter.Sura)
 
-        assertEquals(SearchFilter.Sura, viewModel.picker.value)
+        assertEquals(SearchFilter.Sura, viewModel.picker.value?.filter)
+    }
+
+    @Test
+    fun `the juz picker lists every juz after the all option`() {
+        viewModel.openPicker(SearchFilter.Juz)
+
+        assertEquals(
+            OptionPicker(SearchFilter.Juz, R.string.chapters, FilterChoices(listOf(allJuz) + juzNames, allJuz)),
+            viewModel.picker.value,
+        )
+    }
+
+    @Test
+    fun `the open picker follows a picked filter`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.openPicker(SearchFilter.Juz)
+
+        viewModel.pickJuz(2)
+
+        assertEquals("Juz 2", viewModel.picker.value?.choices?.selected)
     }
 
     @Test

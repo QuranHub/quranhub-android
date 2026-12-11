@@ -108,6 +108,18 @@ class TafseerViewModelTest {
         assertFalse(viewModel.uiState.value.suraPickerOpen)
     }
 
+    @Test
+    fun `picking the sura picker's option loads the sura at that position`() = runTest(mainDispatcherRule.dispatcher) {
+        selectLanguageInPrefs(Constants.Language.ARABIC_CODE)
+        seedSura(3)
+        val viewModel = createViewModel()
+
+        viewModel.onSuraPicked(2, "Sura 3")
+        runCurrent()
+
+        assertTrue("tafseers:3" in interactor.callLog)
+    }
+
     // endregion
 
     // region initial state

@@ -130,6 +130,9 @@ class TafseerViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(suraPickerOpen = false) }
     }
 
+    /** The sura picker's option at [index], which lists the suras in order, was picked. */
+    fun onSuraPicked(index: Int, suraName: String) = onSuraSelected(index + 1, suraName)
+
     fun onSuraSelected(suraNumber: Int, suraName: String) {
         dismissSuraPicker()
         savedState[KEY_SURA_NUMBER] = suraNumber
