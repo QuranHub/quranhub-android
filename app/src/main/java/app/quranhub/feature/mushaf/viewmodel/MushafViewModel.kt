@@ -482,6 +482,26 @@ class MushafViewModel @JvmOverloads constructor(
         }
     }
 
+    /** The aya whose recording the audio popup checks. */
+    var recorderAyaId: Int
+        get() = savedStateHandle[KEY_RECORDER_AYA] ?: 0
+        set(value) { savedStateHandle[KEY_RECORDER_AYA] = value }
+
+    /** The page a repeat group starts on, replayed when the group completes. */
+    var repeatStartPage: Int
+        get() = savedStateHandle[KEY_REPEAT_START_PAGE] ?: 0
+        set(value) { savedStateHandle[KEY_REPEAT_START_PAGE] = value }
+
+    /** The aya number in its sura that a repeat group starts from. */
+    var repeatFromAya: Int
+        get() = savedStateHandle[KEY_REPEAT_FROM_AYA] ?: 0
+        set(value) { savedStateHandle[KEY_REPEAT_FROM_AYA] = value }
+
+    /** The sura a repeat group starts from. */
+    var repeatFromSura: Int
+        get() = savedStateHandle[KEY_REPEAT_FROM_SURA] ?: 0
+        set(value) { savedStateHandle[KEY_REPEAT_FROM_SURA] = value }
+
     companion object {
         private val TAG = MushafViewModel::class.java.simpleName
         private const val KEY_PAGE = "page"
@@ -490,8 +510,12 @@ class MushafViewModel @JvmOverloads constructor(
         private const val KEY_AUDIO_PLAYING = "audio_playing"
         private const val KEY_AUDIO_HAS_RECORDER = "audio_has_recorder"
         private const val DEFAULT_BOOK_DB_NAME = "default"
+        private const val KEY_RECORDER_AYA = "aya_id"
+        private const val KEY_REPEAT_START_PAGE = "start_group_page"
+        private const val KEY_REPEAT_FROM_AYA = "first_repeat_aya"
+        private const val KEY_REPEAT_FROM_SURA = "from_sura_downloaded"
 
-        /** The fragment argument holding the page the reader opens on. */
+        /** The saved-state argument holding the page the reader opens on. */
         const val ARG_INIT_PAGE = "ARG_INIT_PAGE"
     }
 }

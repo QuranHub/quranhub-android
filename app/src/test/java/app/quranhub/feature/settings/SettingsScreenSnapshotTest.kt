@@ -28,6 +28,11 @@ class SettingsScreenSnapshotTest {
     @Test
     fun `nothing loaded yet`() = snapshot(SettingsUiState())
 
+    @Test
+    fun `top bar`() = paparazzi.snapshot {
+        QuranhubTheme { SettingsTopBar {} }
+    }
+
     private fun snapshot(state: SettingsUiState) = paparazzi.snapshot {
         QuranhubTheme {
             SettingsScreen(state, {}, {}, {}, {}, {}, {}, {}, {})
@@ -39,6 +44,11 @@ class SettingsScreenArabicSnapshotTest {
 
     @get:Rule
     val paparazzi = snapshotPaparazzi(ArabicRtl)
+
+    @Test
+    fun `top bar in Arabic`() = paparazzi.snapshot {
+        RightToLeft { QuranhubTheme { SettingsTopBar {} } }
+    }
 
     @Test
     fun `loaded settings in Arabic`() = paparazzi.snapshot {
