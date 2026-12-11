@@ -45,9 +45,14 @@ class MushafViewModel @JvmOverloads constructor(
         data class PageChanged(val page: Int) : MushafEvent
     }
 
+    /** Where the pager should scroll to catch up with the reader's page. */
+    data class PagerScroll(val page: Int, val animate: Boolean)
+
     data class MushafUiState(
         val page: Int,
         val animatePageChange: Boolean = false,
+        /** False while the pager has yet to come to rest on [page]. */
+        val pageSettled: Boolean = false,
         val zoom: Float,
         val pageInfo: QuranPageInfo? = null,
         // 2D list including suras numbers in each page
@@ -77,14 +82,43 @@ class MushafViewModel @JvmOverloads constructor(
         loadSuraNumofVerses()
     }
 
+    // A page the pager must reach before its settled pages count as the reader's page again.
+    private var pendingPage: Int? = null
+
     /** Moves the reader to [page], e.g. for audio, the seekbar or a notification. */
     fun goToPage(page: Int, animate: Boolean) {
-        changePage(page.coerceIn(1, Constants.Quran.NUM_OF_PAGES), animate)
+        val target = page.coerceIn(1, Constants.Quran.NUM_OF_PAGES)
+        if (target == _uiState.value.page) return
+        pendingPage = target
+        _uiState.update { it.copy(pageSettled = false) }
+        changePage(target, animate)
     }
 
-    /** The pager came to rest on [page] after a swipe or a [goToPage] scroll. */
+    /** A new pager starts on a page of its own, which may lag behind the reader's page. */
+    fun onPagerAttached() {
+        pendingPage = _uiState.value.page
+        _uiState.update { it.copy(pageSettled = false) }
+    }
+
+    /** The user took over the pager, so wherever it settles next is the reader's page. */
+    fun onPagerDragged() {
+        pendingPage = null
+    }
+
+    /** The pager came to rest on [page]. */
     fun onPageSettled(page: Int) {
+        val pending = pendingPage
+        if (pending != null && page != pending) return
+        pendingPage = null
         changePage(page, animate = false)
+        _uiState.update { it.copy(pageSettled = true) }
+    }
+
+    /** The scroll that brings a pager showing [pagerPage] to the reader's page, or null when it is there. */
+    fun pagerScroll(pagerPage: Int): PagerScroll? {
+        val state = _uiState.value
+        if (pagerPage == state.page) return null
+        return PagerScroll(state.page, state.animatePageChange)
     }
 
     private fun changePage(page: Int, animate: Boolean) {

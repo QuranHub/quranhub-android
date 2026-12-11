@@ -308,11 +308,112 @@ class MushafViewModelTest {
     fun `a settled swipe moves to the page without animating`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel(initialPage = 10)
         viewModel.goToPage(11, animate = true)
+        viewModel.onPageSettled(11)
 
         viewModel.onPageSettled(12)
 
         assertEquals(12, viewModel.uiState.value.page)
         assertFalse(viewModel.uiState.value.animatePageChange)
+    }
+
+    @Test
+    fun `a jump leaves the page unsettled until the pager reaches it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.onPageSettled(10)
+
+        viewModel.goToPage(50, animate = false)
+
+        assertFalse(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `the pager reaching a jump's page settles it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(50, animate = false)
+
+        viewModel.onPageSettled(50)
+
+        assertTrue(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `a settled page short of a jump's page is ignored`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(50, animate = false)
+
+        viewModel.onPageSettled(10)
+
+        assertEquals(50, viewModel.uiState.value.page)
+        assertFalse(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `a jump before the pager's first settle is not undone by its start page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel(initialPage = 1)
+            viewModel.onPagerAttached()
+            viewModel.goToPage(224, animate = false)
+
+            viewModel.onPageSettled(1)
+
+            assertEquals(224, viewModel.uiState.value.page)
+        }
+
+    @Test
+    fun `a recreated pager starting on another page keeps the reader's page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel(initialPage = 224)
+            viewModel.onPageSettled(224)
+
+            viewModel.onPagerAttached()
+            viewModel.onPageSettled(1)
+
+            assertEquals(224, viewModel.uiState.value.page)
+        }
+
+    @Test
+    fun `a recreated pager on the reader's page settles it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 224)
+
+        viewModel.onPagerAttached()
+        viewModel.onPageSettled(224)
+
+        assertTrue(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `a drag during a jump lets the pager settle on another page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(11, animate = true)
+
+        viewModel.onPagerDragged()
+        viewModel.onPageSettled(9)
+
+        assertEquals(9, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `no pager scroll is needed when the pager shows the reader's page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            assertNull(createViewModel(initialPage = 10).pagerScroll(10))
+        }
+
+    @Test
+    fun `a seekbar jump scrolls the pager without animating`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(300, animate = false)
+
+        assertEquals(MushafViewModel.PagerScroll(300, animate = false), viewModel.pagerScroll(10))
+    }
+
+    @Test
+    fun `an audio page turn animates the pager`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(11, animate = true)
+
+        assertEquals(MushafViewModel.PagerScroll(11, animate = true), viewModel.pagerScroll(10))
     }
 
     @Test
