@@ -89,7 +89,6 @@ dependencies {
     // UI-related
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    implementation(libs.fancyshowcaseview)
 
     // Compose
     implementation(platform(libs.compose.bom))
