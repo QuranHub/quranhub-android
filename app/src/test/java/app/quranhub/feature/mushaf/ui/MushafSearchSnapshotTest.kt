@@ -157,11 +157,11 @@ private fun Paparazzi.search(
 }
 
 private fun Paparazzi.topics(state: SubjectsUiState, rtl: Boolean = false) = screen(rtl) {
-    TopicsScreen(state, "", {}, {}, {})
+    TopicsScreen(state, {}, {}, {})
 }
 
 private fun Paparazzi.topicAyas(state: TopicAyasUiState, title: String = "Mind", rtl: Boolean = false) =
-    screen(rtl) { TopicAyasScreen(state, title, "", {}, {}, {}) }
+    screen(rtl) { TopicAyasScreen(state, title, {}, {}, {}) }
 
 private fun Paparazzi.tafseer(
     state: TafseerUiState,

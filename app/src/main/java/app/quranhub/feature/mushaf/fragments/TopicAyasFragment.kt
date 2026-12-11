@@ -5,9 +5,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.os.BundleCompat
@@ -25,17 +22,11 @@ class TopicAyasFragment : Fragment() {
 
     private var quranNavigationCallbacks: QuranNavigationCallbacks? = null
     private var navDrawerListener: ToolbarActionsListener? = null
-    private var query by mutableStateOf("")
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
         navDrawerListener = context as? ToolbarActionsListener
         quranNavigationCallbacks = context as? QuranNavigationCallbacks
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        query = savedInstanceState?.getString(STATE_QUERY).orEmpty()
     }
 
     override fun onCreateView(
@@ -51,9 +42,7 @@ class TopicAyasFragment : Fragment() {
                 TopicAyasRoute(
                     viewModel = viewModel,
                     title = category.categoryName.orEmpty(),
-                    query = query,
                     onMenuClick = { navDrawerListener?.onNavDrawerClick() },
-                    onQueryChange = { query = it },
                     onAyaClick = {
                         dismissKeyboard(requireContext(), this)
                         quranNavigationCallbacks?.gotoQuranPageAya(it.page, it.id, false)
@@ -61,11 +50,6 @@ class TopicAyasFragment : Fragment() {
                 )
             }
         }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString(STATE_QUERY, query)
     }
 
     override fun onDetach() {
@@ -76,7 +60,6 @@ class TopicAyasFragment : Fragment() {
 
     companion object {
         private const val CATEGORY_ARGS = "CATEGORY_ARGS"
-        private const val STATE_QUERY = "input_search"
         fun getInstance(category: TopicCategory?): TopicAyasFragment {
             val bundle = Bundle()
             bundle.putParcelable(CATEGORY_ARGS, category)
