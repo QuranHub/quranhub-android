@@ -151,6 +151,10 @@ class MushafListsArabicSnapshotTest {
         paparazzi.dialog(rtl = true) { BookmarkTypes(isEdit = false) }
 
     @Test
+    fun `bookmark type edit dialog in Arabic`() =
+        paparazzi.dialog(rtl = true) { BookmarkTypes(isEdit = true) }
+
+    @Test
     fun `notes in Arabic`() = paparazzi.notes(Notes, rtl = true)
 
     @Test
