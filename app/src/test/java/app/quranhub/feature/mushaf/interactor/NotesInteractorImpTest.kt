@@ -1,23 +1,22 @@
 package app.quranhub.feature.mushaf.interactor
 
 import app.quranhub.core.data.local.entity.Note
-import app.quranhub.testutil.DatabaseSingletonsRule
-import app.quranhub.testutil.robolectricApplication
+import app.quranhub.testutil.FakeAyaDao
+import app.quranhub.testutil.FakeNoteDao
+import app.quranhub.testutil.aya
+import app.quranhub.testutil.fakeApplication
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-/** `getNotes` joins the user's notes (UserDatabase) with aya data from the bundled mushaf asset. */
-@RunWith(RobolectricTestRunner::class)
+/** `getNotes` joins the user's notes with the aya data of the mushaf. */
 class NotesInteractorImpTest {
 
-    @get:Rule
-    val singletons = DatabaseSingletonsRule()
-
-    private val interactor by lazy { NotesInteractorImp(robolectricApplication()) }
+    private val interactor = NotesInteractorImp(
+        fakeApplication(),
+        FakeNoteDao(),
+        FakeAyaDao(listOf(aya(2, sura = 1, suraAya = 2, page = 1), aya(3, sura = 1, suraAya = 3, page = 1)))
+    )
 
     @Test
     fun `without notes the list is empty`() = runTest {
@@ -37,7 +36,8 @@ class NotesInteractorImpTest {
         assertEquals(1, note.sura)
         assertEquals(2, note.suraAya)
         assertEquals(1, note.page)
-        assertEquals("الحمد لله رب العالمين", note.pureText)
+        assertEquals("pure-2", note.pureText)
+        assertEquals("text-2", note.text)
     }
 
     @Test

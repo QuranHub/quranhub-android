@@ -1,42 +1,37 @@
 package app.quranhub.feature.mushaf.interactor
 
 import app.quranhub.core.data.Constants
-import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.entity.AyaBookmark
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.model.BookmarkModel
-import app.quranhub.testutil.DatabaseSingletonsRule
-import app.quranhub.testutil.robolectricApplication
-import kotlinx.coroutines.Dispatchers
+import app.quranhub.testutil.FakeAyaDao
+import app.quranhub.testutil.FakeBookmarkDao
+import app.quranhub.testutil.FakeNoteDao
+import app.quranhub.testutil.aya
+import app.quranhub.testutil.fakeApplication
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-@RunWith(RobolectricTestRunner::class)
 class QuranPageInteractorImpTest {
 
-    @get:Rule
-    val singletons = DatabaseSingletonsRule()
-
-    private val app get() = robolectricApplication()
-    private val interactor by lazy { QuranPageInteractorImp(app) }
-
-    private suspend fun aya(id: Int) =
-        withContext(Dispatchers.IO) { MushafDatabase.getInstance(app).ayaDao.findAyaById(id)!! }
+    private val bookmarkDao = FakeBookmarkDao().apply {
+        insertBookmarkType(BookmarkType(Constants.BookmarkType.FAVORITE, "Favorite", colorIndex = 0))
+        insertBookmarkType(BookmarkType(Constants.BookmarkType.MEMORIZE, "Memorize", colorIndex = 3))
+    }
+    private val interactor = QuranPageInteractorImp(
+        fakeApplication(),
+        FakeAyaDao(listOf(aya(1, page = 1), aya(2, page = 1), aya(3, page = 2))),
+        bookmarkDao,
+        FakeNoteDao()
+    )
 
     @Test
-    fun `the ayas of a page all belong to that page`() = runTest {
-        val ayas = interactor.getPageAyas(1)
-
-        assertEquals(7, ayas.count { it.sura == 1 })
-        assertEquals(setOf(1), ayas.map { it.page }.toSet())
+    fun `the ayas of a page are the ayas on that page`() = runTest {
+        assertEquals(listOf(1, 2), interactor.getPageAyas(1).map { it.id })
     }
 
     @Test
@@ -49,19 +44,17 @@ class QuranPageInteractorImpTest {
 
     @Test
     fun `the first aya of a page has no previous aya on that page`() = runTest {
-        val (current, previous) = interactor.getPageAyaWithPrevious(pageNumber = 1, ayaId = 1)
+        val (current, previous) = interactor.getPageAyaWithPrevious(pageNumber = 2, ayaId = 3)
 
-        assertEquals(1, current?.id)
+        assertEquals(3, current?.id)
         assertNull(previous)
     }
 
     @Test
     fun `a bookmarked aya reports its bookmark type and color`() = runTest {
-        interactor.insertAyaBookmark(
-            AyaBookmark(2, Constants.BookmarkType.MEMORIZE, aya(2))
-        )
+        interactor.insertAyaBookmark(AyaBookmark(2, Constants.BookmarkType.MEMORIZE, aya(2)))
 
-        assertEquals(BookmarkModel(Constants.BookmarkType.MEMORIZE, colorIndex = 0), interactor.getBookmarkType(2))
+        assertEquals(BookmarkModel(Constants.BookmarkType.MEMORIZE, colorIndex = 3), interactor.getBookmarkType(2))
     }
 
     @Test
@@ -71,9 +64,7 @@ class QuranPageInteractorImpTest {
 
     @Test
     fun `removing a bookmark clears the aya's bookmark type`() = runTest {
-        interactor.insertAyaBookmark(
-            AyaBookmark(2, Constants.BookmarkType.FAVORITE, aya(2))
-        )
+        interactor.insertAyaBookmark(AyaBookmark(2, Constants.BookmarkType.FAVORITE, aya(2)))
 
         interactor.removeBookmark(2)
 
