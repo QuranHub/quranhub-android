@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
@@ -473,7 +474,7 @@ internal fun AyaRecorderContent(seconds: Int, onStopClick: () -> Unit) {
 }
 
 /** Formats [seconds] as a chronometer did, e.g. 01:05. */
-private fun elapsedTime(seconds: Int) = "%02d:%02d".format(Locale.US, seconds / 60, seconds % 60)
+internal fun elapsedTime(seconds: Int) = "%02d:%02d".format(Locale.US, seconds / 60, seconds % 60)
 
 /** Plays the reader's recording of an aya. */
 @Composable
@@ -522,11 +523,11 @@ internal fun AyaRecorderPlayerContent(
 
 @Composable
 private fun VerticalShadow(modifier: Modifier = Modifier) {
-    Image(
-        painterResource(R.drawable.vertical_shadow),
-        null,
-        modifier.width(2.dp).fillMaxHeight(),
-        contentScale = ContentScale.FillBounds,
+    Box(
+        modifier
+            .width(2.dp)
+            .fillMaxHeight()
+            .background(Brush.horizontalGradient(listOf(Color(0x40333333), Color.Transparent)))
     )
 }
 
