@@ -26,7 +26,10 @@ class SuraIndexViewModel(application: Application) : AndroidViewModel(applicatio
     data class SuraIndexUiState(
         val loading: Boolean = true,
         val items: List<SuraIndexModelMapper> = emptyList()
-    )
+    ) {
+        fun itemsMatching(query: String): List<SuraIndexModelMapper> =
+            items.filter { it.name.orEmpty().contains(query, ignoreCase = true) }
+    }
 
     private val context: Application = application
     private val suraGuz2IndexInteractor: SuraGuz2IndexInteractor =

@@ -20,7 +20,11 @@ class Guz2IndexViewModel(application: Application) : AndroidViewModel(applicatio
     data class JuzIndexUiState(
         val loading: Boolean = true,
         val items: List<HizbQuarterDataModel> = emptyList()
-    )
+    ) {
+        /** Quarters of [juz] (all for [ALL_JUZ]) with their index in [items], which clicks report. */
+        fun itemsInJuz(juz: Int): List<IndexedValue<HizbQuarterDataModel>> =
+            items.withIndex().filter { juz == ALL_JUZ || it.value.juz == juz }
+    }
 
     class IndexItemClickEvent(val page: Int)
 
@@ -45,5 +49,9 @@ class Guz2IndexViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             _indexItemClickEvents.send(IndexItemClickEvent(startPage))
         }
+    }
+
+    companion object {
+        const val ALL_JUZ = 0
     }
 }
