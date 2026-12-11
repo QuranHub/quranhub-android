@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
+import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.R
@@ -524,8 +525,8 @@ class MushafViewModelTest {
     }
 
     @Test
-    fun `the translation panel starts closed`() = runTest(mainDispatcherRule.dispatcher) {
-        assertFalse(createViewModel().uiState.value.translation.open)
+    fun `the translation panel names the default muyassar book`() = runTest(mainDispatcherRule.dispatcher) {
+        assertEquals(muyassar, createViewModel().uiState.value.translation.bookName)
     }
 
     @Test
@@ -538,7 +539,7 @@ class MushafViewModelTest {
             runCurrent()
 
             assertEquals(
-                TranslationPanel(open = true, text = "own tafseer of 7", canStep = true),
+                TranslationPanel(open = true, text = "own tafseer of 7", bookName = muyassar, canStep = true),
                 viewModel.uiState.value.translation,
             )
         }
@@ -643,25 +644,36 @@ class MushafViewModelTest {
     }
 
     @Test
-    fun `the translation panel loads closed and peeks once the tafseer arrives`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            chooseTranslation("en", bookId = "t1")
-            interactor.tafseerBooks["t1"] = book("t1")
-            val gate = CompletableDeferred<String>()
-            interactor.onGetAyaTafseer = { gate.await() }
-            val viewModel = createViewModel()
+    fun `the translation panel stays closed while the tafseer loads`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        interactor.onGetAyaTafseer = { CompletableDeferred<String>().await() }
+        val viewModel = createViewModel()
 
-            viewModel.openTranslation(ayaWithTafseer(7))
-            runCurrent()
-            assertEquals(
-                TranslationPanel(loading = true, bookName = "name t1", canStep = true),
-                viewModel.uiState.value.translation,
-            )
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
 
-            gate.complete("book tafseer of 7")
-            runCurrent()
-            assertTrue(viewModel.uiState.value.translation.open)
-        }
+        assertEquals(
+            TranslationPanel(loading = true, bookName = "name t1", canStep = true),
+            viewModel.uiState.value.translation,
+        )
+    }
+
+    @Test
+    fun `the translation panel peeks once the tafseer arrives`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        val gate = CompletableDeferred<String>()
+        interactor.onGetAyaTafseer = { gate.await() }
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        gate.complete("book tafseer of 7")
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.translation.open)
+    }
 
     @Test
     fun `a missing tafseer leaves the translation panel closed`() = runTest(mainDispatcherRule.dispatcher) {
@@ -825,6 +837,50 @@ class MushafViewModelTest {
     }
 
     @Test
+    fun `stopAudio closes the popup and forgets its playback and recording`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.showAudioPopup()
+            viewModel.setAudioPlaying(true)
+            viewModel.setAudioHasRecorder(true)
+
+            viewModel.stopAudio()
+
+            assertEquals(MushafViewModel.AudioPopup(), viewModel.uiState.value.audioPopup)
+        }
+
+    @Test
+    fun `a recreated reader restores the audio popup`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel = createViewModel(savedState = savedState)
+        viewModel.showAudioPopup()
+        viewModel.setAudioPlaying(true)
+        viewModel.setAudioHasRecorder(true)
+
+        val recreated = createViewModel(savedState = savedState)
+
+        assertEquals(
+            MushafViewModel.AudioPopup(open = true, playing = true, hasRecorder = true),
+            recreated.uiState.value.audioPopup,
+        )
+    }
+
+    @Test
+    fun `the audio follows the pages while the open popup plays`() {
+        assertTrue(MushafViewModel.AudioPopup(open = true, playing = true).followsPages)
+    }
+
+    @Test
+    fun `the audio does not follow the pages once the popup closed`() {
+        assertFalse(MushafViewModel.AudioPopup(open = false, playing = true).followsPages)
+    }
+
+    @Test
+    fun `the audio does not follow the pages while paused`() {
+        assertFalse(MushafViewModel.AudioPopup(open = true, playing = false).followsPages)
+    }
+
+    @Test
     fun `dismissAudioPopup closes the popup`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
         viewModel.showAudioPopup()
@@ -832,6 +888,50 @@ class MushafViewModelTest {
         viewModel.dismissAudioPopup()
 
         assertFalse(viewModel.uiState.value.audioPopup.open)
+    }
+
+    // endregion
+
+    // region showcase
+
+    private val topBar = Rect(0f, 0f, 400f, 60f)
+
+    @Test
+    fun `the top bar's first placement shows the showcase`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.onTopBarPlaced(topBar)
+
+            assertEquals(MushafEvent.ShowShowcase(topBar), awaitItem())
+        }
+    }
+
+    @Test
+    fun `a later placement of the top bar shows no showcase`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.events.test {
+            viewModel.onTopBarPlaced(topBar)
+            awaitItem()
+
+            viewModel.onTopBarPlaced(topBar)
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `a new reader view shows the showcase again`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.events.test {
+            viewModel.onTopBarPlaced(topBar)
+            awaitItem()
+
+            viewModel.onReaderViewCreated()
+            viewModel.onTopBarPlaced(topBar)
+
+            assertEquals(MushafEvent.ShowShowcase(topBar), awaitItem())
+        }
     }
 
     // endregion
@@ -878,15 +978,25 @@ class MushafViewModelTest {
     }
 
     @Test
-    fun `the sought page shows for a second after the seek finishes`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `the sought page still shows just under a second after the seek finishes`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel(initialPage = 10)
+            viewModel.onSeek(300)
+            viewModel.onSeekFinished()
+
+            advanceTimeBy(999)
+
+            assertEquals(300, viewModel.uiState.value.seekPage)
+        }
+
+    @Test
+    fun `the sought page hides a second after the seek finishes`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel(initialPage = 10)
         viewModel.onSeek(300)
         viewModel.onSeekFinished()
 
-        advanceTimeBy(999)
-        assertEquals(300, viewModel.uiState.value.seekPage)
+        advanceTimeBy(1001)
 
-        advanceTimeBy(2)
         assertNull(viewModel.uiState.value.seekPage)
     }
 

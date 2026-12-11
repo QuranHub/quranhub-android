@@ -21,7 +21,7 @@ import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
-/** The reader, its chrome handled by [MushafViewModel] except for the actions passed on to [onAction]. */
+/** The reader and its chrome, whose actions go to [onAction]. */
 @Composable
 fun MushafReaderRoute(
     viewModel: MushafViewModel,
@@ -35,18 +35,7 @@ fun MushafReaderRoute(
     MushafReaderScreen(
         state = state,
         showSeekbar = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE,
-        onAction = { action ->
-            when (action) {
-                ReaderAction.ZoomIn -> viewModel.zoomIn()
-                ReaderAction.ZoomOut -> viewModel.zoomOut()
-                ReaderAction.NightMode -> viewModel.toggleNightMode()
-                is ReaderAction.Seek -> viewModel.onSeek(action.page)
-                ReaderAction.SeekFinished -> viewModel.onSeekFinished()
-                ReaderAction.CloseTranslation -> viewModel.closeTranslation()
-                ReaderAction.TranslationMore -> viewModel.onTranslationMore()
-                else -> onAction(action)
-            }
-        },
+        onAction = onAction,
         onTopBarPlaced = onTopBarPlaced,
     ) {
         ReaderPager(viewModel, pageViewModel, state, recitationId, onAyaLongPressed)
