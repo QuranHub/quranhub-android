@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -178,10 +179,11 @@ private fun DownloadsListRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pendingDelete by rememberSaveable { mutableStateOf<Int?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnEvent by rememberUpdatedState(onEvent)
     LaunchedEffect(viewModel, lifecycleOwner) {
         // STARTED only, so dialogs are never shown after onSaveInstanceState.
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            launch { viewModel.events.collect(onEvent) }
+            launch { viewModel.events.collect { currentOnEvent(it) } }
             launch { DownloadFinishedHolder.finished.collect { viewModel.refresh() } }
         }
     }

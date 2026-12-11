@@ -34,7 +34,6 @@ androidxAnnotation = "1.11.0"
 
 cardview = "1.0.0"
 
-
 constraintlayout = "2.2.2"
 
 easypermissions = "3.0.0"
@@ -61,7 +60,6 @@ material = "1.14.0"
 
 materialdrawer = "9.0.2"
 
-
 prdownloader = "1.0.2"
 
 recyclerview = "1.4.0"
@@ -79,7 +77,6 @@ junit = "4.13.2"
 turbine = "1.2.1"
 
 mockk = "1.14.13"
-
 
 sqliteBundled = "2.6.2"
 

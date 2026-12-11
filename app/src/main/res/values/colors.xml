@@ -11,7 +11,6 @@
     <color name="white_color">@android:color/white</color>
     <color name="black_color">@android:color/black</color>
     <color name="transparent_color">@android:color/transparent</color>
-    <color name="hint_grey">#B9C8C3</color>
     <color name="light_grey">#F0F0F0</color>
     <color name="dark_grey">#DAA5A5A5</color>
     <color name="red_color">#dd1452</color>
