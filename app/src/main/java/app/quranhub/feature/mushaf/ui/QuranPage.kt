@@ -165,7 +165,7 @@ fun QuranPage(
                         contentScale = ContentScale.Fit,
                         colorFilter = if (nightMode) NightModeFilter else null,
                     )
-                    if (selected != null) {
+                    if (selected != null && status == PageImageStatus.Loaded) {
                         val lines = geometry.highlightLines(selected, previous)
                         val color = colorResource(
                             if (nightMode) R.color.aya_shadow_color_night_mode else R.color.aya_shadow_color
