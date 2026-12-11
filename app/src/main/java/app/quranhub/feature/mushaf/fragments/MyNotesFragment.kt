@@ -7,50 +7,32 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.os.BundleCompat
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
 import app.quranhub.R
-import app.quranhub.core.data.local.entity.Note
-import app.quranhub.databinding.FragmentMyNotesBinding
-import app.quranhub.core.ui.interfaces.ToolbarActionsListener
-import app.quranhub.feature.mushaf.adapter.NotesAdapter
-import app.quranhub.feature.mushaf.adapter.NotesAdapter.NoteCallback
-import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.AddNoteListener
-import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.Companion.getInstance
-import app.quranhub.feature.mushaf.dialogs.NotesFilterDialog
-import app.quranhub.feature.mushaf.listener.ItemSelectionListener
-import app.quranhub.feature.mushaf.listener.QuranNavigationCallbacks
-import app.quranhub.feature.mushaf.model.DisplayedNote
-import app.quranhub.feature.mushaf.viewmodel.NotesViewModel
-import app.quranhub.core.common.util.InsetsUtils
 import app.quranhub.core.common.util.ScreenUtils
 import app.quranhub.core.common.util.ScreenUtils.dismissKeyboard
 import app.quranhub.core.common.util.ScreenUtils.getOrientationState
-import kotlinx.coroutines.launch
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
-import androidx.core.os.BundleCompat
+import app.quranhub.core.data.local.entity.Note
+import app.quranhub.core.ui.interfaces.ToolbarActionsListener
+import app.quranhub.core.ui.theme.QuranhubTheme
+import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.AddNoteListener
+import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.Companion.getInstance
+import app.quranhub.feature.mushaf.listener.QuranNavigationCallbacks
+import app.quranhub.feature.mushaf.model.DisplayedNote
+import app.quranhub.feature.mushaf.ui.NotesRoute
+import app.quranhub.feature.mushaf.viewmodel.NotesViewModel
 
-class MyNotesFragment : Fragment(), NoteCallback, AddNoteListener, ItemSelectionListener<Int?> {
-
-    private var _binding: FragmentMyNotesBinding? = null
-    private val binding get() = _binding!!
+class MyNotesFragment : Fragment(), AddNoteListener {
 
     private var navDrawerListener: ToolbarActionsListener? = null
     private var quranNavigationCallbacks: QuranNavigationCallbacks? = null
-    private var adapter: NotesAdapter? = null
     private lateinit var viewModel: NotesViewModel
     private var openDialog = false
     private var selectedAyaNote: DisplayedNote? = null
-    private var lastAppliedSearchQuery: String? = null
-    private var lastAppliedFilterType = -1
-    private var lastAppliedEditMode: Boolean? = null
-    private var lastRenderedNotes: List<DisplayedNote> = emptyList()
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -66,26 +48,27 @@ class MyNotesFragment : Fragment(), NoteCallback, AddNoteListener, ItemSelection
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View {
-        _binding = FragmentMyNotesBinding.inflate(inflater, container, false)
-        return binding.root
+    ): View = ComposeView(requireContext()).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        viewModel = ViewModelProvider(this@MyNotesFragment)[NotesViewModel::class.java]
+        setContent {
+            QuranhubTheme {
+                NotesRoute(
+                    viewModel = viewModel,
+                    onMenuClick = { navDrawerListener!!.onNavDrawerClick() },
+                    onNoteClick = {
+                        dismissKeyboard(requireContext(), this)
+                        quranNavigationCallbacks!!.gotoQuranPageAya(it.page, it.ayaId, false)
+                    },
+                    onNoteDetailsClick = ::onGetNoteDetails,
+                )
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        InsetsUtils.padTopForStatusBar(binding.toolbarLayout)
         savedInstanceState?.let { getPrevState(it) }
-        initViews()
-        bindViewModel()
-        observeSearchInput()
-        attachListeners()
-    }
-
-    private fun attachListeners() {
-        binding.hamburgerIv.setOnClickListener { onNavHamburgerClick() }
-        binding.editBtn.setOnClickListener { onNoteEdit() }
-        binding.filterBtn.setOnClickListener { onClickFilter() }
-        binding.ibFinishEdit.setOnClickListener { onFinishEdit() }
     }
 
     private fun getPrevState(savedInstanceState: Bundle) {
@@ -103,127 +86,7 @@ class MyNotesFragment : Fragment(), NoteCallback, AddNoteListener, ItemSelection
         outState.putParcelable("selected_note", selectedAyaNote)
     }
 
-    private fun bindViewModel() {
-        viewModel = ViewModelProvider(this)[NotesViewModel::class.java]
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    viewModel.uiState.collect { uiState ->
-                        binding.progreesBar.visibility =
-                            if (uiState.loading) View.VISIBLE else View.GONE
-                        val notesChanged = uiState.notes != lastRenderedNotes
-                        renderNotes(uiState.notes)
-                        lastRenderedNotes = uiState.notes
-                        applyListState(uiState.searchQuery, uiState.filterType, notesChanged)
-                        applyEditMode(uiState.isEditMode)
-                        binding.noNotesTv.visibility =
-                            if (uiState.notes.isEmpty()) View.VISIBLE else View.GONE
-                        applyToolbarIconsState(uiState.isListEditable)
-                    }
-                }
-                launch {
-                    viewModel.notesEvents.collect { event ->
-                        when (event) {
-                            is NotesViewModel.NotesEvent.ListNotEditable ->
-                                Toast.makeText(
-                                    activity, getString(R.string.no_notes), Toast.LENGTH_SHORT
-                                ).show()
-
-                            is NotesViewModel.NotesEvent.ShowError ->
-                                Toast.makeText(
-                                    activity, event.message, Toast.LENGTH_LONG
-                                ).show()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun renderNotes(displayedNotes: List<DisplayedNote>) {
-        adapter!!.setNoteList(displayedNotes.toMutableList())
-    }
-
-    private fun applyListState(searchQuery: String, filterType: Int, listContentChanged: Boolean) {
-        if (listContentChanged || searchQuery != lastAppliedSearchQuery) {
-            lastAppliedSearchQuery = searchQuery
-            lastAppliedFilterType = filterType
-            if (searchQuery.isNotEmpty()) {
-                adapter!!.filter(searchQuery)
-            } else if (filterType == 0) {
-                adapter!!.setAllNotes()
-            } else {
-                adapter!!.setFilteredNotes(filterType - 1)
-            }
-        } else if (filterType != lastAppliedFilterType) {
-            lastAppliedFilterType = filterType
-            if (filterType == 0) {
-                adapter!!.setAllNotes()
-            } else {
-                adapter!!.setFilteredNotes(filterType - 1)
-            }
-        }
-    }
-
-    private fun applyEditMode(isEditMode: Boolean) {
-        if (isEditMode != lastAppliedEditMode) {
-            lastAppliedEditMode = isEditMode
-            adapter!!.setEditable(isEditMode)
-            if (isEditMode) {
-                binding.ibFinishEdit.visibility = View.VISIBLE
-                binding.editBtn.visibility = View.GONE
-                binding.filterBtn.visibility = View.GONE
-            } else {
-                binding.ibFinishEdit.visibility = View.GONE
-                binding.editBtn.visibility = View.VISIBLE
-                binding.filterBtn.visibility = View.VISIBLE
-            }
-        }
-    }
-
-    private fun applyToolbarIconsState(isListEditable: Boolean) {
-        if (isListEditable) {
-            binding.editBtn.setImageResource(R.drawable.edit_gold_ic)
-            binding.editBtn.clearColorFilter()
-            binding.filterBtn.clearColorFilter()
-        } else {
-            binding.editBtn.setImageResource(R.drawable.edit_gold_ic)
-            binding.editBtn.colorFilter = PorterDuffColorFilter(
-                ContextCompat.getColor(requireContext(), R.color.dark_grey),
-                PorterDuff.Mode.SRC_IN
-            )
-            binding.filterBtn.colorFilter = PorterDuffColorFilter(
-                ContextCompat.getColor(requireContext(), R.color.dark_grey),
-                PorterDuff.Mode.SRC_IN
-            )
-        }
-    }
-
-    private fun observeSearchInput() {
-        binding.etSearch.setOnQueryChangeListener { query ->
-            viewModel.onSearchQueryChanged(query)
-        }
-    }
-
-    private fun initViews() {
-        adapter = NotesAdapter(requireContext(), this)
-        binding.notesRv.layoutManager = LinearLayoutManager(activity)
-        binding.notesRv.adapter = adapter
-    }
-
-    private fun onNavHamburgerClick() {
-        navDrawerListener!!.onNavDrawerClick()
-    }
-
-    override fun onNavigateToAya(ayaId: Int, pageNum: Int) {
-        dismissKeyboard(requireContext(), binding.etSearch)
-        quranNavigationCallbacks!!.gotoQuranPageAya(pageNum, ayaId, false)
-    }
-
-    /*
-     Get displayedNote => if = null so this aya not has note before, else the aya has note before
-     */
-    override fun onGetNoteDetails(displayedNote: DisplayedNote?) {
+    private fun onGetNoteDetails(displayedNote: DisplayedNote) {
         if (getOrientationState(requireActivity()) === ScreenUtils.PORTRAIT_STATE) {
             openAddNoteDialog(displayedNote)
         } else {
@@ -244,10 +107,6 @@ class MyNotesFragment : Fragment(), NoteCallback, AddNoteListener, ItemSelection
         dialog.show(childFragmentManager, "AddNoteDialog")
     }
 
-    override fun onDeleteNote(ayaId: Int) {
-        viewModel.deleteNote(ayaId)
-    }
-
     override fun onAddNote(note: Note?, isEditable: Boolean) {
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         Toast.makeText(activity, getString(R.string.note_edited), Toast.LENGTH_LONG).show()
@@ -256,33 +115,5 @@ class MyNotesFragment : Fragment(), NoteCallback, AddNoteListener, ItemSelection
 
     override fun onDismissDialog() {
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
-
-    private fun onNoteEdit() {
-        viewModel.onNoteEditClicked()
-    }
-
-    private fun onClickFilter() {
-        if (viewModel.uiState.value.isListEditable) {
-            val filterDialog = NotesFilterDialog.getInstance(viewModel.uiState.value.filterType)
-            filterDialog.show(childFragmentManager, "NotesFilterDialog")
-        } else {
-            viewModel.onFilterClicked()
-        }
-    }
-
-    private fun onFinishEdit() {
-        viewModel.onFinishEditClicked()
-    }
-
-    override fun onSelectItem(noteFilterType: Int?) {
-        noteFilterType?.let {
-            viewModel.onFilterTypeSelected(it)
-        }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
     }
 }
