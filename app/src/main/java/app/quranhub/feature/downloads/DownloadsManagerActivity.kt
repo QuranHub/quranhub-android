@@ -1,228 +1,238 @@
 package app.quranhub.feature.downloads
 
 import android.os.Bundle
-import android.util.Log
-import android.view.Menu
-import android.view.MenuItem
-import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.commit
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import app.quranhub.R
-import app.quranhub.core.data.model.ReciterModel
-import app.quranhub.databinding.ActivityDownloadsManagerBinding
 import app.quranhub.core.common.base.BaseActivity
-import app.quranhub.feature.downloads.BaseDownloadsFragment.DownloadsManagerNavigationCallbacks
+import app.quranhub.core.common.flowholder.DownloadFinishedHolder
+import app.quranhub.core.data.model.ReciterModel
 import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialogFragment
 import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialogFragment.AudioDownloadListener
+import app.quranhub.core.ui.dialogs.DeleteConfirmationDialog
 import app.quranhub.core.ui.dialogs.QuranRecitersDialogFragment
 import app.quranhub.core.ui.dialogs.QuranRecitersDialogFragment.ReciterSelectionListener
-import app.quranhub.core.common.util.InsetsUtils
-import com.google.android.material.tabs.TabLayout
+import app.quranhub.core.ui.theme.QuranhubTheme
+import app.quranhub.feature.downloads.DownloadsNavState.Companion.TAB_QURAN_IMAGES
+import app.quranhub.feature.downloads.viewmodel.BaseDownloadsViewModel
+import app.quranhub.feature.downloads.viewmodel.BaseDownloadsViewModel.DownloadsEvent
+import app.quranhub.feature.downloads.viewmodel.DownloadsQuranImagesViewModel
+import app.quranhub.feature.downloads.viewmodel.DownloadsQuranImagesViewModel.QuranImagesEvent
+import app.quranhub.feature.downloads.viewmodel.DownloadsRecitationsViewModel
+import app.quranhub.feature.downloads.viewmodel.DownloadsRecitersViewModel
+import app.quranhub.feature.downloads.viewmodel.DownloadsSurasViewModel
+import kotlinx.coroutines.launch
 
-class DownloadsManagerActivity : BaseActivity(), DownloadsManagerNavigationCallbacks,
-    ReciterSelectionListener, AudioDownloadListener {
-
-    private var hasMenu = false
-    private var editable = false
-
-    private var selectedTabIndex = 0
-
-    // True while restoring the selected tab after recreation, so the tab
-    // listener doesn't recreate the screen: FragmentManager already restored
-    // the fragment back stack (e.g. the suras list the user was viewing).
-    private var isRestoringTabSelection = false
-
-    private lateinit var binding: ActivityDownloadsManagerBinding
+class DownloadsManagerActivity : BaseActivity(), ReciterSelectionListener, AudioDownloadListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityDownloadsManagerBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        setSupportActionBar(binding.toolbar)
-        supportActionBar!!.setDisplayHomeAsUpEnabled(true)
-        InsetsUtils.padTopForStatusBar(binding.appBar)
-        InsetsUtils.padBottomForNavigationBar(binding.fragmentContainer)
-
-        binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-
-            override fun onTabSelected(tab: TabLayout.Tab?) {
-                selectedTabIndex = tab?.position ?: 0
-                if (isRestoringTabSelection) return
-                when (tab?.position) {
-                    0 -> showQuranImagesDownloadsTab()
-                    1 -> showAudioDownloadsTab()
+        setContent {
+            QuranhubTheme {
+                var nav by rememberSaveable { mutableStateOf(DownloadsNavState()) }
+                BackHandler(enabled = nav.canGoBack) { nav = nav.back() }
+                DownloadsManagerScreen(
+                    selectedTab = nav.tab,
+                    editable = nav.editable,
+                    onTabSelected = { nav = nav.selectTab(it) },
+                    onEditClick = { nav = nav.toggleEdit() },
+                    onNavigateUp = { onSupportNavigateUp() },
+                ) {
+                    if (nav.tab == TAB_QURAN_IMAGES) {
+                        QuranImagesRoute(
+                            remember {
+                                viewModel(QURAN_IMAGES_KEY) {
+                                    DownloadsQuranImagesViewModel(application)
+                                }
+                            }
+                        )
+                    } else {
+                        val entry = nav.currentAudio
+                        key(entry.id) { AudioRoute(entry) { nav = nav.open(it) } }
+                    }
                 }
             }
-
-            override fun onTabReselected(tab: TabLayout.Tab?) {}
-            override fun onTabUnselected(tab: TabLayout.Tab?) {}
-        })
-
-        if (savedInstanceState != null) {
-            // restore saved instance state, if any,
-            editable = savedInstanceState.getBoolean(STATE_EDITABLE)
-            selectedTabIndex = savedInstanceState.getInt(STATE_SELECTED_TAB_INDEX, 0)
-            hasMenu = savedInstanceState.getBoolean(STATE_HAS_MENU)
-
-            // FragmentManager restores the fragment back stack automatically
-            // (the exact screen the user was viewing, incl. the suras list);
-            // only re-select the tab visually, without recreating the screen.
-            isRestoringTabSelection = true
-            binding.tabLayout.getTabAt(selectedTabIndex)?.select()
-            isRestoringTabSelection = false
-        } else {
-            showQuranImagesDownloadsTab()
-        }
-
-        /* sync the activity's action bar with the BaseDownloadsFragment 'editable' state
-           when user's back navigating */
-        supportFragmentManager.addOnBackStackChangedListener {
-            val downloadsFragment = supportFragmentManager
-                .findFragmentById(R.id.fragment_container) as? BaseDownloadsFragment
-            downloadsFragment?.getEditable()?.let {
-                editable = it
-                invalidateOptionsMenu()
-            }
         }
     }
 
-    private fun showQuranImagesDownloadsTab() {
-        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-
-        val quranImagesFragment = DownloadsQuranImagesFragment.newInstance()
-        supportFragmentManager.commit {
-            replace(R.id.fragment_container, quranImagesFragment)
-        }
-        if (hasMenu) {
-            // remove the edit menu item
-            hasMenu = false
-            invalidateOptionsMenu()
-        }
-    }
-
-    private fun showAudioDownloadsTab() {
-        editable = false
-        val recitationsFragment = DownloadsRecitationsFragment
-            .newInstance(this@DownloadsManagerActivity, editable)
-        supportFragmentManager.commit {
-            replace(R.id.fragment_container, recitationsFragment)
-        }
-        if (!hasMenu) {
-            // add the edit menu item
-            hasMenu = true
-            invalidateOptionsMenu()
-        }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putBoolean(STATE_EDITABLE, editable)
-        outState.putInt(STATE_SELECTED_TAB_INDEX, selectedTabIndex)
-        outState.putBoolean(STATE_HAS_MENU, hasMenu)
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        return if (hasMenu) {
-            val inflater = menuInflater
-            inflater.inflate(R.menu.menu_downloads_manager, menu)
-            val editMenuItem = menu.findItem(R.id.action_edit)
-            updateActionBar(editMenuItem)
-            true
-        } else {
-            false
-        }
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        val id = item.itemId
-        if (id == R.id.action_edit) {
-            editable = !editable
-            updateActionBar(item)
-
-            // notify child fragment
-            try {
-                val editableFragment = supportFragmentManager
-                    .findFragmentById(R.id.fragment_container) as Editable?
-                if (editableFragment != null) {
-                    editableFragment.isEditable = editable
-                }
-            } catch (e: ClassCastException) {
-                Log.e(
-                    TAG, "Cannot cast the child fragment to Editable." +
-                            " Did you implement the Editable interface?"
+    @Composable
+    private fun AudioRoute(entry: AudioEntry, open: (AudioScreen) -> Unit) {
+        // ponytail: ViewModels of popped entries stay in the activity store until it finishes; per-entry stores if that ever matters.
+        val key = "downloads-${entry.id}"
+        when (val screen = entry.screen) {
+            AudioScreen.Recitations -> {
+                val viewModel = remember { viewModel(key) { DownloadsRecitationsViewModel(application) } }
+                DownloadsListRoute(
+                    viewModel = viewModel,
+                    description = stringResource(R.string.description_manage_recitations_downloads),
+                    deleteDescription = stringResource(R.string.confirm_delete_description_recitations),
+                    editable = entry.editable,
+                    onItemClick = { open(AudioScreen.Reciters(it)) },
+                    onDownloadClick = ::openRecitersDialog,
+                    onDeleteConfirmed = viewModel::deleteRecitation,
                 )
             }
-            return true
+            is AudioScreen.Reciters -> {
+                val viewModel = remember {
+                    viewModel(key) { DownloadsRecitersViewModel(application, screen.recitationId) }
+                }
+                DownloadsListRoute(
+                    viewModel = viewModel,
+                    description = stringResource(R.string.description_manage_reciters_downloads),
+                    deleteDescription = stringResource(R.string.confirm_delete_description_reciters),
+                    editable = entry.editable,
+                    onItemClick = {
+                        open(AudioScreen.Suras(screen.recitationId, viewModel.reciterAt(it).id))
+                    },
+                    onDownloadClick = viewModel::onDownloadItem,
+                    onDeleteConfirmed = viewModel::deleteReciter,
+                    onEvent = { event ->
+                        if (event is DownloadsEvent.OpenAudioDownloadAmountDialog) {
+                            openAudioDownloadAmountDialog(event.recitationId, event.reciterId)
+                        }
+                    },
+                )
+            }
+            is AudioScreen.Suras -> {
+                val viewModel = remember {
+                    viewModel(key) {
+                        DownloadsSurasViewModel(application, screen.recitationId, screen.reciterId)
+                    }
+                }
+                DownloadsListRoute(
+                    viewModel = viewModel,
+                    description = stringResource(R.string.description_manage_suras_downloads),
+                    deleteDescription = stringResource(R.string.confirm_delete_description_suras),
+                    editable = entry.editable,
+                    onItemClick = {},
+                    onDownloadClick = viewModel::downloadSura,
+                    onDeleteConfirmed = viewModel::deleteSura,
+                    onEvent = { event ->
+                        if (event is DownloadsEvent.DownloadStarted) {
+                            Toast.makeText(
+                                this, R.string.msg_quran_audio_download_started, Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                )
+            }
         }
-        return super.onOptionsItemSelected(item)
     }
 
-    private fun updateActionBar(editMenuItem: MenuItem) {
-        // update the menu item icon & the activity title
-        if (editable) {
-            editMenuItem.setIcon(R.drawable.check_gold_ic)
-            setTitle(R.string.title_activity_downloads_manager_edit_enabled)
-        } else {
-            editMenuItem.setIcon(R.drawable.edit_gold_ic)
-            setTitle(R.string.title_activity_downloads_manager)
-        }
+    private inline fun <reified VM : ViewModel> viewModel(key: String, noinline create: () -> VM): VM =
+        ViewModelProvider(this, viewModelFactory { initializer { create() } })[key, VM::class.java]
+
+    private fun openRecitersDialog(recitationId: Int) {
+        QuranRecitersDialogFragment.newInstance(recitationId)
+            .show(supportFragmentManager, "QuranRecitersDialogFragment")
     }
 
-    override fun gotoDownloadsRecitations() {
-        val recitationsFragment = DownloadsRecitationsFragment
-            .newInstance(this, editable)
-        supportFragmentManager.beginTransaction().replace(
-            R.id.fragment_container,
-            recitationsFragment
-        ).addToBackStack(null).commit()
-    }
-
-    override fun gotoDownloadsReciters(recitationId: Int) {
-        val recitersFragment = DownloadsRecitersFragment
-            .newInstance(this, recitationId, editable)
-        supportFragmentManager.beginTransaction().replace(
-            R.id.fragment_container,
-            recitersFragment
-        ).addToBackStack(null).commit()
-    }
-
-    override fun gotoDownloadsSuras(recitationId: Int, reciterId: String, reciterName: String) {
-        val downloadsSurasFragment = DownloadsSurasFragment
-            .newInstance(this, recitationId, reciterId, reciterName)
-        supportFragmentManager.beginTransaction().replace(
-            R.id.fragment_container,
-            downloadsSurasFragment
-        ).addToBackStack(null).commit()
-    }
-
-    override fun openRecitersDialog(recitationId: Int) {
-        val recitersDialogFragment = QuranRecitersDialogFragment.newInstance(recitationId)
-        recitersDialogFragment.show(supportFragmentManager, "QuranRecitersDialogFragment")
-    }
-
-    override fun openAudioDownloadAmountDialog(recitationId: Int, reciterId: String) {
-        val downloadAmountDialogFragment =
-            AudioDownloadAmountDialogFragment.newInstance(recitationId, reciterId)
-        downloadAmountDialogFragment.show(
-            supportFragmentManager,
-            "AudioDownloadAmountDialogFragment"
-        )
+    private fun openAudioDownloadAmountDialog(recitationId: Int, reciterId: String) {
+        AudioDownloadAmountDialogFragment.newInstance(recitationId, reciterId)
+            .show(supportFragmentManager, "AudioDownloadAmountDialogFragment")
     }
 
     override fun onReciterSelected(recitationId: Int, reciterModel: ReciterModel) {
-        Log.d(
-            TAG, "onReciterSelected - recitationId=" + recitationId +
-                    " , reciter=" + reciterModel
-        )
         openAudioDownloadAmountDialog(recitationId, reciterModel.id)
     }
 
     override fun onClickDownload() {}
 
-    companion object {
-        private val TAG = DownloadsManagerActivity::class.java.simpleName
+    private companion object {
+        const val QURAN_IMAGES_KEY = "downloads-quran-images"
+    }
+}
 
-        private const val STATE_EDITABLE = "STATE_EDITABLE"
-        private const val STATE_SELECTED_TAB_INDEX = "STATE_SELECTED_TAB_INDEX"
-        private const val STATE_HAS_MENU = "STATE_HAS_MENU"
+@Composable
+private fun DownloadsListRoute(
+    viewModel: BaseDownloadsViewModel,
+    description: String,
+    deleteDescription: String,
+    editable: Boolean,
+    onItemClick: (position: Int) -> Unit,
+    onDownloadClick: (position: Int) -> Unit,
+    onDeleteConfirmed: (position: Int) -> Unit,
+    onEvent: (DownloadsEvent) -> Unit = {},
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var pendingDelete by rememberSaveable { mutableStateOf<Int?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        // STARTED only, so dialogs are never shown after onSaveInstanceState.
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            launch { viewModel.events.collect(onEvent) }
+            launch { DownloadFinishedHolder.finished.collect { viewModel.refresh() } }
+        }
+    }
+    DownloadsListScreen(
+        state = state,
+        description = description,
+        editable = editable,
+        onItemClick = onItemClick,
+        onActionClick = { if (editable) pendingDelete = it else onDownloadClick(it) },
+    )
+    pendingDelete?.let { position ->
+        DeleteConfirmationDialog(
+            description = deleteDescription,
+            onDismiss = { pendingDelete = null },
+            onConfirm = {
+                pendingDelete = null
+                onDeleteConfirmed(position)
+            },
+        )
+    }
+}
+
+@Composable
+private fun QuranImagesRoute(viewModel: DownloadsQuranImagesViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { event ->
+                val message = when (event) {
+                    QuranImagesEvent.NoInternet -> R.string.no_internet
+                    QuranImagesEvent.DownloadComplete -> R.string.download_complete
+                }
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    if (state.downloading) KeepScreenOn()
+    DownloadsQuranImagesScreen(
+        state = state,
+        onRecitationSelected = viewModel::onRecitationSelected,
+        onDownloadClick = viewModel::startDownload,
+    )
+}
+
+@Composable
+private fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
     }
 }

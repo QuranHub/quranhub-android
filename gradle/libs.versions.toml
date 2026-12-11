@@ -34,7 +34,6 @@ androidxAnnotation = "1.11.0"
 
 cardview = "1.0.0"
 
-circularProgressButton = "1.4"
 
 constraintlayout = "2.2.2"
 
@@ -111,7 +110,6 @@ room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 viewpager = { module = "androidx.viewpager:viewpager", version.ref = "viewpager" }
-circular-progress-button = { module = "com.github.dmytrodanylyk:circular-progress-button", version.ref = "circularProgressButton" }
 easypermissions = { module = "pub.devrel:easypermissions", version.ref = "easypermissions" }
 expandablerecyclerview = { module = "com.github.thoughtbot.expandable-recycler-view:expandablerecyclerview", version.ref = "expandablerecyclerview" }
 expandabletextview = { module = "at.blogc:expandabletextview", version.ref = "expandabletextview" }

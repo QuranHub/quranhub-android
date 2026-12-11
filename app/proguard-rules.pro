@@ -18,7 +18,3 @@
 # getters/setters reflectively - so keep members of all POJOs.
 -keep class app.quranhub.core.data.model.** { *; }
 
-# circular-progress-button: field accessed reflectively by the library
--keepclassmembers class com.dd.StrokeGradientDrawable {
-    public void setStrokeColor(int);
-}
