@@ -1,6 +1,14 @@
 package app.quranhub.feature.mushaf.ui
 
 import android.content.res.Configuration
+import android.view.Gravity
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import app.quranhub.feature.mushaf.util.Playback
+import java.util.Locale
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -417,6 +425,147 @@ private fun NumberField(
                         .fillMaxWidth()
                         .height(if (invalid) 2.dp else 1.dp)
                         .background(if (invalid) Color.Red else QuranhubColors.Accent)
+                )
+            }
+        },
+    )
+}
+
+/** A dialog at the bottom of the screen, as the recorder's dialogs sat. */
+@Composable
+private fun BottomDialog(onDismiss: () -> Unit, dismissOnClickOutside: Boolean, content: @Composable () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnClickOutside = dismissOnClickOutside)) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) }
+        content()
+    }
+}
+
+/** Records the reader's recitation of an aya; back discards it. */
+@Composable
+fun AyaRecorderDialog(seconds: Int, onStopClick: () -> Unit, onDismiss: () -> Unit) {
+    BottomDialog(onDismiss, dismissOnClickOutside = false) { AyaRecorderContent(seconds, onStopClick) }
+}
+
+@Composable
+internal fun AyaRecorderContent(seconds: Int, onStopClick: () -> Unit) {
+    Row(
+        Modifier.background(QuranhubColors.Primary, RoundedCornerShape(10.dp)).height(IntrinsicSize.Min).padding(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.recordering), Modifier.padding(start = 10.dp), color = Color.White, fontSize = 14.sp)
+        Text(elapsedTime(seconds), Modifier.padding(start = 10.dp), color = Color.White, fontSize = 14.sp)
+        VerticalShadow(Modifier.padding(start = 34.dp))
+        Row(Modifier.clickable(onClick = onStopClick), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.stop_recording),
+                Modifier.padding(start = 10.dp),
+                color = Color.White,
+                fontSize = 14.sp,
+            )
+            Image(
+                painterResource(R.drawable.recording),
+                null,
+                Modifier.padding(start = 5.dp).size(width = 24.dp, height = 18.dp),
+            )
+        }
+    }
+}
+
+/** Formats [seconds] as a chronometer did, e.g. 01:05. */
+private fun elapsedTime(seconds: Int) = "%02d:%02d".format(Locale.US, seconds / 60, seconds % 60)
+
+/** Plays the reader's recording of an aya. */
+@Composable
+fun AyaRecorderPlayerDialog(
+    playback: Playback,
+    onPlayClick: () -> Unit,
+    onSeek: (Int) -> Unit,
+    onDeleteClick: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    BottomDialog(onDismiss, dismissOnClickOutside = true) {
+        AyaRecorderPlayerContent(playback, onPlayClick, onSeek, onDeleteClick)
+    }
+}
+
+@Composable
+internal fun AyaRecorderPlayerContent(
+    playback: Playback,
+    onPlayClick: () -> Unit,
+    onSeek: (Int) -> Unit,
+    onDeleteClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .background(QuranhubColors.Primary, RoundedCornerShape(10.dp))
+            .height(IntrinsicSize.Min)
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlayButton(playback.playing, onPlayClick)
+        PlaybackBar(playback, onSeek, Modifier.padding(start = 10.dp))
+        Text(
+            playback.time ?: "00:00",
+            Modifier.padding(start = 10.dp),
+            color = Color.White,
+            fontSize = 14.sp,
+        )
+        VerticalShadow(Modifier.padding(start = 10.dp))
+        Image(
+            painterResource(R.drawable.ic_delete),
+            stringResource(R.string.delete),
+            Modifier.padding(horizontal = 10.dp).size(24.dp).clickable(onClick = onDeleteClick),
+        )
+    }
+}
+
+@Composable
+private fun VerticalShadow(modifier: Modifier = Modifier) {
+    Image(
+        painterResource(R.drawable.vertical_shadow),
+        null,
+        modifier.width(2.dp).fillMaxHeight(),
+        contentScale = ContentScale.FillBounds,
+    )
+}
+
+@Composable
+internal fun PlayButton(playing: Boolean, onClick: () -> Unit) {
+    Image(
+        painterResource(if (playing) R.drawable.ic_pause else R.drawable.player_play_white_ic),
+        null,
+        Modifier
+            .clickable(onClick = onClick)
+            .padding(start = 10.dp)
+            .size(width = 20.dp, height = 24.dp),
+    )
+}
+
+/** The recording's progress, draggable to seek; the drag holds its value until released. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PlaybackBar(playback: Playback, onSeek: (Int) -> Unit, modifier: Modifier = Modifier) {
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    val max = playback.duration.coerceAtLeast(1).toFloat()
+    Slider(
+        value = dragged ?: playback.position.coerceIn(0, playback.duration).toFloat(),
+        onValueChange = { dragged = it },
+        onValueChangeFinished = {
+            dragged?.let { onSeek(it.toInt()) }
+            dragged = null
+        },
+        modifier = modifier.width(168.dp).height(12.dp),
+        valueRange = 0f..max,
+        thumb = {},
+        track = { state ->
+            val shape = RoundedCornerShape(8.dp)
+            Box(Modifier.fillMaxWidth().height(12.dp).background(Color.White, shape)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(state.value / state.valueRange.endInclusive)
+                        .fillMaxHeight()
+                        .background(QuranhubColors.Accent, shape)
                 )
             }
         },

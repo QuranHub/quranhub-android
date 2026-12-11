@@ -1,122 +1,129 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
-import android.content.Context
-import android.media.MediaRecorder
 import android.os.Environment
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager.getRecitationSetting
+import app.quranhub.feature.mushaf.util.MediaVoiceRecorder
+import app.quranhub.feature.mushaf.util.Playback
+import app.quranhub.feature.mushaf.util.RecorderMediaHelper
+import app.quranhub.feature.mushaf.util.RecordingPlayback
+import app.quranhub.feature.mushaf.util.RecordingPlayer
+import app.quranhub.feature.mushaf.util.VoiceRecorder
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.io.File
-import java.io.IOException
 
-class VoiceRecorderViewModel(application: Application) : AndroidViewModel(application) {
-
-    private var audioRecorder: MediaRecorder? = null
-
-    var outputRecorderPath: String? = null
-        private set
-
-    /** True when the recorder was configured without the mic throwing (in use, no permission…). */
-    var isRecorderAvailable: Boolean = false
-        private set
-
-    private fun ensureRecorder(): Boolean {
-        if (audioRecorder != null) return isRecorderAvailable
-        var recorder: MediaRecorder? = null
-        return try {
-            recorder = MediaRecorder()
-            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
-            recorder.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP)
-            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.DEFAULT)
-            audioRecorder = recorder
-            isRecorderAvailable = true
-            true
-        } catch (e: RuntimeException) {
-            // setAudioSource throws when the mic is in use, missing permission, or no HW.
-            // Must not crash ViewModel creation (see Crashlytics: VoiceRecorderViewModel.<init>).
-            Log.e(TAG, "Failed to configure audio recorder", e)
-            try {
-                recorder?.release()
-            } catch (ignored: RuntimeException) {
-            }
-            audioRecorder = null
-            isRecorderAvailable = false
-            false
-        }
-    }
-
-    fun setAyaRecorderPath(ayaId: Int, context: Context) {
-        val recitation = getRecitationSetting(context)
-        val file = File(
-            context.getExternalFilesDir(Environment.DIRECTORY_MUSIC),
-            Constants.Directory.AYA_VOICE_RECORDER
+/** The reader's own recitation of an aya: recording it, and playing or deleting the recording. */
+class VoiceRecorderViewModel @JvmOverloads constructor(
+    application: Application,
+    /** The current recitation's aya recordings folder. */
+    private val recordingsDir: () -> File = {
+        File(
+            application.getExternalFilesDir(Environment.DIRECTORY_MUSIC),
+            Constants.Directory.AYA_VOICE_RECORDER + File.separator + getRecitationSetting(application),
         )
-        val childFile = File(file.path + File.separator + recitation)
-        if (!file.exists()) {
-            file.mkdir()
-            if (!childFile.exists()) {
-                childFile.mkdir()
+    },
+    private val recorder: VoiceRecorder = MediaVoiceRecorder(),
+    newPlayer: () -> RecordingPlayer = ::RecorderMediaHelper,
+) : AndroidViewModel(application) {
+
+    sealed interface AyaRecorder {
+        val ayaId: Int
+
+        data class Recording(override val ayaId: Int, val seconds: Int = 0) : AyaRecorder
+        data class Player(override val ayaId: Int) : AyaRecorder
+    }
+
+    sealed interface RecorderEvent {
+        data class RecordingSaved(val ayaId: Int, val path: String) : RecorderEvent
+        data class RecordingRemoved(val ayaId: Int) : RecorderEvent
+        data class ShowMessage(val message: String) : RecorderEvent
+    }
+
+    private val context: Application = application
+    private val playback = RecordingPlayback(newPlayer)
+
+    private val _state = MutableStateFlow<AyaRecorder?>(null)
+    val state: StateFlow<AyaRecorder?> = _state.asStateFlow()
+
+    val playbackState: StateFlow<Playback?> = playback.state
+
+    private val _events = Channel<RecorderEvent>(Channel.BUFFERED)
+    val events: Flow<RecorderEvent> = _events.receiveAsFlow()
+
+    private var timer: Job? = null
+
+    fun startRecording(ayaId: Int) {
+        val dir = recordingsDir()
+        dir.mkdirs()
+        if (!recorder.start(recordingFile(dir, ayaId).path)) {
+            _events.trySend(RecorderEvent.ShowMessage(context.getString(R.string.accept_perm)))
+            return
+        }
+        _state.value = AyaRecorder.Recording(ayaId)
+        timer = viewModelScope.launch {
+            while (true) {
+                delay(1000)
+                _state.update { (it as? AyaRecorder.Recording)?.copy(seconds = it.seconds + 1) ?: it }
             }
-        } else if (!childFile.exists()) {
-            childFile.mkdir()
-        }
-        outputRecorderPath = childFile.path + File.separator + ayaId + ".3gp"
-        if (!ensureRecorder()) return
-        try {
-            audioRecorder?.setOutputFile(outputRecorderPath)
-        } catch (e: RuntimeException) {
-            Log.e(TAG, "Failed to set recorder output file", e)
-            isRecorderAvailable = false
         }
     }
 
-    fun startRecord(): Boolean {
-        if (!ensureRecorder()) return false
-        return try {
-            audioRecorder?.prepare()
-            audioRecorder?.start()
-            true
-        } catch (e: IOException) {
-            Log.e(TAG, "Failed to start recording", e)
-            false
-        } catch (e: RuntimeException) {
-            Log.e(TAG, "Failed to start recording", e)
-            false
-        } catch (e: IllegalStateException) {
-            Log.e(TAG, "Failed to start recording", e)
-            false
-        }
+    fun stopRecording() {
+        val recording = _state.value as? AyaRecorder.Recording ?: return
+        recorder.stop()
+        close()
+        _events.trySend(
+            RecorderEvent.RecordingSaved(recording.ayaId, recordingFile(recordingsDir(), recording.ayaId).path)
+        )
     }
 
-    fun stopRecorder() {
-        try {
-            audioRecorder?.stop()
-        } catch (e: RuntimeException) {
-            Log.e(TAG, "Failed to stop recording", e)
-        } catch (e: IllegalStateException) {
-            Log.e(TAG, "Failed to stop recording", e)
+    /** Opens the player on [ayaId]'s recording; a missing file drops the recording. */
+    fun openPlayer(ayaId: Int) {
+        val file = recordingFile(recordingsDir(), ayaId)
+        if (!file.exists()) {
+            _events.trySend(RecorderEvent.RecordingRemoved(ayaId))
+            _events.trySend(RecorderEvent.ShowMessage(context.getString(R.string.file_not_exist)))
+            return
         }
+        playback.load(file.path)
+        _state.value = AyaRecorder.Player(ayaId)
     }
 
-    fun releaseRecorder() {
-        try {
-            audioRecorder?.release()
-        } catch (e: RuntimeException) {
-            Log.e(TAG, "Failed to release recorder", e)
-        } finally {
-            audioRecorder = null
-            isRecorderAvailable = false
-        }
+    fun togglePlay() = playback.togglePlay()
+
+    fun seekTo(position: Int) = playback.seekTo(position)
+
+    fun deleteRecording() {
+        val player = _state.value as? AyaRecorder.Player ?: return
+        close()
+        _events.trySend(RecorderEvent.RecordingRemoved(player.ayaId))
+    }
+
+    /** Closes the recorder or player, discarding an unfinished recording. */
+    fun close() {
+        timer?.cancel()
+        recorder.release()
+        playback.release()
+        _state.value = null
     }
 
     override fun onCleared() {
-        releaseRecorder()
+        close()
         super.onCleared()
     }
 
-    companion object {
-        private val TAG = VoiceRecorderViewModel::class.java.simpleName
-    }
+    private fun recordingFile(dir: File, ayaId: Int) = File(dir, "$ayaId.3gp")
 }

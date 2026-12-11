@@ -14,6 +14,7 @@ import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.model.BookmarkModel
 import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
+import app.quranhub.feature.mushaf.util.Playback
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
 import app.quranhub.testutil.ArabicRtl
 import app.quranhub.testutil.RightToLeft
@@ -30,6 +31,8 @@ private val Types = listOf(
 )
 
 private val Repeat = AyaRepeatForm.startingAt(List(114) { 286 }, sura = 2, suraAya = 5)
+
+private val Playing = Playback(playing = true, position = 2000, duration = 5000, time = "0:02")
 
 private val Suras = listOf("All suras", "Al-Fatiha", "Al-Baqara", "Al-Imran", "An-Nisa")
 private val ArabicSuras = listOf("كل السور", "الفاتحة", "البقرة", "آل عمران", "النساء")
@@ -63,6 +66,17 @@ class MushafDialogsSnapshotTest {
     @Test
     fun `aya repeat with an aya past its sura`() =
         paparazzi.dialog(heightRatio = 0.8f) { AyaRepeat(Repeat.withToAya("300")) }
+
+    @Test
+    fun `aya recorder`() = paparazzi.dialog(widthRatio = null) { AyaRecorderContent(seconds = 65) {} }
+
+    @Test
+    fun `aya recorder player`() = paparazzi.dialog(widthRatio = null) { AyaRecorderPlayerContent(Playback(), {}, {}, {}) }
+
+    @Test
+    fun `aya recorder player playing`() = paparazzi.dialog(widthRatio = null) {
+        AyaRecorderPlayerContent(Playing, {}, {}, {})
+    }
 }
 
 class MushafDialogsArabicSnapshotTest {
@@ -84,6 +98,15 @@ class MushafDialogsArabicSnapshotTest {
 
     @Test
     fun `aya repeat in Arabic`() = paparazzi.dialog(heightRatio = 0.8f, rtl = true) { AyaRepeat(Repeat) }
+
+    @Test
+    fun `aya recorder in Arabic`() =
+        paparazzi.dialog(widthRatio = null, rtl = true) { AyaRecorderContent(seconds = 65) {} }
+
+    @Test
+    fun `aya recorder player playing in Arabic`() = paparazzi.dialog(widthRatio = null, rtl = true) {
+        AyaRecorderPlayerContent(Playing, {}, {}, {})
+    }
 }
 
 @Composable
