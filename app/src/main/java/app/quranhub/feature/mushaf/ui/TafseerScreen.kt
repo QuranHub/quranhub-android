@@ -35,7 +35,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,37 +67,25 @@ import app.quranhub.core.ui.widget.SearchField
 import app.quranhub.feature.mushaf.viewmodel.TafseerViewModel
 import app.quranhub.feature.mushaf.viewmodel.TafseerViewModel.TafseerEvent
 import app.quranhub.feature.mushaf.viewmodel.TafseerViewModel.TafseerUiState
-import java.util.Locale
 
 private const val COLLAPSED_LINES = 4
 
 @Composable
 fun TafseerRoute(
     viewModel: TafseerViewModel,
-    languageName: String,
-    suraName: String,
-    query: String,
-    rowsLeftToRight: Boolean,
-    ayaNumber: Int,
     onMenuClick: () -> Unit,
     onLanguageClick: () -> Unit,
     onSuraClick: () -> Unit,
     onBookClick: () -> Unit,
-    onQueryChange: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var bookName by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(state.bookName) { state.bookName?.let { bookName = it } }
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.tafseerEvents.collect { event ->
                 val message = when (event) {
-                    TafseerEvent.NoDownloadedBooks -> {
-                        bookName = context.getString(R.string.choose_book)
-                        R.string.no_downloaded_books
-                    }
+                    TafseerEvent.NoDownloadedBooks -> R.string.no_downloaded_books
                     TafseerEvent.DataLoadFailed -> R.string.data_failed
                 }
                 Toast.makeText(context, context.getString(message), Toast.LENGTH_LONG).show()
@@ -106,38 +93,27 @@ fun TafseerRoute(
         }
     }
     val listState = rememberLazyListState()
-    val currentAyaNumber by rememberUpdatedState(ayaNumber)
     LaunchedEffect(state.loading, state.tafseerItems) {
-        if (!state.loading && state.tafseerItems.isNotEmpty()) {
-            val index = if (currentAyaNumber <= state.tafseerItems.size) currentAyaNumber - 1 else 0
-            listState.scrollToItem(index.coerceAtLeast(0))
-        }
+        state.scrollIndex?.let { listState.scrollToItem(it) }
     }
     TafseerScreen(
         state = state,
-        languageName = languageName,
-        suraName = suraName,
-        bookName = bookName.orEmpty(),
-        query = query,
-        rowsLeftToRight = rowsLeftToRight,
+        languageName = stringResource(state.languageName),
+        bookName = if (state.chooseBook) stringResource(R.string.choose_book) else state.bookName.orEmpty(),
         listState = listState,
         onMenuClick = onMenuClick,
         onLanguageClick = onLanguageClick,
         onSuraClick = onSuraClick,
         onBookClick = onBookClick,
-        onQueryChange = onQueryChange,
+        onQueryChange = viewModel::onQueryChange,
     )
 }
 
-/** Rows are right to left unless both the app and the translation language aren't Arabic. */
 @Composable
 fun TafseerScreen(
     state: TafseerUiState,
     languageName: String,
-    suraName: String,
     bookName: String,
-    query: String,
-    rowsLeftToRight: Boolean,
     onMenuClick: () -> Unit,
     onLanguageClick: () -> Unit,
     onSuraClick: () -> Unit,
@@ -146,9 +122,6 @@ fun TafseerScreen(
     listState: LazyListState = rememberLazyListState(),
 ) {
     var expanded by rememberSaveable(state.tafseerItems) { mutableStateOf(listOf<Int>()) }
-    val visible = state.tafseerItems.withIndex().filter {
-        it.value.pureText.lowercase(Locale.getDefault()).contains(query.lowercase(Locale.getDefault()))
-    }
     Column(Modifier.fillMaxSize().background(Color.White)) {
         ListToolbar {
             Row(
@@ -160,28 +133,28 @@ fun TafseerScreen(
                 FilterButton(R.drawable.filter_more_gold_ic, onLanguageClick)
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
                     Spacer(Modifier.size(24.dp))
-                    ToolbarLabel(suraName)
+                    ToolbarLabel(state.suraName)
                     FilterButton(R.drawable.filter_more_gold_ic, onSuraClick)
                 }
                 ToolbarLabel(bookName, Modifier.widthIn(max = 84.dp))
                 FilterButton(R.drawable.filter_more_gold_ic, onBookClick)
             }
             SearchField(
-                query,
+                state.query,
                 onQueryChange,
                 Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
                 hintColor = SearchHint,
             )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            val direction = if (rowsLeftToRight) LayoutDirection.Ltr else LayoutDirection.Rtl
+            val direction = if (state.rowsLeftToRight) LayoutDirection.Ltr else LayoutDirection.Rtl
             CompositionLocalProvider(LocalLayoutDirection provides direction) {
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     state = listState,
                     contentPadding = WindowInsets.navigationBars.asPaddingValues(),
                 ) {
-                    items(visible, key = { it.index }) { (index, item) ->
+                    items(state.visibleTafseers, key = { it.index }) { (index, item) ->
                         TafseerRow(item, index in expanded) {
                             expanded = if (index in expanded) expanded - index else expanded + index
                         }
