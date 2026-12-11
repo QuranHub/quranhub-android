@@ -79,7 +79,6 @@ dependencies {
 
     // Misc.
     implementation(libs.core.ktx)
-    implementation(libs.appcompat)
     implementation(libs.media)
     implementation(libs.activity.ktx)
     implementation(libs.androidx.annotation)
