@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -30,7 +33,6 @@ import app.quranhub.core.common.flowholder.AudioPlaybackState
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.flowholder.DownloadFinishedHolder
 import app.quranhub.core.common.util.ScreenUtils.isPortrait
-import app.quranhub.core.common.util.ScreenUtils.keepScreenOn
 import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
@@ -122,6 +124,9 @@ fun MushafReaderDestination(
         if (drawerOpen) viewModel.dismissAudioPopup()
     }
 
+    // Per node, so an incoming reader composed before the outgoing one is disposed keeps it on.
+    val keepScreenOn = remember { AppPreferencesManager.getScreenReadingBacklightSetting(activity) }
+    if (keepScreenOn) Box(Modifier.keepScreenOn())
     MushafReaderRoute(
         viewModel = viewModel,
         pageViewModel = pageViewModel,
@@ -167,7 +172,7 @@ fun MushafReaderDestination(
 
 /**
  * The reader's audio and dialog wiring around its ViewModels: the audio service, playback and
- * download signals, the showcase and screen-on flag. Lives as long as the reader's composition.
+ * download signals and the showcase. Lives as long as the reader's composition.
  */
 private class MushafReaderController(
     private val activity: ComponentActivity,
@@ -196,12 +201,10 @@ private class MushafReaderController(
         if (handleArguments && this.initAyaId != -1) {
             if (fromNotification) selectNotificationAya() else pageViewModel.highlightAyaOn(currentPage, this.initAyaId)
         }
-        if (AppPreferencesManager.getScreenReadingBacklightSetting(activity)) keepScreenOn(activity, true)
     }
 
     fun onStop() {
         active = false
-        if (AppPreferencesManager.getScreenReadingBacklightSetting(activity)) keepScreenOn(activity, false)
         // A recreated reader shows the popup again; leaving the reader closes it.
         if (!activity.isChangingConfigurations) {
             viewModel.dismissAudioPopup()

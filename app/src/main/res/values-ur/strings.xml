@@ -82,7 +82,6 @@
     <string name="warsh_recitation">ورش عن نافع</string>
     <string name="app_lang_setting_dialog_title">پروگرام کی زبان کا انتخاب</string>
     <string name="recitation_setting_dialog_title">قرآن مجید کی روایت کا انتخاب</string>
-    <string name="title_activity_first_time_wizard">ابتدائی ترتیبات</string>
     <string name="first_wizard_title_app_language_step">صارف کی زبان کا انتخاب</string>
     <string name="first_wizard_title_recitations_step">قرآن مجید کی روایت کا انتخاب</string>
     <string name="first_wizard_hint_recitations">آپ ترتیبات کے بعد بھی روایت تبدیل کرسکتے ہیں</string>

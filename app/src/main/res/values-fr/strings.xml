@@ -84,7 +84,6 @@
     <string name="warsh_recitation">Warsh de Nafi</string>
     <string name="app_lang_setting_dialog_title">Sélectionnez langue pro</string>
     <string name="recitation_setting_dialog_title">Choisissez la lecture du Coran</string>
-    <string name="title_activity_first_time_wizard">Paramètres initiaux</string>
     <string name="first_wizard_title_app_language_step">Choisissez la langue de l\'interface utilisateur</string>
     <string name="first_wizard_title_recitations_step">Choisissez la lecture du Coran</string>
     <string name="first_wizard_hint_recitations">Vous pouvez changer la lecture plus tard à partir des paramètres.</string>
