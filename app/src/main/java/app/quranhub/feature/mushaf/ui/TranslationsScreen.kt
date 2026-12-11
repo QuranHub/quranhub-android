@@ -104,7 +104,7 @@ fun TranslationsDialog(
     onDismiss: () -> Unit,
 ) {
     val application = LocalContext.current.applicationContext as Application
-    // One ViewModel per opening, like the per-show DialogFragment it replaces.
+    // Keyed per opening: each opening starts fresh, and rotation keeps it.
     val opening = rememberSaveable { UUID.randomUUID().toString() }
     val viewModel = viewModel(key = "TranslationsDialog:$opening") {
         TranslationsViewModel(application, languageCode, savedState = createSavedStateHandle())

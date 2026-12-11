@@ -3,8 +3,8 @@ package app.quranhub.feature.downloads
 import android.os.Parcelable
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -12,8 +12,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -204,19 +205,10 @@ private fun QuranImagesRoute(viewModel: DownloadsQuranImagesViewModel) {
             }
         }
     }
-    if (state.downloading) KeepScreenOn()
+    if (state.downloading) Box(Modifier.keepScreenOn())
     DownloadsQuranImagesScreen(
         state = state,
         onRecitationSelected = viewModel::onRecitationSelected,
         onDownloadClick = viewModel::startDownload,
     )
-}
-
-@Composable
-private fun KeepScreenOn() {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
 }

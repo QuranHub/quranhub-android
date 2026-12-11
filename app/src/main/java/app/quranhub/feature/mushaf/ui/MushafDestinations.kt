@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf.ui
 
 import android.content.pm.ActivityInfo
+import android.os.Parcelable
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import app.quranhub.R
 import app.quranhub.core.data.Constants
@@ -33,6 +35,7 @@ import app.quranhub.feature.mushaf.viewmodel.SuraIndexViewModel
 import app.quranhub.feature.mushaf.viewmodel.TafseerViewModel
 import app.quranhub.feature.mushaf.viewmodel.TopicViewModel
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel
+import kotlinx.parcelize.Parcelize
 
 /** Opens the reader at a page, highlighting an aya. */
 typealias OpenAya = (page: Int, ayaId: Int) -> Unit
@@ -99,7 +102,6 @@ fun BookmarksDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
 fun NotesDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
     val viewModel = appViewModel { NotesViewModel(it) }
     val noteEditor = appViewModel { NoteEditorViewModel(it) }
-    val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     val lockPortrait = rememberPortraitLock()
     NotesRoute(
@@ -114,14 +116,7 @@ fun NotesDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
             lockPortrait(true)
         },
     )
-    NoteEditorRoute(
-        noteEditor,
-        onSaved = { note, _ ->
-            Toast.makeText(context, context.getString(R.string.note_edited), Toast.LENGTH_LONG).show()
-            viewModel.updateNote(note)
-        },
-        onClosed = { lockPortrait(false) },
-    )
+    NoteEditorRoute(noteEditor, onSaved = { note, _ -> viewModel.updateNote(note) }, onClosed = { lockPortrait(false) })
 }
 
 /** Locks the activity to portrait while the note editor is open; leaving the screen unlocks it. */
@@ -221,25 +216,29 @@ fun SearchDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
 
 private enum class TafseerPicker { Language, Book }
 
+/** Which tafsir book the tafsir screen opens, on [aya] of [sura]. */
+@Parcelize
+data class TafseerArgs(
+    val suraName: String?,
+    val sura: Int,
+    val bookDbName: String?,
+    val bookName: String?,
+    val aya: Int,
+) : Parcelable
+
 @Composable
-fun TafseerDestination(
-    suraName: String?,
-    suraNumber: Int,
-    bookDbName: String?,
-    bookName: String?,
-    ayaNumber: Int,
-    onMenuClick: () -> Unit,
-) {
+fun TafseerDestination(args: TafseerArgs, onMenuClick: () -> Unit) {
     val viewModel = appViewModel { TafseerViewModel(it) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by rememberSaveable { mutableStateOf<TafseerPicker?>(null) }
     LaunchedEffect(viewModel) {
         viewModel.start(
-            suraName = suraName.orEmpty(),
-            suraNumber = suraNumber,
-            ayaNumber = ayaNumber,
-            bookDbName = bookDbName,
-            bookName = bookName,
+            suraName = args.suraName.orEmpty(),
+            suraNumber = args.sura,
+            ayaNumber = args.aya,
+            bookDbName = args.bookDbName,
+            bookName = args.bookName,
         )
         viewModel.refreshLanguages()
     }
@@ -253,7 +252,7 @@ fun TafseerDestination(
         TafseerPicker.Language -> OptionsListDialog(
             title = stringResource(R.string.translation_lang_setting_dialog_title),
             options = Constants.Language.NAMES_STR_IDS.map { stringResource(it) },
-            selectedIndex = viewModel.uiState.value.languageIndex,
+            selectedIndex = state.languageIndex,
             onPick = {
                 viewModel.onTranslationLanguageChanged(Constants.Language.CODES[it])
                 picker = TafseerPicker.Book

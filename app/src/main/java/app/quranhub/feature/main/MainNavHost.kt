@@ -30,6 +30,7 @@ import app.quranhub.feature.mushaf.ui.NotesDestination
 import app.quranhub.feature.mushaf.ui.ReaderNavigation
 import app.quranhub.feature.mushaf.ui.SearchDestination
 import app.quranhub.feature.mushaf.ui.SuraJuzIndexDestination
+import app.quranhub.feature.mushaf.ui.TafseerArgs
 import app.quranhub.feature.mushaf.ui.TafseerDestination
 import app.quranhub.feature.mushaf.ui.TopicAyasDestination
 import app.quranhub.feature.mushaf.ui.TopicsDestination
@@ -88,7 +89,6 @@ fun MainNavHost(
         NavDisplay(
             backStack = backStack,
             onBack = back,
-            // Screens swap instantly, as the fragment transactions did.
             transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
             popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
             predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
@@ -136,9 +136,7 @@ private fun Screen(
                 onSuraClick = viewModel::openSuraIndex,
                 onJuzClick = viewModel::openJuzIndex,
                 onSearchClick = viewModel::openSearch,
-                onOpenTafseer = { suraName, sura, bookDbName, bookName, aya ->
-                    viewModel.openTafseer(Destination.Tafseer(suraName, sura, bookDbName, bookName, aya))
-                },
+                onOpenTafseer = { viewModel.openTafseer(Destination.Tafseer(it)) },
             ),
         )
         is Destination.Index -> SuraJuzIndexDestination(destination.tab, openDrawer, viewModel::goToPage)
@@ -149,7 +147,7 @@ private fun Screen(
         Destination.Library -> {
             val firstSura = stringArrayResource(R.array.sura_name)[0]
             TranslationsLibraryDestination(openDrawer) { bookDbName, bookName ->
-                viewModel.openTafseer(Destination.Tafseer(firstSura, 1, bookDbName, bookName, 1))
+                viewModel.openTafseer(Destination.Tafseer(TafseerArgs(firstSura, 1, bookDbName, bookName, 1)))
             }
         }
         Destination.Bookmarks -> BookmarksDestination(openDrawer, openAya)
@@ -157,14 +155,7 @@ private fun Screen(
         Destination.Search -> SearchDestination(openDrawer) { page, ayaId ->
             viewModel.goToAya(page, ayaId, keepCurrent = true)
         }
-        is Destination.Tafseer -> TafseerDestination(
-            suraName = destination.suraName,
-            suraNumber = destination.sura,
-            bookDbName = destination.bookDbName,
-            bookName = destination.bookName,
-            ayaNumber = destination.aya,
-            onMenuClick = openDrawer,
-        )
+        is Destination.Tafseer -> TafseerDestination(destination.args, openDrawer)
         Destination.Settings -> SettingsDestination(onNavigateUp = back) { onRestart(true) }
         Destination.Downloads -> DownloadsDestination(onNavigateUp = back)
         Destination.Onboarding -> FirstTimeWizardDestination({ onRestart(false) }, onOnboardingFinished)

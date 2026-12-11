@@ -28,6 +28,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.quranhub.BuildConfig
 import app.quranhub.R
 import app.quranhub.core.common.util.LocaleUtils.setAppLanguage
@@ -72,7 +73,7 @@ fun SettingsDestination(onNavigateUp: () -> Unit, onAppLanguageChanged: () -> Un
             )
         }
     }
-    val state = viewModel.uiState.value
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val close = { picker = null }
     when (picker) {
         SettingsPicker.AppLanguage -> OptionsListDialog(
