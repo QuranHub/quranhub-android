@@ -36,8 +36,11 @@ private val Tafseer = TranslationPanel(
     open = true,
     text = "إِنَّ الَّذِينَ لَا يَرْجُونَ لِقَاءَنَا وَرَضُوا بِالْحَيَاةِ الدُّنْيَا وَاطْمَأَنُّوا بِهَا " +
         "إن الذين لا يطمعون في لقائنا في الآخرة للحساب، ورضوا بالحياة الدنيا عوضًا عن الآخرة.",
+    bookName = "Al-Muyassar",
     canStep = true,
 )
+
+private val ArabicTafseer = Tafseer.copy(bookName = "المُيسّر")
 
 class MushafReaderSnapshotTest {
     @get:Rule
@@ -58,7 +61,7 @@ class MushafReaderSnapshotTest {
 
     @Test
     fun `reader with the translation panel loading`() =
-        paparazzi.reader(Reader.copy(translation = TranslationPanel(open = true, loading = true)))
+        paparazzi.reader(Reader.copy(translation = TranslationPanel(open = true, loading = true, bookName = "Al-Muyassar")))
 
     @Test
     fun `aya audio popup`() = paparazzi.audioPopup(AudioPopup(open = true))
@@ -80,7 +83,7 @@ class MushafReaderArabicSnapshotTest {
 
     @Test
     fun `reader with the translation panel open in Arabic`() =
-        paparazzi.reader(Reader.copy(translation = Tafseer), rtl = true)
+        paparazzi.reader(Reader.copy(translation = ArabicTafseer), rtl = true)
 
     @Test
     fun `aya audio popup in Arabic`() = paparazzi.audioPopup(AudioPopup(open = true), rtl = true)
