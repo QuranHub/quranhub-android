@@ -269,7 +269,7 @@ internal fun QuranRecitersDialogContent(
 }
 
 @Composable
-private fun RowScope.DialogButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun RowScope.DialogButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = Modifier
