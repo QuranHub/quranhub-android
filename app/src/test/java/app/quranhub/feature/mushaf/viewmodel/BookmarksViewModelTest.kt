@@ -10,6 +10,7 @@ import app.quranhub.feature.mushaf.interactor.BookmarksInteractor
 import app.quranhub.feature.mushaf.model.DisplayableBookmark
 import app.quranhub.feature.mushaf.viewmodel.BookmarksViewModel.BookmarksEvent
 import app.quranhub.feature.mushaf.viewmodel.BookmarksViewModel.BookmarksUiState
+import app.quranhub.feature.mushaf.viewmodel.BookmarksViewModel.TypeEdit
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
 import kotlinx.coroutines.CompletableDeferred
@@ -411,6 +412,43 @@ class BookmarksViewModelTest {
         val state = BookmarksUiState(bookmarks = listed, searchQuery = "allah", filterType = 2)
 
         assertEquals(listOf(2), state.visibleBookmarks.map { it.bookmarkId })
+    }
+
+    // endregion
+
+    // region type dialog
+
+    @Test
+    fun `tapping a bookmark's type opens the type dialog on its current type`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedTwoBookmarks()
+            val viewModel = createViewModel()
+
+            viewModel.onTypeClicked(viewModel.uiState.value.bookmarks.first { it.bookmarkId == 11 })
+
+            assertEquals(TypeEdit(bookmarkId = 11, bookmarkType = 2), viewModel.uiState.value.typeEdit)
+        }
+
+    @Test
+    fun `tapping a bookmark's type does nothing while there are no types`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.bookmarks = mutableListOf(bookmark(bookmarkId = 10, typeId = 1, aya = aya(id = 1)))
+            val viewModel = createViewModel()
+
+            viewModel.onTypeClicked(viewModel.uiState.value.bookmarks.single())
+
+            assertEquals(null, viewModel.uiState.value.typeEdit)
+        }
+
+    @Test
+    fun `dismissing the type dialog closes it`() = runTest(mainDispatcherRule.dispatcher) {
+        seedTwoBookmarks()
+        val viewModel = createViewModel()
+        viewModel.onTypeClicked(viewModel.uiState.value.bookmarks.first())
+
+        viewModel.onTypeDialogDismissed()
+
+        assertEquals(null, viewModel.uiState.value.typeEdit)
     }
 
     // endregion
