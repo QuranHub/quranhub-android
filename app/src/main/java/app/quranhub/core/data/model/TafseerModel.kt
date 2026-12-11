@@ -1,7 +1,6 @@
 package app.quranhub.core.data.model
 
 import androidx.room.ColumnInfo
-import androidx.room.Ignore
 import app.quranhub.core.data.local.entity.Translation
 
 data class TafseerModel(
@@ -9,10 +8,6 @@ data class TafseerModel(
     var tafseer: String,
     @ColumnInfo("pure_text") var pureText: String
 ) {
-
-    @Ignore
-    var isExpandable = false
-
     companion object {
         @JvmStatic
         fun map(

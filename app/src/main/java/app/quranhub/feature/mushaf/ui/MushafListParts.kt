@@ -50,7 +50,6 @@ internal val DefaultText = Color(0xFF1C1B1F)
 internal val SearchHint = Color(0xFFBDBDBD)
 internal val SecondaryText = Color(0xFF49454F)
 
-/** The old layouts' `@color/colorPrimary` and `@color/colorAccent`, which came from a library, not the app theme. */
 internal val LibraryPrimary = Color(0xFF212121)
 internal val LibraryAccent = Color(0xFF80CBC4)
 internal val ThuluthFont = FontFamily(Font(R.font.diwany_thuluth))
