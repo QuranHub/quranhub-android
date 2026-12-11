@@ -4,7 +4,7 @@ Quran page reader — the app's core feature. Owned by this area: page rendering
 
 ## Entry Points
 
-- `fragments/MushafFragment.kt` — a ComposeView hosting the reader (`ui/MushafReader.kt` route, `ui/MushafReaderScreen.kt` chrome: bars, page seekbar, tafsir panel, aya audio popup); wires `MushafViewModel` (page, zoom, night mode, bars, seekbar, tafsir panel, audio popup, repeat dialog state), `QuranPageViewModel` (page ayas, selection, audio steps, aya actions menu and add-bookmark dialog state), `VoiceRecorderViewModel` (aya recorder and recording player) and `NoteEditorViewModel` (add/edit note dialog, shared with `MyNotesFragment`), and audio. Start here when tracing anything.
+- `ui/MushafReaderDestination.kt` — the reader's Nav3 destination (`ui/MushafReader.kt` route, `ui/MushafReaderScreen.kt` chrome: bars, page seekbar, tafsir panel, aya audio popup); builds `MushafViewModel` (page, zoom, night mode, bars, seekbar, tafsir panel, audio popup, repeat dialog state, saved repeat/recorder bookkeeping), `QuranPageViewModel` (page ayas, selection, audio steps, aya actions menu and add-bookmark dialog state), `VoiceRecorderViewModel` (aya recorder and recording player) and `NoteEditorViewModel` (add/edit note dialog, shared with the notes screen), and opens the translations/reciter/download-amount pickers. Its private `MushafReaderController` holds the audio-service, playback/download-signal, showcase and screen-on wiring the fragment used to. Start here when tracing anything.
 - `ui/QuranPage.kt` — one mushaf page (image via Coil, drawn aya highlight, night inversion, zoom) and `MushafPager`, a right-to-left `HorizontalPager` where index = page - 1.
 - `geometry/MushafPageGeometry.kt` — page metrics, image scaling, aya hit-testing and highlight lines for the reader (no Android types, JVM-tested). Keep all page geometry math here.
 - `audio_manager/AyaAudioService.kt` — per-aya audio playback service; publishes playback state through `core/common/flowholder/AudioPlaybackStateHolder`.
@@ -13,7 +13,7 @@ Quran page reader — the app's core feature. Owned by this area: page rendering
 
 The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully removed. Every screen follows one pattern:
 
-- **Screen → ViewModel**: Fragment/Activity → `viewmodel/*` (AndroidViewModel + StateFlow state, Channel one-time events, coroutines) → `interactor/*` interface + `*Imp` → DAOs.
+- **Screen → ViewModel**: `XxxDestination` composable → `viewmodel/*` (AndroidViewModel + StateFlow state, Channel one-time events, coroutines) → `interactor/*` interface + `*Imp` → DAOs.
 - **When adding a feature**: create a ViewModel in `viewmodel/`, reuse/extend an `interactor/` interface + `*Imp`. Do not create presenters or MVP view interfaces.
 - ViewModels must NOT touch DAOs/databases directly — data access goes through `interactor/`.
 
@@ -21,29 +21,27 @@ The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully re
 
 | Package | Role |
 |---------|------|
-| `fragments/` | All screens (9): page reader, Sura/Juz index (`SuraGuz2IndexFragment`), search, tafsir, topics, bookmarks/notes lists, translations library |
-| `ui/` | Compose screens + routes the fragments host: reader chrome, pager and page, Sura/Juz index, bookmarks, notes, search, topics, topic ayas, tafsir, translations library and picker dialog, aya dialogs (`AyaDialogs.kt`, `NoteEditorDialog.kt`, `OptionPickerDialog.kt`; shared list parts in `MushafListParts.kt`) |
+| `ui/` | Compose screens, routes and their Nav3 destinations (`MushafReaderDestination.kt`; the side screens in `MushafDestinations.kt`): reader chrome, pager and page, Sura/Juz index, bookmarks, notes, search, topics, topic ayas, tafsir, translations library and picker dialog, aya dialogs (`AyaDialogs.kt`, `NoteEditorDialog.kt`, `OptionPickerDialog.kt`, `TranslationsDialog` in `TranslationsScreen.kt`; shared list parts in `MushafListParts.kt`) |
 | `viewmodel/` | MVVM layer (StateFlow-based ViewModels) |
 | `interactor/` | Shared data-access interfaces + `*Imp` implementations |
 | `model/` | UI models (mappers from Room entities live near their consumer) and form rules such as `AyaRepeatForm` |
-| `dialogs/` | `TranslationsDialogFragment` (the last DialogFragment here) |
 | `audio_manager/` | `AyaAudioService`, repeat config |
-| `listener/`, `util/` | `QuranNavigationCallbacks`, mushaf-only helpers (`VoiceRecorder`, `RecordingPlayer`/`RecorderMediaHelper`, `RecordingPlayback`, `IntentUtils`) |
+| `util/` | Mushaf-only helpers (`VoiceRecorder`, `RecordingPlayer`/`RecorderMediaHelper`, `RecordingPlayback`, `IntentUtils`) |
 
 ## Contracts & Invariants
 
-- Data access always goes through `interactor/*` interfaces; never import `core.data.local.db` DAOs into fragments/adapters.
+- Data access always goes through `interactor/*` interfaces; never import `core.data.local.db` DAOs into composables.
 - Cross-fragment/service communication: cross-component signaling flows through typed flow holders — `core/common/flowholder/AudioPlaybackStateHolder` (playback state), and `core/common/flowholder/DownloadFinishedHolder` (downloader-service completion; collected with repeatOnLifecycle, no register/unregister pairs). There is no greenrobot EventBus usage in this area.
 - Async: coroutines + Flow only. RxJava and EventBus are removed from the codebase — do not reintroduce them.
 - Search/navigation depends on mushaf topology constants in `core/data/Constants` (aya counts, page mapping) — don't duplicate these.
-- Aya dialogs are Compose and render from ViewModel state (a nullable "open dialog" value); fragments only open them and handle their events. The aya actions menu is a `Popup` placed at `MushafPageGeometry.actionsMenuY` in window coordinates. Recording and playback go through the `VoiceRecorder`/`RecordingPlayer` interfaces so the ViewModels stay JVM-testable.
-- Compose for all new UI; XML is being removed; no new XML layouts (the index, bookmarks, notes, search, topics, tafsir and translations screens and the reader pages are Compose in `ui/`; the rest is still XML + ViewBinding until migrated).
-- Never import from another `feature/*` package except `Activity` classes for navigation `Intent`s; the host (`feature/main`) alone may reference feature fragments. Shared UI goes in `core/ui`.
+- Aya dialogs are Compose and render from ViewModel state (a nullable "open dialog" value); destinations only open them and handle their events. Picker dialogs (`core/ui/dialogs`, `TranslationsDialog`) open from saveable destination state and key their ViewModel per opening. The aya actions menu is a `Popup` placed at `MushafPageGeometry.actionsMenuY` in window coordinates. Recording and playback go through the `VoiceRecorder`/`RecordingPlayer` interfaces so the ViewModels stay JVM-testable.
+- Compose for all UI; no XML layouts or Fragments. Destinations take navigation lambdas (open page/aya, open drawer, …) from `feature/main`; ViewModel arguments (e.g. the reader's start page) come from the destination key, via the entry's `SavedStateHandle`.
+- Never import from another `feature/*` package; the host (`feature/main`) alone references feature destinations. Shared UI goes in `core/ui`.
 
 ## Anti-patterns
 
 - Don't add `*Presenter`/`*PresenterImp` classes, MVP view interfaces, RxJava (`io.reactivex.*`), or greenrobot EventBus — use ViewModels, coroutines/Flows, and typed flow holders.
-- Don't put DB queries in Fragments or Adapters.
+- Don't put DB queries in composables.
 - Don't bypass `LocaleUtils`/app preferences for language or recitation settings — read via `AppPreferencesManager`.
 
 ## Related Context
