@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.os.BundleCompat
-import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -51,11 +50,8 @@ import app.quranhub.feature.main.MainActivity
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.audio_manager.AyaStep
 import app.quranhub.feature.mushaf.audio_manager.SharedRepeatModel
-import app.quranhub.feature.mushaf.dialogs.AddBookmarkDialog
 import app.quranhub.feature.mushaf.dialogs.AddNoteDialog
 import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.AddNoteListener
-import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog
-import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog.AyaPropertiesListener
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog.StopRecordingListener
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog
@@ -65,6 +61,7 @@ import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.Companion.get
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment.Companion.newInstance
 import app.quranhub.feature.mushaf.model.RepeatModel
+import app.quranhub.feature.mushaf.ui.AyaAction
 import app.quranhub.feature.mushaf.ui.MushafReaderRoute
 import app.quranhub.feature.mushaf.ui.ReaderAction
 import app.quranhub.feature.mushaf.util.IntentUtils
@@ -76,7 +73,7 @@ import me.toptas.fancyshowcase.FancyShowCaseView
 import me.toptas.fancyshowcase.FocusShape
 
 class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListener, AyaRecorderPlayerListener,
-    AyaRepeatListener, AyaPropertiesListener, AddNoteListener, AudioDownloadListener {
+    AyaRepeatListener, AddNoteListener, AudioDownloadListener {
 
     private val requestRecordingPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -136,8 +133,8 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                         viewModel = viewModel,
                         pageViewModel = pageViewModel,
                         recitationId = recitationId,
-                        onAyaLongPressed = ::onAyaLongPressed,
                         onAction = ::onReaderAction,
+                        onAyaAction = ::onAyaAction,
                         onTopBarPlaced = viewModel::onTopBarPlaced,
                     )
                 }
@@ -229,15 +226,10 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                 launch {
                     pageViewModel.events.collect { event ->
                         when (event) {
-                            is QuranPageViewModel.QuranPageEvent.ShowBookmarkTypePicker ->
-                                showDialog(AddBookmarkDialog(), "AddBookmarkDialog")
-                            is QuranPageViewModel.QuranPageEvent.BookmarkRemoved -> {
-                                (childFragmentManager.findFragmentByTag("AyaActionsDialog") as? DialogFragment)
-                                    ?.dismiss()
+                            is QuranPageViewModel.QuranPageEvent.BookmarkRemoved ->
                                 Toast.makeText(
                                     activity, getString(R.string.bookmark_removed), Toast.LENGTH_SHORT
                                 ).show()
-                            }
                             is QuranPageViewModel.QuranPageEvent.ShowMessage ->
                                 Toast.makeText(activity, event.message, Toast.LENGTH_SHORT).show()
                             is QuranPageViewModel.QuranPageEvent.PlayAya -> {
@@ -364,39 +356,34 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         }
     }
 
-    private fun onAyaLongPressed(page: Int, index: Int?, menuY: Int) {
-        pageViewModel.onLongPress(page, index)
-        if (pageViewModel.selectedAyaOn(page) == null) return
-        val dialog = AyaActionsDialog()
-        dialog.arguments = bundleOf(AyaActionsDialog.ARG_Y_LOCATION to menuY)
-        showDialog(dialog, "AyaActionsDialog")
+    private fun onAyaAction(action: AyaAction) {
+        pageViewModel.dismissActionsMenu()
+        when (action) {
+            AyaAction.Share -> onShareClick()
+            AyaAction.Bookmark -> pageViewModel.onBookmarkAction()
+            AyaAction.Listen -> onListenClick()
+            AyaAction.Tafseer -> onTafseerClick()
+            AyaAction.Note -> onNoteClick()
+        }
     }
 
-    override fun onShareClick() {
+    private fun onShareClick() {
         val aya = pageViewModel.selectedAyaOn(currentPage) ?: return
         startActivity(IntentUtils.getShareIntent(aya.text, requireActivity()))
     }
 
-    override fun onFasilClick() {
-        if (pageViewModel.uiState.value.selectedAyaBookmarkType != null) {
-            pageViewModel.removeBookmark()
-        } else {
-            pageViewModel.loadBookmarkTypes()
-        }
-    }
-
-    override fun onListenClick() {
+    private fun onListenClick() {
         openAyaAudioDialog()
         pageViewModel.selectedAyaOn(currentPage)?.let { checkAyaRecorderState(it.id) }
         playAudioService()
     }
 
-    override fun onTafseerClick() {
+    private fun onTafseerClick() {
         pageViewModel.selectedAyaOn(currentPage)?.let { openTranslationDialog(it) }
     }
 
     @SuppressLint("SourceLockedOrientationActivity")
-    override fun onNoteClick() {
+    private fun onNoteClick() {
         if (ScreenUtils.getOrientationState(requireActivity()) == ScreenUtils.PORTRAIT_STATE) {
             openAddNoteDialog(pageViewModel.uiState.value.selectedAyaNote)
         } else {

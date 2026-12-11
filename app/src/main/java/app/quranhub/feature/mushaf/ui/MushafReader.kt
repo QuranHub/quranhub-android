@@ -27,8 +27,8 @@ fun MushafReaderRoute(
     viewModel: MushafViewModel,
     pageViewModel: QuranPageViewModel,
     recitationId: Int,
-    onAyaLongPressed: (page: Int, index: Int?, menuY: Int) -> Unit,
     onAction: (ReaderAction) -> Unit,
+    onAyaAction: (AyaAction) -> Unit,
     onTopBarPlaced: (Rect) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -38,7 +38,34 @@ fun MushafReaderRoute(
         onAction = onAction,
         onTopBarPlaced = onTopBarPlaced,
     ) {
-        ReaderPager(viewModel, pageViewModel, state, recitationId, onAyaLongPressed)
+        ReaderPager(viewModel, pageViewModel, state, recitationId)
+    }
+    AyaDialogs(pageViewModel, onAyaAction)
+}
+
+@Composable
+private fun AyaDialogs(pageViewModel: QuranPageViewModel, onAyaAction: (AyaAction) -> Unit) {
+    val pageState by pageViewModel.uiState.collectAsStateWithLifecycle()
+    pageState.actionsMenuY?.let { y ->
+        AyaActionsMenu(
+            y = y,
+            bookmark = pageState.selectedAyaBookmarkType,
+            hasNote = pageState.selectedAyaNote != null,
+            onAction = onAyaAction,
+            onDismiss = pageViewModel::dismissActionsMenu,
+        )
+    }
+    pageState.bookmarkPicker?.let { picker ->
+        AddBookmarkDialog(
+            types = pageState.bookmarkTypes,
+            picker = picker,
+            onTypeClick = pageViewModel::selectBookmarkType,
+            onCustomClick = pageViewModel::chooseCustomBookmark,
+            onTitleChange = pageViewModel::onCustomBookmarkTitleChange,
+            onColorClick = pageViewModel::selectCustomBookmarkColor,
+            onAddClick = pageViewModel::confirmBookmark,
+            onDismiss = pageViewModel::dismissBookmarkPicker,
+        )
     }
 }
 
@@ -49,7 +76,6 @@ private fun ReaderPager(
     pageViewModel: QuranPageViewModel,
     state: MushafViewModel.MushafUiState,
     recitationId: Int,
-    onAyaLongPressed: (page: Int, index: Int?, menuY: Int) -> Unit,
 ) {
     val pageState by pageViewModel.uiState.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = state.page - 1) { Constants.Quran.NUM_OF_PAGES }
@@ -89,7 +115,7 @@ private fun ReaderPager(
             zoom = state.zoom,
             busy = pageState.busyPage == page,
             onTap = viewModel::toggleBars,
-            onLongPress = { index, menuY -> onAyaLongPressed(page, index, menuY) },
+            onLongPress = { index, menuY -> pageViewModel.onLongPress(page, index, menuY) },
         )
     }
 }

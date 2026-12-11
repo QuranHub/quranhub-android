@@ -40,7 +40,6 @@ easypermissions = "3.0.0"
 
 fancyshowcaseview = "1.4.0"
 
-spectrum = "0.7.1"
 
 
 firebaseBom = "35.3.0"
@@ -119,7 +118,6 @@ materialdrawer = { module = "com.mikepenz:materialdrawer", version.ref = "materi
 prdownloader = { module = "com.github.amitshekhariitbhu:PRDownloader", version.ref = "prdownloader" }
 sdp-android = { module = "com.intuit.sdp:sdp-android", version.ref = "sdpAndroid" }
 ssp-android = { module = "com.intuit.ssp:ssp-android", version.ref = "sspAndroid" }
-spectrum = { module = "com.thebluealliance:spectrum", version.ref = "spectrum" }
 kotlin-parcelize-runtime = { module = "org.jetbrains.kotlin:kotlin-parcelize-runtime", version.ref = "kotlin" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 junit = { module = "junit:junit", version.ref = "junit" }

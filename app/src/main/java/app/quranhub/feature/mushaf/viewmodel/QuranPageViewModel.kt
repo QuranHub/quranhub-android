@@ -38,7 +38,6 @@ class QuranPageViewModel @JvmOverloads constructor(
 ) : AndroidViewModel(application) {
 
     sealed interface QuranPageEvent {
-        data object ShowBookmarkTypePicker : QuranPageEvent
         data object BookmarkRemoved : QuranPageEvent
         data class ShowMessage(val message: String) : QuranPageEvent
         data class PlayAya(val aya: Aya) : QuranPageEvent
@@ -54,6 +53,9 @@ class QuranPageViewModel @JvmOverloads constructor(
         val selectedAyaBookmarkType: BookmarkModel? = null,
         val selectedAyaNote: Note? = null,
         val bookmarkTypes: List<BookmarkType> = emptyList(),
+        /** Window y of the open aya actions menu's top, or null when it is closed. */
+        val actionsMenuY: Int? = null,
+        val bookmarkPicker: BookmarkPicker? = null,
     ) {
         val selectedAya: Aya?
             get() = selection?.let { pageAyas[it.page]?.getOrNull(it.index) }
@@ -62,6 +64,19 @@ class QuranPageViewModel @JvmOverloads constructor(
         val busyPage: Int?
             get() = selection?.page?.takeIf { saving }
     }
+
+    /**
+     * The add-bookmark dialog: a picked [selectedType] (ids count from one in list order) or, when
+     * [custom], a new type named [customTitle] in the bookmark colour at [colorIndex].
+     */
+    data class BookmarkPicker(
+        val selectedType: Int = 1,
+        val custom: Boolean = false,
+        /** Whether the custom type's fields show; they stay once shown, even after picking a type. */
+        val customShown: Boolean = false,
+        val customTitle: String = "",
+        val colorIndex: Int = 0,
+    )
 
     private sealed interface Pending {
         val page: Int
@@ -134,8 +149,11 @@ class QuranPageViewModel @JvmOverloads constructor(
     fun selectedAyaOn(page: Int): Aya? =
         _uiState.value.selectedAya?.takeIf { _uiState.value.selection?.page == page }
 
-    /** A long press hit the aya at [index] of [page], or no aya when [index] is null. */
-    fun onLongPress(page: Int, index: Int?) {
+    /**
+     * A long press hit the aya at [index] of [page], or no aya when [index] is null; a hit opens
+     * the aya actions menu at window y [menuY].
+     */
+    fun onLongPress(page: Int, index: Int?, menuY: Int) {
         if (_uiState.value.pageAyas[page].isNullOrEmpty()) {
             _events.trySend(QuranPageEvent.ShowMessage(context.getString(R.string.select_aya_fail)))
             return
@@ -147,7 +165,19 @@ class QuranPageViewModel @JvmOverloads constructor(
         }
         setSelection(AyaSelection(page, index))
         _uiState.update { it.copy(selectedAyaBookmarkType = null, selectedAyaNote = null) }
-        selectedAyaOn(page)?.let { loadAyaState(it.id) }
+        val aya = selectedAyaOn(page) ?: return
+        _uiState.update { it.copy(actionsMenuY = menuY) }
+        loadAyaState(aya.id)
+    }
+
+    fun dismissActionsMenu() {
+        _uiState.update { it.copy(actionsMenuY = null) }
+    }
+
+    /** The actions menu's bookmark action removes the selected aya's bookmark, or picks one to add. */
+    fun onBookmarkAction() {
+        dismissActionsMenu()
+        if (_uiState.value.selectedAyaBookmarkType != null) removeBookmark() else loadBookmarkTypes()
     }
 
     /** Moves the selection to the neighbouring aya on [page]; null when it is at the page edge. */
@@ -306,12 +336,41 @@ class QuranPageViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             try {
                 val types = quranPageInteractor.getBookmarkTypes()
-                _uiState.update { it.copy(bookmarkTypes = types) }
-                _events.send(QuranPageEvent.ShowBookmarkTypePicker)
+                _uiState.update { it.copy(bookmarkTypes = types, bookmarkPicker = BookmarkPicker()) }
             } catch (e: Exception) {
                 Log.e(TAG, "loadBookmarkTypes error", e)
             }
         }
+    }
+
+    fun selectBookmarkType(type: Int) = updateBookmarkPicker { it.copy(selectedType = type, custom = false) }
+
+    fun chooseCustomBookmark() = updateBookmarkPicker { it.copy(custom = true, customShown = true) }
+
+    fun onCustomBookmarkTitleChange(title: String) = updateBookmarkPicker { it.copy(customTitle = title) }
+
+    fun selectCustomBookmarkColor(colorIndex: Int) = updateBookmarkPicker { it.copy(colorIndex = colorIndex) }
+
+    fun dismissBookmarkPicker() {
+        _uiState.update { it.copy(bookmarkPicker = null) }
+    }
+
+    /** Adds the picked bookmark; a custom one needs a title. */
+    fun confirmBookmark() {
+        val picker = _uiState.value.bookmarkPicker ?: return
+        when {
+            !picker.custom -> insertAyaBookmark(picker.selectedType)
+            picker.customTitle.isEmpty() -> {
+                _events.trySend(QuranPageEvent.ShowMessage(context.getString(R.string.enter_bookmark_title)))
+                return
+            }
+            else -> addCustomBookmark(picker.customTitle, picker.colorIndex)
+        }
+        dismissBookmarkPicker()
+    }
+
+    private fun updateBookmarkPicker(update: (BookmarkPicker) -> BookmarkPicker) {
+        _uiState.update { state -> state.copy(bookmarkPicker = state.bookmarkPicker?.let(update)) }
     }
 
     fun removeBookmark() {

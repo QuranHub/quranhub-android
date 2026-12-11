@@ -2,7 +2,6 @@ package app.quranhub.feature.mushaf.geometry
 
 import app.quranhub.core.data.Constants
 import kotlin.math.abs
-import kotlin.math.ceil
 
 /** An aya's end marker in unscaled page-image pixels, for the active recitation. */
 data class AyaPoint(val x: Int, val y: Int)
@@ -162,16 +161,11 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
         return lines
     }
 
-    /** Y offset of the aya actions menu below the image top, excluding the status bar. */
+    /** Y offset of the aya actions menu below the image top. */
     fun actionsMenuOffsetY(aya: AyaPoint): Int = (scaledY(aya.y, false) + 1.2 * lineHeight).toInt()
 
-    /** Window y for the aya actions dialog, which places itself below an assumed 25dp status bar. */
-    fun actionsMenuY(imageTop: Int, density: Float, aya: AyaPoint?): Int =
-        imageTop - ceil(STATUS_BAR_HEIGHT_DP * density).toInt() + (aya?.let(::actionsMenuOffsetY) ?: 0)
+    /** Window y of the aya actions menu's top, just below [aya] on an image whose top is at window y [imageTop]. */
+    fun actionsMenuY(imageTop: Int, aya: AyaPoint?): Int = imageTop + (aya?.let(::actionsMenuOffsetY) ?: 0)
 
     fun scrollY(aya: AyaPoint): Int = (aya.y * scaleFactor).toInt()
-
-    private companion object {
-        const val STATUS_BAR_HEIGHT_DP = 25
-    }
 }
