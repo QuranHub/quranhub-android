@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Translation
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +34,7 @@ class TafseerViewModelTest {
 
     private val application = InMemoryPreferencesApplication()
     private val interactor = FakeTafseerInteractor()
+    private val savedState = SavedStateHandle()
 
     private fun ayaTafseer(sura: Int, aya: Int) =
         TafseerModel(text = "aya $sura:$aya", tafseer = "default $sura:$aya", pureText = "pure $sura:$aya")
@@ -53,13 +56,13 @@ class TafseerViewModelTest {
     }
 
     private fun TestScope.createViewModel(): TafseerViewModel {
-        val viewModel = TafseerViewModel(application, interactor)
+        val viewModel = TafseerViewModel(application, savedState, interactor)
         runCurrent()
         return viewModel
     }
 
     private fun TestScope.load(viewModel: TafseerViewModel, sura: Int) {
-        viewModel.onSuraSelected(sura)
+        viewModel.onSuraSelected(sura, "Sura sura")
         runCurrent()
     }
 
@@ -81,7 +84,9 @@ class TafseerViewModelTest {
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
 
-            assertEquals(TafseerUiState(loading = true, tafseerItems = emptyList(), bookName = null), viewModel.uiState.value)
+            with(viewModel.uiState.value) {
+                assertEquals(Triple(true, emptyList<TafseerModel>(), null), Triple(loading, tafseerItems, bookName))
+            }
         }
 
     // endregion
@@ -246,7 +251,9 @@ class TafseerViewModelTest {
 
             load(viewModel, 1)
 
-            assertEquals(TafseerUiState(loading = false, tafseerItems = emptyList(), bookName = null), viewModel.uiState.value)
+            with(viewModel.uiState.value) {
+                assertEquals(Triple(false, emptyList<TafseerModel>(), null), Triple(loading, tafseerItems, bookName))
+            }
             assertTrue(interactor.callLog.isEmpty())
             viewModel.assertNextEvent(TafseerEvent.NoDownloadedBooks)
         }
@@ -292,7 +299,7 @@ class TafseerViewModelTest {
             interactor.gateDefaultTafseers = gate
             val viewModel = createViewModel()
 
-            viewModel.onSuraSelected(1)
+            viewModel.onSuraSelected(1, "Sura 1")
             runCurrent()
             assertTrue(viewModel.uiState.value.loading)
 
@@ -311,9 +318,9 @@ class TafseerViewModelTest {
             interactor.gateForSura[1] = firstGate
             val viewModel = createViewModel()
 
-            viewModel.onSuraSelected(1)
+            viewModel.onSuraSelected(1, "Sura 1")
             runCurrent()
-            viewModel.onSuraSelected(2)
+            viewModel.onSuraSelected(2, "Sura 2")
             runCurrent()
             firstGate.complete(Unit)
             runCurrent()
@@ -334,9 +341,9 @@ class TafseerViewModelTest {
             interactor.gateForSura[1] = gateOne
             interactor.gateForSura[2] = gateTwo
 
-            viewModel.onSuraSelected(1)
+            viewModel.onSuraSelected(1, "Sura 1")
             runCurrent()
-            viewModel.onSuraSelected(2)
+            viewModel.onSuraSelected(2, "Sura 2")
             runCurrent()
             gateOne.complete(Unit)
             runCurrent()
@@ -359,9 +366,9 @@ class TafseerViewModelTest {
             interactor.gateForSura[2] = CompletableDeferred()
             val viewModel = createViewModel()
 
-            viewModel.onSuraSelected(1)
+            viewModel.onSuraSelected(1, "Sura 1")
             runCurrent()
-            viewModel.onSuraSelected(2)
+            viewModel.onSuraSelected(2, "Sura 2")
             runCurrent()
 
             assertFalse("loading is cleared although sura 2 is still loading", viewModel.uiState.value.loading)
@@ -528,6 +535,218 @@ class TafseerViewModelTest {
             assertEquals("First", viewModel.uiState.value.bookName)
             assertEquals(listOf<String?>("first.db"), interactor.initializedDbNames)
         }
+
+    // endregion
+
+    // region screen state
+
+    private fun TafseerViewModel.startOn(sura: Int, aya: Int = 1) =
+        start(suraName = "Sura $sura", suraNumber = sura, ayaNumber = aya, bookDbName = null, bookName = null)
+
+    @Test
+    fun `starting loads the argument sura`() = runTest(mainDispatcherRule.dispatcher) {
+        selectLanguageInPrefs(Constants.Language.ARABIC_CODE)
+        seedSura(3)
+        val viewModel = createViewModel()
+
+        viewModel.startOn(3)
+        runCurrent()
+
+        assertEquals(listOf("tafseers:3"), interactor.callLog)
+    }
+
+    @Test
+    fun `starting shows the argument sura name`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.startOn(3)
+
+        assertEquals("Sura 3", viewModel.uiState.value.suraName)
+    }
+
+    @Test
+    fun `starting again keeps the sura picked since`() = runTest(mainDispatcherRule.dispatcher) {
+        selectLanguageInPrefs(Constants.Language.ARABIC_CODE)
+        seedSura(3)
+        seedSura(4)
+        val viewModel = createViewModel()
+        viewModel.startOn(3)
+        viewModel.onSuraSelected(4, "Sura 4")
+        runCurrent()
+        interactor.callLog.clear()
+
+        viewModel.startOn(3)
+        runCurrent()
+
+        assertEquals("Sura 4" to emptyList<String>(), viewModel.uiState.value.suraName to interactor.callLog)
+    }
+
+    @Test
+    fun `starting after process death restores the picked sura`() = runTest(mainDispatcherRule.dispatcher) {
+        selectLanguageInPrefs(Constants.Language.ARABIC_CODE)
+        seedSura(3)
+        seedSura(4)
+        createViewModel().onSuraSelected(4, "Sura 4")
+        runCurrent()
+        interactor.callLog.clear()
+        val restoredState = SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) })
+        val restored = TafseerViewModel(application, restoredState, interactor)
+
+        restored.startOn(3)
+        runCurrent()
+
+        assertEquals("Sura 4" to listOf("tafseers:4"), restored.uiState.value.suraName to interactor.callLog)
+    }
+
+    @Test
+    fun `the query is restored after process death`() = runTest(mainDispatcherRule.dispatcher) {
+        createViewModel().onQueryChange("mercy")
+
+        val restoredState = SavedStateHandle(mapOf("query" to savedState["query"]))
+        val restored = TafseerViewModel(application, restoredState, interactor)
+
+        assertEquals("mercy", restored.uiState.value.query)
+    }
+
+    @Test
+    fun `picking a sura clears the query`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onQueryChange("mercy")
+
+        viewModel.onSuraSelected(2, "Sura 2")
+
+        assertEquals("", viewModel.uiState.value.query)
+    }
+
+    @Test
+    fun `picking a sura scrolls to its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        selectLanguageInPrefs(Constants.Language.ARABIC_CODE)
+        seedSura(2, ayaCount = 5)
+        val viewModel = createViewModel()
+        viewModel.startOn(2, aya = 4)
+
+        viewModel.onSuraSelected(2, "Sura 2")
+        runCurrent()
+
+        assertEquals(0, viewModel.uiState.value.scrollIndex)
+    }
+
+    @Test
+    fun `without a downloaded book the book label asks to choose one`() = runTest(mainDispatcherRule.dispatcher) {
+        selectLanguageInPrefs("en")
+        val viewModel = createViewModel()
+
+        load(viewModel, 1)
+
+        assertTrue(viewModel.uiState.value.chooseBook)
+    }
+
+    @Test
+    fun `selecting a book stops asking to choose one`() = runTest(mainDispatcherRule.dispatcher) {
+        selectLanguageInPrefs("en")
+        seedSura(1)
+        val viewModel = createViewModel()
+        load(viewModel, 1)
+
+        viewModel.onBookSelected("book.db", "book-1", "Book One")
+
+        assertFalse(viewModel.uiState.value.chooseBook)
+    }
+
+    @Test
+    fun `changing the translation language persists it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.onTranslationLanguageChanged("fr")
+
+        assertEquals("fr", AppPreferencesManager.getQuranTranslationLanguage(application))
+    }
+
+    @Test
+    fun `changing the translation language shows it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.onTranslationLanguageChanged("fr")
+
+        assertEquals("fr", viewModel.uiState.value.translationLanguage)
+    }
+
+    @Test
+    fun `refreshing the languages picks up a translation language changed elsewhere`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            selectLanguageInPrefs("en")
+            val viewModel = createViewModel()
+            selectLanguageInPrefs("fr")
+
+            viewModel.refreshLanguages()
+
+            assertEquals("fr", viewModel.uiState.value.translationLanguage)
+        }
+
+    @Test
+    fun `the language name follows the translation language`() {
+        val state = TafseerUiState(translationLanguage = "fr")
+
+        assertEquals(
+            Constants.Language.NAMES_STR_IDS[Constants.Language.CODES.indexOf("fr")],
+            state.languageName,
+        )
+    }
+
+    @Test
+    fun `rows run left to right when neither language is Arabic`() {
+        assertTrue(TafseerUiState(appLanguage = "en", translationLanguage = "fr").rowsLeftToRight)
+    }
+
+    @Test
+    fun `rows run right to left with an Arabic app language`() {
+        assertFalse(TafseerUiState(appLanguage = "ar", translationLanguage = "en").rowsLeftToRight)
+    }
+
+    @Test
+    fun `rows run right to left with an Arabic translation language`() {
+        assertFalse(TafseerUiState(appLanguage = "en", translationLanguage = "ar").rowsLeftToRight)
+    }
+
+    private val items = listOf(
+        TafseerModel("a", "ta", "In the Name of God"),
+        TafseerModel("b", "tb", "Praise be to God"),
+        TafseerModel("c", "tc", "Most merciful"),
+    )
+
+    @Test
+    fun `only items whose text contains the query are visible, ignoring case`() {
+        val state = TafseerUiState(loading = false, tafseerItems = items, query = "GOD")
+
+        assertEquals(listOf(IndexedValue(0, items[0]), IndexedValue(1, items[1])), state.visibleTafseers)
+    }
+
+    @Test
+    fun `visible items keep their index in the full list`() {
+        val state = TafseerUiState(loading = false, tafseerItems = items, query = "merciful")
+
+        assertEquals(listOf(2), state.visibleTafseers.map { it.index })
+    }
+
+    @Test
+    fun `the opening aya is scrolled to`() {
+        assertEquals(1, TafseerUiState(loading = false, tafseerItems = items, ayaNumber = 2).scrollIndex)
+    }
+
+    @Test
+    fun `an opening aya past the last item scrolls to the top`() {
+        assertEquals(0, TafseerUiState(loading = false, tafseerItems = items, ayaNumber = 7).scrollIndex)
+    }
+
+    @Test
+    fun `nothing is scrolled to while loading`() {
+        assertNull(TafseerUiState(loading = true, tafseerItems = items, ayaNumber = 2).scrollIndex)
+    }
+
+    @Test
+    fun `nothing is scrolled to without items`() {
+        assertNull(TafseerUiState(loading = false, ayaNumber = 2).scrollIndex)
+    }
 
     // endregion
 

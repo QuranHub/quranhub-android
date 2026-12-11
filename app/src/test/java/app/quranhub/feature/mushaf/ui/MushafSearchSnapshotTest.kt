@@ -171,7 +171,13 @@ private fun Paparazzi.tafseer(
     rowsLeftToRight: Boolean = true,
     rtl: Boolean = false,
 ) = screen(rtl) {
-    TafseerScreen(state, languageName, suraName, bookName, "", rowsLeftToRight, {}, {}, {}, {}, {})
+    val language = if (rowsLeftToRight) "en" else "ar"
+    TafseerScreen(
+        state.copy(suraName = suraName, appLanguage = language, translationLanguage = language),
+        languageName,
+        bookName,
+        {}, {}, {}, {}, {},
+    )
 }
 
 private fun Paparazzi.screen(rtl: Boolean, content: @Composable () -> Unit) = snapshot {
