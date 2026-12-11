@@ -2,6 +2,7 @@ package app.quranhub.feature.main
 
 import android.app.Application
 import android.content.Intent
+import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -12,9 +13,12 @@ import app.quranhub.feature.main.Destination.Reader
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.ui.JUZ_INDEX_TAB
 import app.quranhub.feature.mushaf.ui.SURA_INDEX_TAB
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -45,6 +49,18 @@ class MainViewModel @JvmOverloads constructor(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val top: Destination? get() = backStack.value.lastOrNull()
+
+    private val notificationPermissionDeniedEvents = Channel<Unit>(Channel.BUFFERED)
+
+    /** Fires when the notification permission is refused, to offer the app's notification settings. */
+    val notificationPermissionDenied: Flow<Unit> = notificationPermissionDeniedEvents.receiveAsFlow()
+
+    fun shouldRequestNotificationPermission(sdkInt: Int, granted: Boolean): Boolean =
+        sdkInt >= Build.VERSION_CODES.TIRAMISU && !granted
+
+    fun onNotificationPermissionResult(granted: Boolean) {
+        if (!granted) notificationPermissionDeniedEvents.trySend(Unit)
+    }
 
     /**
      * Builds the launch stack unless one is already restored. [reopenSettings] asks a language
