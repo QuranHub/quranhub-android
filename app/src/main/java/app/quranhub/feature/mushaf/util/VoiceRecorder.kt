@@ -2,6 +2,15 @@ package app.quranhub.feature.mushaf.util
 
 import android.media.MediaRecorder
 import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.File
 
 /** Records the microphone to a file. */
 interface VoiceRecorder {
@@ -64,5 +73,46 @@ class MediaVoiceRecorder : VoiceRecorder {
 
     private companion object {
         val TAG: String = MediaVoiceRecorder::class.java.simpleName
+    }
+}
+
+/** Records an aya's voice file into [dir], counting the seconds recorded. */
+class AyaRecording(
+    private val recorder: VoiceRecorder,
+    private val scope: CoroutineScope,
+    private val dir: () -> File,
+) {
+    private val _seconds = MutableStateFlow(0)
+    val seconds: StateFlow<Int> = _seconds.asStateFlow()
+
+    private var timer: Job? = null
+
+    fun file(ayaId: Int) = File(dir(), "$ayaId.3gp")
+
+    /** Starts recording [ayaId]; false when the microphone can't be used. */
+    fun start(ayaId: Int): Boolean {
+        dir().mkdirs()
+        if (!recorder.start(file(ayaId).path)) return false
+        _seconds.value = 0
+        timer = scope.launch {
+            while (true) {
+                delay(1000)
+                _seconds.update { it + 1 }
+            }
+        }
+        return true
+    }
+
+    /** Stops the recording, finishing its file. */
+    fun stop() {
+        timer?.cancel()
+        recorder.stop()
+        recorder.release()
+    }
+
+    /** Releases the microphone, leaving an unfinished recording behind. */
+    fun release() {
+        timer?.cancel()
+        recorder.release()
     }
 }

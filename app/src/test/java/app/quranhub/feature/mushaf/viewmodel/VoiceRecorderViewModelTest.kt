@@ -40,28 +40,49 @@ class VoiceRecorderViewModelTest {
 
     private fun recording(ayaId: Int) = File(dir, "$ayaId.3gp")
 
+    private fun record(ayaId: Int) {
+        viewModel.requestRecording(ayaId)
+        viewModel.onRecordPermissionGranted()
+    }
+
     private fun saveRecording(ayaId: Int) {
         dir.mkdirs()
         recording(ayaId).writeText("audio")
     }
 
     @Test
-    fun `startRecording records the aya into the recitation's folder`() {
-        viewModel.startRecording(7)
+    fun `requestRecording asks for the microphone first`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.events.test {
+            viewModel.requestRecording(7)
+
+            assertEquals(RecorderEvent.RequestRecordPermission, awaitItem())
+        }
+    }
+
+    @Test
+    fun `requestRecording waits for the permission before recording`() {
+        viewModel.requestRecording(7)
+
+        assertEquals(emptyList<String>(), recorder.startedPaths)
+    }
+
+    @Test
+    fun `recording records the aya into the recitation's folder`() {
+        record(7)
 
         assertEquals(listOf(recording(7).path), recorder.startedPaths)
     }
 
     @Test
-    fun `startRecording creates the recitation's folder`() {
-        viewModel.startRecording(7)
+    fun `recording creates the recitation's folder`() {
+        record(7)
 
         assertTrue(dir.isDirectory)
     }
 
     @Test
-    fun `startRecording opens the recorder`() {
-        viewModel.startRecording(7)
+    fun `recording opens the recorder`() {
+        record(7)
 
         assertEquals(AyaRecorder.Recording(7), viewModel.state.value)
     }
@@ -69,36 +90,37 @@ class VoiceRecorderViewModelTest {
     @Test
     // Not runTest: draining the scheduler at its end would spin on the endless ticker.
     fun `the recorder counts the seconds recorded`() {
-        viewModel.startRecording(7)
+        record(7)
 
         mainDispatcherRule.dispatcher.scheduler.advanceTimeBy(3001)
 
-        assertEquals(AyaRecorder.Recording(7, seconds = 3), viewModel.state.value)
+        assertEquals(3, viewModel.recordedSeconds.value)
     }
 
     @Test
-    fun `startRecording without a mic says so`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `recording without a mic says so`() = runTest(mainDispatcherRule.dispatcher) {
         recorder.available = false
 
         viewModel.events.test {
-            viewModel.startRecording(7)
+            record(7)
 
+            skipItems(1)
             assertEquals(RecorderEvent.ShowMessage(noMic), awaitItem())
         }
     }
 
     @Test
-    fun `startRecording without a mic leaves the recorder closed`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `recording without a mic leaves the recorder closed`() = runTest(mainDispatcherRule.dispatcher) {
         recorder.available = false
 
-        viewModel.startRecording(7)
+        record(7)
 
         assertNull(viewModel.state.value)
     }
 
     @Test
     fun `stopRecording finishes the file`() = runTest(mainDispatcherRule.dispatcher) {
-        viewModel.startRecording(7)
+        record(7)
 
         viewModel.stopRecording()
 
@@ -107,9 +129,10 @@ class VoiceRecorderViewModelTest {
 
     @Test
     fun `stopRecording saves the recording`() = runTest(mainDispatcherRule.dispatcher) {
-        viewModel.startRecording(7)
+        record(7)
 
         viewModel.events.test {
+            skipItems(1)
             viewModel.stopRecording()
 
             assertEquals(RecorderEvent.RecordingSaved(7, recording(7).path), awaitItem())
@@ -118,7 +141,7 @@ class VoiceRecorderViewModelTest {
 
     @Test
     fun `stopRecording closes the recorder`() = runTest(mainDispatcherRule.dispatcher) {
-        viewModel.startRecording(7)
+        record(7)
 
         viewModel.stopRecording()
 
@@ -127,9 +150,10 @@ class VoiceRecorderViewModelTest {
 
     @Test
     fun `closing while recording releases the recorder without saving`() = runTest(mainDispatcherRule.dispatcher) {
-        viewModel.startRecording(7)
+        record(7)
 
         viewModel.events.test {
+            skipItems(1)
             viewModel.close()
 
             assertTrue(recorder.released)
@@ -156,11 +180,21 @@ class VoiceRecorderViewModelTest {
     }
 
     @Test
-    fun `openPlayer on a missing file removes the recording and says so`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `openPlayer on a missing file removes the recording`() = runTest(mainDispatcherRule.dispatcher) {
         viewModel.events.test {
             viewModel.openPlayer(7)
 
             assertEquals(RecorderEvent.RecordingRemoved(7), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `openPlayer on a missing file says so`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.events.test {
+            viewModel.openPlayer(7)
+
+            skipItems(1)
             assertEquals(RecorderEvent.ShowMessage(missing), awaitItem())
         }
     }

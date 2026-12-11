@@ -1,14 +1,6 @@
 package app.quranhub.feature.mushaf.ui
 
-import android.content.res.Configuration
 import android.view.Gravity
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Slider
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.DialogWindowProvider
-import app.quranhub.feature.mushaf.util.Playback
-import java.util.Locale
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -22,74 +14,80 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.integerArrayResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import app.quranhub.R
-import app.quranhub.core.common.util.DialogUtils
-import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.model.BookmarkModel
 import app.quranhub.core.ui.dialogs.DialogButton
 import app.quranhub.core.ui.dialogs.DialogFrame
+import app.quranhub.core.ui.dialogs.DialogSize
+import app.quranhub.core.ui.dialogs.ScreenFractionDialog
 import app.quranhub.core.ui.theme.QuranhubColors
-import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
+import app.quranhub.feature.mushaf.util.Playback
+import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
+import java.util.Locale
 
 enum class AyaAction { Share, Bookmark, Listen, Tafseer, Note }
 
-/** The aya actions menu, centred horizontally with its top at window y [y], kept on screen. */
+/** The aya actions menu, centred horizontally with its top at window y [y], kept within the visible frame. */
 @Composable
 fun AyaActionsMenu(
     y: Int,
@@ -98,17 +96,22 @@ fun AyaActionsMenu(
     onAction: (AyaAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val position = remember(y) {
+    val view = LocalView.current
+    val position = remember(y, view) {
         object : PopupPositionProvider {
             override fun calculatePosition(
                 anchorBounds: IntRect,
                 windowSize: IntSize,
                 layoutDirection: LayoutDirection,
                 popupContentSize: IntSize,
-            ) = IntOffset(
-                (windowSize.width - popupContentSize.width) / 2,
-                y.coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0)),
-            )
+            ): IntOffset {
+                // windowSize is the visible frame's size, but the offset is in window coordinates.
+                val frame = android.graphics.Rect().also(view::getWindowVisibleDisplayFrame)
+                return IntOffset(
+                    frame.left + (frame.width() - popupContentSize.width) / 2,
+                    y.coerceIn(frame.top, (frame.bottom - popupContentSize.height).coerceAtLeast(frame.top)),
+                )
+            }
         }
     }
     Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
@@ -118,15 +121,8 @@ fun AyaActionsMenu(
 
 @Composable
 internal fun AyaActionsMenuContent(bookmark: BookmarkModel?, hasNote: Boolean, onAction: (AyaAction) -> Unit) {
-    val colors = integerArrayResource(R.array.bookmark_colors)
-    val (bookmarkIcon, bookmarkTint) = when (bookmark?.bookmarkTypeId) {
-        null -> R.drawable.bookmark_ayha_action_white_ic to null
-        Constants.BookmarkType.NOTE -> R.drawable.bookmark_green_selected to null
-        Constants.BookmarkType.MEMORIZE -> R.drawable.bookmark_red_selected to null
-        Constants.BookmarkType.RECITING -> R.drawable.bookmark_gold_selected to null
-        Constants.BookmarkType.FAVORITE -> R.drawable.fav_added__gold_ic to null
-        else -> R.drawable.bookmark_green_selected to ColorFilter.tint(Color(colors[bookmark.colorIndex]))
-    }
+    val (bookmarkIcon, bookmarkTint) = bookmark?.let { bookmarkTypeIcon(it.bookmarkTypeId, it.colorIndex, onPrimary = true) }
+        ?: (R.drawable.bookmark_ayha_action_white_ic to null)
     Row(Modifier.background(QuranhubColors.Primary, RoundedCornerShape(10.dp))) {
         ActionItem(R.drawable.share_ayha_action_white_ic, R.string.share_dialog) { onAction(AyaAction.Share) }
         ActionItem(bookmarkIcon, R.string.fasil_dialog, bookmarkTint) { onAction(AyaAction.Bookmark) }
@@ -157,22 +153,6 @@ private fun ActionItem(
     }
 }
 
-/** Wraps its height, at the standard dialog width. */
-@Composable
-internal fun StandardWidthDialog(onDismiss: () -> Unit, dismissOnClickOutside: Boolean = true, content: @Composable () -> Unit) {
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = dismissOnClickOutside),
-    ) {
-        Box(
-            Modifier.fillMaxWidth(
-                if (landscape) DialogUtils.DIALOG_STD_WIDTH_SCREEN_RATIO_LANDSCAPE
-                else DialogUtils.DIALOG_STD_WIDTH_SCREEN_RATIO_PORTRAIT
-            )
-        ) { content() }
-    }
-}
 
 @Composable
 fun AddBookmarkDialog(
@@ -185,7 +165,7 @@ fun AddBookmarkDialog(
     onAddClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    StandardWidthDialog(onDismiss) {
+    ScreenFractionDialog(onDismiss) {
         AddBookmarkContent(types, picker, onTypeClick, onCustomClick, onTitleChange, onColorClick, onDismiss, onAddClick)
     }
 }
@@ -214,8 +194,8 @@ internal fun AddBookmarkContent(
                 BookmarkTypeOption(
                     type = type,
                     position = index,
-                    selected = !picker.custom && picker.selectedType == index + 1,
-                    onClick = { onTypeClick(index + 1) },
+                    selected = !picker.custom && picker.selectedType == type.typeId,
+                    onClick = { onTypeClick(type.typeId) },
                 )
             }
             Row(
@@ -290,14 +270,9 @@ fun AyaRepeatDialog(
     onRepeatClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
-    ) {
-        Box(Modifier.fillMaxWidth(if (landscape) 0.7f else 0.8f).fillMaxHeight(if (landscape) 0.9f else 0.8f)) {
-            AyaRepeatContent(form, onEdit, onRepeatClick, onDismiss)
-        }
+    val size = DialogSize(landscapeWidth = 0.7f, portraitHeight = 0.8f, landscapeHeight = 0.9f)
+    ScreenFractionDialog(onDismiss, size, dismissOnClickOutside = false) {
+        AyaRepeatContent(form, onEdit, onRepeatClick, onDismiss)
     }
 }
 
@@ -401,7 +376,6 @@ private fun SuraDropdown(suraNames: Array<String>, selected: Int, onSelect: (Int
     }
 }
 
-/** An underlined number field, underlined in red while [invalid]. */
 @Composable
 private fun NumberField(
     value: String,
@@ -425,14 +399,13 @@ private fun NumberField(
                     Modifier
                         .fillMaxWidth()
                         .height(if (invalid) 2.dp else 1.dp)
-                        .background(if (invalid) Color.Red else QuranhubColors.Accent)
+                        .background(if (invalid) QuranhubColors.Red else QuranhubColors.Accent)
                 )
             }
         },
     )
 }
 
-/** A dialog at the bottom of the screen, as the recorder's dialogs sat. */
 @Composable
 private fun BottomDialog(onDismiss: () -> Unit, dismissOnClickOutside: Boolean, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnClickOutside = dismissOnClickOutside)) {
@@ -473,10 +446,8 @@ internal fun AyaRecorderContent(seconds: Int, onStopClick: () -> Unit) {
     }
 }
 
-/** Formats [seconds] as a chronometer did, e.g. 01:05. */
 internal fun elapsedTime(seconds: Int) = "%02d:%02d".format(Locale.US, seconds / 60, seconds % 60)
 
-/** Plays the reader's recording of an aya. */
 @Composable
 fun AyaRecorderPlayerDialog(
     playback: Playback,
@@ -507,7 +478,7 @@ internal fun AyaRecorderPlayerContent(
         PlayButton(playback.playing, onPlayClick)
         PlaybackBar(playback, onSeek, Modifier.padding(start = 10.dp))
         Text(
-            playback.time ?: "00:00",
+            playback.time,
             Modifier.padding(start = 10.dp),
             color = Color.White,
             fontSize = 14.sp,
@@ -527,7 +498,7 @@ private fun VerticalShadow(modifier: Modifier = Modifier) {
         modifier
             .width(2.dp)
             .fillMaxHeight()
-            .background(Brush.horizontalGradient(listOf(Color(0x40333333), Color.Transparent)))
+            .background(Brush.horizontalGradient(listOf(QuranhubColors.DividerShadow, Color.Transparent)))
     )
 }
 

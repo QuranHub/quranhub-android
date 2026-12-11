@@ -65,13 +65,7 @@ class MyNotesFragment : Fragment() {
     }
 
     private fun onGetNoteDetails(displayedNote: DisplayedNote) {
-        val note = Note(
-            displayedNote.ayaId,
-            displayedNote.noteType,
-            displayedNote.noteText,
-            displayedNote.noteRecorderPath
-        )
-        noteEditor.open(note.ayaId, note)
+        noteEditor.open(displayedNote)
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 

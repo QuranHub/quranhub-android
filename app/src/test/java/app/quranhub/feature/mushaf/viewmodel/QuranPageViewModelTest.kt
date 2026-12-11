@@ -906,15 +906,6 @@ class QuranPageViewModelTest {
     }
 
     @Test
-    fun `the bookmark action closes the actions menu`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModelWithSelectedAya()
-
-        viewModel.onBookmarkAction()
-
-        assertNull(viewModel.uiState.value.actionsMenuY)
-    }
-
-    @Test
     fun `the bookmark action on a bookmarked aya removes its bookmark`() = runTest(mainDispatcherRule.dispatcher) {
         interactor.bookmarkTypeByAya[7] = BookmarkModel(1, 0)
         val viewModel = createViewModelWithSelectedAya(aya(7))

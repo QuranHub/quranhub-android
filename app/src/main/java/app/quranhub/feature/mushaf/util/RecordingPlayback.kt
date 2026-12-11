@@ -18,13 +18,15 @@ interface RecordingPlayer {
     fun release()
 }
 
-/** A loaded recording's playback; [time] is null until it first plays. */
 data class Playback(
     val playing: Boolean = false,
     val position: Int = 0,
     val duration: Int = 0,
-    val time: String? = null,
+    val time: String = START_TIME,
 )
+
+private const val START_TIME = "0:00"
+
 
 /** The playback of one recording at a time; [state] is null while none is loaded. */
 class RecordingPlayback(private val newPlayer: () -> RecordingPlayer) : MediaPlayerCallback {
@@ -86,10 +88,6 @@ class RecordingPlayback(private val newPlayer: () -> RecordingPlayer) : MediaPla
     }
 
     override fun onUpdatedTime(time: String?) {
-        _state.update { it?.copy(time = time) }
-    }
-
-    private companion object {
-        const val START_TIME = "0:00"
+        if (time != null) _state.update { it?.copy(time = time) }
     }
 }

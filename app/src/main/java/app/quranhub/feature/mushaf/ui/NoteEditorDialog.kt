@@ -46,6 +46,7 @@ import app.quranhub.R
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.ui.dialogs.DialogButton
 import app.quranhub.core.ui.dialogs.DialogFrame
+import app.quranhub.core.ui.dialogs.ScreenFractionDialog
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.mushaf.util.Playback
 import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel
@@ -62,21 +63,15 @@ fun NoteEditorRoute(
 ) {
     val context = LocalContext.current
     val editor by viewModel.state.collectAsStateWithLifecycle()
-    val playback by viewModel.playbackState.collectAsStateWithLifecycle()
+    val playback by viewModel.playback.state.collectAsStateWithLifecycle()
+    val recordedSeconds by viewModel.recordedSeconds.collectAsStateWithLifecycle()
     val currentOnSaved by rememberUpdatedState(onSaved)
     val currentOnClosed by rememberUpdatedState(onClosed)
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) viewModel.startRecording()
-        else Toast.makeText(context, R.string.accept_perm, Toast.LENGTH_LONG).show()
-    }
+    val requestRecording = rememberRecordPermissionRequest(viewModel::startRecording)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                NoteEditorEvent.RequestRecordPermission ->
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                        PackageManager.PERMISSION_GRANTED
-                    ) viewModel.startRecording()
-                    else permission.launch(Manifest.permission.RECORD_AUDIO)
+                NoteEditorEvent.RequestRecordPermission -> requestRecording()
                 is NoteEditorEvent.Saved -> {
                     currentOnSaved(event.note, event.edited)
                     currentOnClosed()
@@ -87,20 +82,38 @@ fun NoteEditorRoute(
         }
     }
     editor?.let {
-        StandardWidthDialog(onDismiss = viewModel::cancel, dismissOnClickOutside = false) {
+        ScreenFractionDialog(onDismiss = viewModel::cancel, dismissOnClickOutside = false) {
             NoteEditorContent(
                 editor = it,
                 playback = playback,
+                recordedSeconds = recordedSeconds,
                 onTypeClick = viewModel::selectType,
                 onTextChange = viewModel::onTextChange,
                 onRecordClick = viewModel::onRecordClick,
-                onPlayClick = viewModel::togglePlay,
-                onSeek = viewModel::seekTo,
+                onPlayClick = viewModel.playback::togglePlay,
+                onSeek = viewModel.playback::seekTo,
                 onRemoveRecordingClick = viewModel::removeRecording,
                 onSaveClick = viewModel::save,
                 onBackClick = viewModel::cancel,
             )
         }
+    }
+}
+
+/** Returns a request that runs [onGranted] once the app may record audio, asking for the permission first. */
+@Composable
+internal fun rememberRecordPermissionRequest(onGranted: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val currentOnGranted by rememberUpdatedState(onGranted)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) currentOnGranted()
+        else Toast.makeText(context, R.string.accept_perm, Toast.LENGTH_LONG).show()
+    }
+    return {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        ) currentOnGranted()
+        else launcher.launch(Manifest.permission.RECORD_AUDIO)
     }
 }
 
@@ -110,6 +123,7 @@ private val NoteTypes = listOf(R.string.general_comment, R.string.momerize_mista
 internal fun NoteEditorContent(
     editor: NoteEditor,
     playback: Playback?,
+    recordedSeconds: Int,
     onTypeClick: (Int) -> Unit,
     onTextChange: (String) -> Unit,
     onRecordClick: () -> Unit,
@@ -142,7 +156,7 @@ internal fun NoteEditorContent(
                     .padding(top = 10.dp)
                     .fillMaxWidth()
                     .height(108.dp)
-                    .border(1.dp, Color(0xDAA5A5A5))
+                    .border(1.dp, QuranhubColors.DarkGrey)
                     .padding(horizontal = 5.dp),
                 textStyle = TextStyle(color = DefaultText, fontSize = 14.sp),
                 cursorBrush = SolidColor(QuranhubColors.Accent),
@@ -155,7 +169,7 @@ internal fun NoteEditorContent(
                     }
                 },
             )
-            NoteAudioRow(editor, playback, onRecordClick, onPlayClick, onSeek, onRemoveRecordingClick)
+            NoteAudioRow(editor, playback, recordedSeconds, onRecordClick, onPlayClick, onSeek, onRemoveRecordingClick)
             Text(
                 stringResource(R.string.note_details),
                 Modifier.padding(top = 14.dp),
@@ -179,6 +193,7 @@ internal fun NoteEditorContent(
 private fun ColumnScope.NoteAudioRow(
     editor: NoteEditor,
     playback: Playback?,
+    recordedSeconds: Int,
     onRecordClick: () -> Unit,
     onPlayClick: () -> Unit,
     onSeek: (Int) -> Unit,
@@ -199,8 +214,8 @@ private fun ColumnScope.NoteAudioRow(
             fontSize = 14.sp,
         )
         when (editor.audio) {
-            NoteAudio.Recording -> Text(elapsedTime(editor.recordedSeconds), color = DefaultText, fontSize = 14.sp)
-            NoteAudio.Attached -> Text(playback?.time ?: "0:00", color = DefaultText, fontSize = 14.sp)
+            NoteAudio.Recording -> Text(elapsedTime(recordedSeconds), color = DefaultText, fontSize = 14.sp)
+            NoteAudio.Attached -> Text((playback ?: Playback()).time, color = DefaultText, fontSize = 14.sp)
             NoteAudio.None -> Unit
         }
     }
@@ -230,7 +245,7 @@ private fun ColumnScope.NoteAudioRow(
                 .align(Alignment.CenterHorizontally)
                 .size(48.dp)
                 .background(
-                    if (editor.audio == NoteAudio.Recording) Color(0xFFDD1452) else QuranhubColors.Primary,
+                    if (editor.audio == NoteAudio.Recording) QuranhubColors.Red else QuranhubColors.Primary,
                     RoundedCornerShape(10.dp),
                 )
                 .clickable(onClick = onRecordClick)

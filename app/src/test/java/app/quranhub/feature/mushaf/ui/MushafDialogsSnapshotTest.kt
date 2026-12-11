@@ -85,7 +85,7 @@ class MushafDialogsSnapshotTest {
 
     @Test
     fun `add note while recording`() = paparazzi.dialog {
-        NoteEditor(NoteEditor(ayaId = 7, editing = false, audio = NoteAudio.Recording, recordedSeconds = 12))
+        NoteEditor(NoteEditor(ayaId = 7, editing = false, audio = NoteAudio.Recording), recordedSeconds = 12)
     }
 
     @Test
@@ -136,8 +136,8 @@ class MushafDialogsArabicSnapshotTest {
 }
 
 @Composable
-private fun NoteEditor(editor: NoteEditor, playback: Playback? = null) {
-    NoteEditorContent(editor, playback, {}, {}, {}, {}, {}, {}, {}, {})
+private fun NoteEditor(editor: NoteEditor, playback: Playback? = null, recordedSeconds: Int = 0) {
+    NoteEditorContent(editor, playback, recordedSeconds, {}, {}, {}, {}, {}, {}, {}, {})
 }
 
 @Composable
