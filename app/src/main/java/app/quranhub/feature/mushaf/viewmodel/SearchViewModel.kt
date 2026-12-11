@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,7 @@ import app.quranhub.R
 import app.quranhub.core.data.model.SearchModel
 import app.quranhub.feature.mushaf.interactor.SearchInteractor
 import app.quranhub.feature.mushaf.interactor.SearchInteractorImp
+import app.quranhub.feature.mushaf.model.FilterChoices
 import app.quranhub.feature.mushaf.model.SearchFilter
 import app.quranhub.feature.mushaf.model.SearchFilters
 import kotlinx.coroutines.CancellationException
@@ -52,9 +54,12 @@ class SearchViewModel @JvmOverloads constructor(
     private val _filtersShown = MutableStateFlow(false)
     val filtersShown: StateFlow<Boolean> = _filtersShown.asStateFlow()
 
-    private val _picker = MutableStateFlow<SearchFilter?>(null)
-    /** The filter whose option picker is open, if any. */
-    val picker: StateFlow<SearchFilter?> = _picker.asStateFlow()
+    /** An open filter's option picker. */
+    data class OptionPicker(val filter: SearchFilter, @StringRes val title: Int, val choices: FilterChoices)
+
+    private var pickerFilter: SearchFilter? = null
+    private val _picker = MutableStateFlow<OptionPicker?>(null)
+    val picker: StateFlow<OptionPicker?> = _picker.asStateFlow()
 
     private val _suras = MutableStateFlow<List<Int>?>(null)
     val suras: StateFlow<List<Int>?> = _suras.asStateFlow()
@@ -84,16 +89,40 @@ class SearchViewModel @JvmOverloads constructor(
     }
 
     fun openPicker(filter: SearchFilter) {
-        _picker.value = filter
+        pickerFilter = filter
+        refreshPicker()
     }
 
     fun dismissPicker() {
-        _picker.value = null
+        pickerFilter = null
+        refreshPicker()
+    }
+
+    private fun refreshPicker() {
+        val filters = _filters.value
+        val names = { array: Int -> context.resources.getStringArray(array).toList() }
+        _picker.value = when (val filter = pickerFilter) {
+            SearchFilter.Juz -> OptionPicker(
+                filter,
+                R.string.chapters,
+                filters.juzChoices(context.getString(R.string.all_guz2), names(R.array.agza2_name)),
+            )
+            SearchFilter.Sura -> OptionPicker(
+                filter,
+                R.string.suras,
+                filters.suraChoices(
+                    context.getString(R.string.all_sura),
+                    names(R.array.sura_name),
+                    _suras.value.orEmpty(),
+                ),
+            )
+            SearchFilter.Hizb, SearchFilter.Quarter, null -> null
+        }
     }
 
     /** The open picker's option at [index] was picked. */
     fun onPickerOptionClick(index: Int) {
-        when (_picker.value) {
+        when (pickerFilter) {
             SearchFilter.Juz -> pickJuz(index)
             SearchFilter.Sura -> pickSura(index)
             SearchFilter.Hizb, SearchFilter.Quarter, null -> return
@@ -118,6 +147,7 @@ class SearchViewModel @JvmOverloads constructor(
 
     private fun setFilters(filters: SearchFilters) {
         _filters.value = filters
+        refreshPicker()
         savedState[KEY_FILTERS] = with(filters) { intArrayOf(juz, sura, hizb, quarter) }
     }
 
@@ -146,6 +176,7 @@ class SearchViewModel @JvmOverloads constructor(
             try {
                 interactor.getSurasInChapter(juzNumber).collect { suraNumbers ->
                     _suras.value = suraNumbers
+                    refreshPicker()
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -113,7 +113,7 @@ fun TafseerRoute(
             title = stringResource(R.string.suras),
             options = suraNames.toList(),
             selected = state.suraName,
-            onPick = { viewModel.onSuraSelected(it + 1, suraNames[it]) },
+            onPick = { viewModel.onSuraPicked(it, suraNames[it]) },
             onDismiss = viewModel::dismissSuraPicker,
         )
     }
