@@ -2,7 +2,6 @@ package app.quranhub.feature.mushaf.fragments
 
 import android.content.Context
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -19,9 +18,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager.getQuranTranslationBook
-import app.quranhub.core.data.local.prefs.AppPreferencesManager.persistBookDbName
-import app.quranhub.core.data.local.prefs.AppPreferencesManager.persistBookName
-import app.quranhub.core.data.local.prefs.AppPreferencesManager.persistQuranTranslationBook
 import app.quranhub.databinding.FragmentTranslationsDataBinding
 import app.quranhub.core.ui.interfaces.Searchable
 import app.quranhub.feature.mushaf.adapter.TranslationsAdapter
@@ -123,6 +119,8 @@ class TranslationsDataFragment : Fragment(), Searchable, TranslationsAdapter.Ite
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
+                            is TranslationsViewModel.TranslationsEvent.Selected ->
+                                listener!!.onTranslationSelected(event.book)
                         }
                     }
                 }
@@ -136,11 +134,7 @@ class TranslationsDataFragment : Fragment(), Searchable, TranslationsAdapter.Ite
     }
 
     override fun onTranslationClick(translationBook: TranslationBook?, clickedItemIndex: Int) {
-        Log.d(TAG, "Clicked translation book: $translationBook")
-        persistQuranTranslationBook(requireContext(), translationBook!!.id)
-        persistBookDbName(requireActivity(), translationBook.databaseName)
-        persistBookName(requireActivity(), translationBook.name)
-        listener!!.onTranslationSelected(translationBook)
+        viewModel.onTranslationClick(DisplayableTranslation(translationBook!!))
     }
 
     override fun onDownloadTranslationClick(
@@ -169,8 +163,6 @@ class TranslationsDataFragment : Fragment(), Searchable, TranslationsAdapter.Ite
     }
 
     companion object {
-        private val TAG = TranslationsDataFragment::class.java.simpleName
-
         private const val ARG_LANGUAGE_CODE = "ARG_LANGUAGE_CODE"
 
         /**

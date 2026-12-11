@@ -3,8 +3,10 @@ package app.quranhub.feature.mushaf.viewmodel
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.local.entity.TranslationBook
+import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.remote.TranslationBookDownloader
 import app.quranhub.core.data.remote.TranslationBookDownloaderFactory
 import app.quranhub.core.data.remote.TranslationDownloader
@@ -38,18 +40,30 @@ class TranslationsViewModel @JvmOverloads constructor(
     private val downloaderFactory: TranslationBookDownloaderFactory =
         TranslationBookDownloaderFactory { book, callback ->
             TranslationDownloader(book, application, callback)
-        }
+        },
+    private val savedState: SavedStateHandle = SavedStateHandle()
 ) : AndroidViewModel(application) {
 
     sealed interface TranslationsEvent {
         data object FetchFailed : TranslationsEvent
         data object DownloadFailed : TranslationsEvent
+        data class Selected(val book: TranslationBook) : TranslationsEvent
     }
 
     data class TranslationsUiState(
         val loading: Boolean = true,
-        val translations: List<DisplayableTranslation> = emptyList()
-    )
+        val translations: List<DisplayableTranslation> = emptyList(),
+        val query: String = "",
+        val selectedBookId: String? = null
+    ) {
+        val visibleTranslations: List<DisplayableTranslation>
+            get() = translations
+                .filter { it.name.containsIgnoringCase(query) || it.author.containsIgnoringCase(query) }
+                .sortedWith { a, b -> a.name.compareTo(b.name, ignoreCase = true) }
+
+        fun isSelected(translation: DisplayableTranslation) =
+            translation.downloadStatus == NetworkUtil.STATUS_DOWNLOADED && translation.id == selectedBookId
+    }
 
     private val downloaders = mutableMapOf<String, TranslationBookDownloader>()
 
@@ -79,7 +93,12 @@ class TranslationsViewModel @JvmOverloads constructor(
         }
     }
 
-    private val _uiState = MutableStateFlow(TranslationsUiState())
+    private val _uiState = MutableStateFlow(
+        TranslationsUiState(
+            query = savedState[KEY_QUERY] ?: "",
+            selectedBookId = AppPreferencesManager.getQuranTranslationBook(application)
+        )
+    )
     val uiState: StateFlow<TranslationsUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<TranslationsEvent>(Channel.BUFFERED)
@@ -126,6 +145,34 @@ class TranslationsViewModel @JvmOverloads constructor(
                 _uiState.update { it.copy(loading = false) }
                 _events.send(TranslationsEvent.FetchFailed)
             }
+        }
+    }
+
+    fun onQueryChange(query: String) {
+        savedState[KEY_QUERY] = query
+        _uiState.update { it.copy(query = query) }
+    }
+
+    /** Re-reads the selection, which the reader or tafsir screen may have changed meanwhile. */
+    fun refreshSelectedBook() {
+        _uiState.update { it.copy(selectedBookId = AppPreferencesManager.getQuranTranslationBook(getApplication())) }
+    }
+
+    fun onTranslationClick(translation: DisplayableTranslation) {
+        if (translation.downloadStatus != NetworkUtil.STATUS_DOWNLOADED) return
+        val book = translation.translationBook
+        val app = getApplication<Application>()
+        AppPreferencesManager.persistQuranTranslationBook(app, book.id)
+        AppPreferencesManager.persistBookDbName(app, book.databaseName)
+        AppPreferencesManager.persistBookName(app, book.name)
+        _uiState.update { it.copy(selectedBookId = book.id) }
+        viewModelScope.launch { _events.send(TranslationsEvent.Selected(book)) }
+    }
+
+    fun onActionClick(translation: DisplayableTranslation) {
+        when (translation.downloadStatus) {
+            NetworkUtil.STATUS_NOT_DOWNLOADED -> downloadTranslation(translation.translationBook)
+            NetworkUtil.STATUS_DOWNLOADING -> cancelDownload(translation.translationBook)
         }
     }
 
@@ -199,5 +246,6 @@ class TranslationsViewModel @JvmOverloads constructor(
 
     companion object {
         private val TAG = TranslationsViewModel::class.java.simpleName
+        private const val KEY_QUERY = "query"
     }
 }
