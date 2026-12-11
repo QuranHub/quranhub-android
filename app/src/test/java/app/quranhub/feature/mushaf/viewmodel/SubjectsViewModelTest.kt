@@ -37,7 +37,8 @@ class SubjectsViewModelTest {
     fun `the query is restored from the saved state`() {
         viewModel.onQueryChange("human")
 
-        val restored = SubjectsViewModel(fakeApplication(), SavedStateHandle(mapOf("query" to savedState["query"])), interactor)
+        val restoredState = SavedStateHandle(mapOf("query" to savedState["query"]))
+        val restored = SubjectsViewModel(fakeApplication(), restoredState, interactor)
 
         assertEquals("human", restored.uiState.value.query)
     }

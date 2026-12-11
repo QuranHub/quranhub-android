@@ -37,7 +37,8 @@ class TopicViewModelTest {
     fun `the query is restored from the saved state`() {
         viewModel.onQueryChange("الله")
 
-        val restored = TopicViewModel(fakeApplication(), SavedStateHandle(mapOf("query" to savedState["query"])), interactor)
+        val restoredState = SavedStateHandle(mapOf("query" to savedState["query"]))
+        val restored = TopicViewModel(fakeApplication(), restoredState, interactor)
 
         assertEquals("الله", restored.uiState.value.query)
     }
