@@ -143,7 +143,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     private var isBottomSheetVisible = false
     private var isAudioDialogOpen = false
     private var isAudioPlay = false
-    private var notificationAudioPlaying = false
     private var noteDialogOpen = false
     private var startGroupRepeatPage = 0
     var firstAyaInRepeatGroup = 0
@@ -305,6 +304,8 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
                                 checkAyaRecorderState(event.aya.id)
                                 playAyaAudio(event.aya.id)
                             }
+                            is QuranPageViewModel.QuranPageEvent.NotificationAudioPlaying ->
+                                isAudioPlay = true
                         }
                     }
                 }
@@ -489,16 +490,8 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     }
 
     private fun onPageChanged(page: Int) {
-        pageViewModel.onPageChanged(page)
+        pageViewModel.onPageChanged(page, audioPlaying = isAudioDialogOpen && isAudioPlay)
         onCloseTranslationDiaog()
-        // auto play audio when user swipe to page while the audio is playing
-        if (isAudioDialogOpen && isAudioPlay) {
-            pageViewModel.playFirstAyaOn(page)
-        }
-        if (notificationAudioPlaying) {
-            notificationAudioPlaying = false
-            isAudioPlay = true
-        }
     }
 
     private fun showPageNumber(page: Int) {
@@ -765,7 +758,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     // handle user click to play next or previous aya audio
     private fun playNeighbourAyaAudio(forward: Boolean) {
         val currentAya = pageViewModel.selectedAyaOn(currentPage) ?: return
-        when (val step = pageViewModel.peekStep(currentPage, forward)) {
+        when (val step = pageViewModel.skipAudio(currentPage, forward)) {
             is AyaStep.ToAya -> {
                 audioServiceIntent!!.action =
                     if (forward) AyaAudioService.ACTION_NEXT else AyaAudioService.ACTION_PREVIOUS
@@ -775,10 +768,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
                 )
                 startAudioService()
             }
-            is AyaStep.ToPage -> {
-                pageViewModel.playFirstAyaOn(step.page)
-                autoSwipPage(step.page)
-            }
+            is AyaStep.ToPage -> autoSwipPage(step.page)
             AyaStep.None -> Unit
         }
     }
@@ -947,7 +937,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     private fun onAyaAudioNotFound() {
         if (!isAdded || childFragmentManager.isStateSaved) return
         togglePauseState(false)
-        pageViewModel.audioPrepared = false
+        pageViewModel.setAudioPrepared(false)
         val reciterId = AppPreferencesManager.getReciterSheikhSetting(requireContext())
         if (reciterId != null) {
             openDownloadAmountDialog(reciterId)
@@ -1010,7 +1000,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         isAudioPlay = true
         ayaAudioPopup!!.setPlayState()
         if (checkPlayAudio) {
-            if (pageViewModel.audioPrepared) resumeAyaAudio() else playAudioService()
+            if (pageViewModel.uiState.value.audioPrepared) resumeAyaAudio() else playAudioService()
         }
     }
 
@@ -1023,13 +1013,8 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     // get current aya info which it playing in audio notification
     private fun onGetCurrentAyaFromNotification(aya: Aya) {
         val playing = getBoolean(requireActivity(), AyaAudioService.AUDIO_PLAYING, false)
-        pageViewModel.highlightAyaOn(aya.page, aya.id)
-        if (aya.page == currentPage) {
-            if (playing) isAudioPlay = true
-        } else {
-            notificationAudioPlaying = playing
-            viewModel.goToPage(aya.page, animate = false)
-        }
+        pageViewModel.showNotificationAya(aya.page, aya.id, playing)
+        viewModel.goToPage(aya.page, animate = false)
     }
 
     // Playback-state subscriber: reflect audio states from the foreground
@@ -1038,7 +1023,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         when (audioState) {
             AudioPlaybackState.PAUSED -> togglePauseState(false)
             AudioPlaybackState.RESUMED, AudioPlaybackState.PLAYING -> {
-                pageViewModel.audioPrepared = true
+                pageViewModel.setAudioPrepared(true)
                 togglePlayState(false)
             }
             AudioPlaybackState.PLAY_NEXT, AudioPlaybackState.COMPLETED -> followAudio(forward = true)

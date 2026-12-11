@@ -37,6 +37,7 @@ fun MushafReaderRoute(
         }
         snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) }
     }
+    LaunchedEffect(state.page, state.pageSettled) { pageViewModel.onReaderPage(state.page, state.pageSettled) }
     LaunchedEffect(state.page) {
         val scroll = viewModel.pagerScroll(pagerState.currentPage + 1) ?: return@LaunchedEffect
         if (scroll.animate) pagerState.animateScrollToPage(scroll.page - 1) else pagerState.scrollToPage(scroll.page - 1)
@@ -48,19 +49,21 @@ fun MushafReaderRoute(
         val ayaPoints = remember(ayas, geometry) { ayas.map { geometry.ayaPoint(it.x, it.y, it.xw, it.yw) } }
         val painter = rememberAsyncImagePainter(Constants.Quran.pageImageUrl(recitationId, page))
         val painterState by painter.state.collectAsState()
+        val status = when (painterState) {
+            is AsyncImagePainter.State.Success -> PageImageStatus.Loaded
+            is AsyncImagePainter.State.Error -> PageImageStatus.Failed
+            else -> PageImageStatus.Loading
+        }
+        LaunchedEffect(page, status) { pageViewModel.onPageImageLoaded(page, status == PageImageStatus.Loaded) }
         QuranPage(
             geometry = geometry,
             painter = painter,
-            status = when (painterState) {
-                is AsyncImagePainter.State.Success -> PageImageStatus.Loaded
-                is AsyncImagePainter.State.Error -> PageImageStatus.Failed
-                else -> PageImageStatus.Loading
-            },
+            status = status,
             ayaPoints = ayaPoints,
             selectedIndex = pageState.selection?.takeIf { it.page == page }?.index,
             nightMode = state.nightMode,
             zoom = state.zoom,
-            busy = pageState.saving && page == state.page,
+            busy = pageState.busyPage == page,
             onTap = viewModel::toggleBars,
             onLongPress = { index, menuY -> onAyaLongPressed(page, index, menuY) },
         )
