@@ -23,11 +23,8 @@
     <dimen name="text_18">24sp</dimen>
     <dimen name="text_20">26sp</dimen>
 
-    <dimen name="tab_bar_width">400dp</dimen>
-    <dimen name="tab_bar_height">36dp</dimen>
 
     <dimen name="icon_dialog_size">35dp</dimen>
-    <dimen name="page_num_border_size">70dp</dimen>
 
     <dimen name="custom_toolbar_height">152dp</dimen>
     <dimen name="bookmark_item_body_height">88dp</dimen>
