@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.ui
 
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,7 +15,8 @@ import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.launch
 
 /**
  * The reader's pager: follows [MushafViewModel]'s page and reports settled swipes back to it.
@@ -31,13 +33,16 @@ fun MushafReaderRoute(
     val pageState by pageViewModel.uiState.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = state.page - 1) { Constants.Quran.NUM_OF_PAGES }
     LaunchedEffect(pagerState) {
-        // The first value is the start page, which may already be stale after a programmatic jump.
-        snapshotFlow { pagerState.settledPage }.drop(1).collect { viewModel.onPageSettled(it + 1) }
+        viewModel.onPagerAttached()
+        launch {
+            pagerState.interactionSource.interactions.filterIsInstance<DragInteraction.Start>()
+                .collect { viewModel.onPagerDragged() }
+        }
+        snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) }
     }
     LaunchedEffect(state.page) {
-        val index = state.page - 1
-        if (pagerState.currentPage == index) return@LaunchedEffect
-        if (state.animatePageChange) pagerState.animateScrollToPage(index) else pagerState.scrollToPage(index)
+        val scroll = viewModel.pagerScroll(pagerState.currentPage + 1) ?: return@LaunchedEffect
+        if (scroll.animate) pagerState.animateScrollToPage(scroll.page - 1) else pagerState.scrollToPage(scroll.page - 1)
     }
     MushafPager(pagerState) { page ->
         LaunchedEffect(page) { pageViewModel.loadPage(page) }
