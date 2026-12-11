@@ -80,6 +80,11 @@ class MyNotesFragment : Fragment() {
         viewModel.updateNote(note)
     }
 
+    override fun onDestroyView() {
+        super.onDestroyView()
+        if (!requireActivity().isChangingConfigurations) onNoteEditorClosed()
+    }
+
     private fun onNoteEditorClosed() {
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
