@@ -317,9 +317,23 @@ internal fun AyaRepeatContent(
             }
         }
         Row(Modifier.padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 10.dp)) {
-            DialogButton(stringResource(R.string.start_repeating), enabled = true, onClick = onRepeatClick)
+            DialogButton(
+                stringResource(R.string.start_repeating),
+                enabled = true,
+                onClick = onRepeatClick,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                singleLine = true,
+            )
             Spacer(Modifier.size(16.dp))
-            DialogButton(stringResource(R.string.back), enabled = true, onClick = onBackClick)
+            DialogButton(
+                stringResource(R.string.back),
+                enabled = true,
+                onClick = onBackClick,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                singleLine = true,
+            )
         }
     }
 }
