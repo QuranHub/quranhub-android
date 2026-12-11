@@ -56,8 +56,6 @@ import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog.StopRecordingListener
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog.AyaRecorderPlayerListener
-import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.AyaRepeatListener
-import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.Companion.getInstance
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment.Companion.newInstance
 import app.quranhub.feature.mushaf.model.RepeatModel
@@ -73,7 +71,7 @@ import me.toptas.fancyshowcase.FancyShowCaseView
 import me.toptas.fancyshowcase.FocusShape
 
 class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListener, AyaRecorderPlayerListener,
-    AyaRepeatListener, AddNoteListener, AudioDownloadListener {
+    AddNoteListener, AudioDownloadListener {
 
     private val requestRecordingPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -220,6 +218,8 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                                 onPageChanged(event.page)
                             is MushafViewModel.MushafEvent.ShowShowcase ->
                                 setupMus7afShowcase(event.topBar)
+                            is MushafViewModel.MushafEvent.StartRepeat ->
+                                onAyasRepeat(event.repeat)
                         }
                     }
                 }
@@ -478,8 +478,7 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
     }
 
     private fun onClickRepeat() {
-        val repeatDialog = getInstance(suraVersesNumberArrayList, pageViewModel.selectedAyaOn(currentPage))
-        showDialog(repeatDialog, "AyaRepeatDialog")
+        viewModel.openRepeat(pageViewModel.selectedAyaOn(currentPage))
     }
 
     // handle user click to play next or previous aya audio
@@ -618,10 +617,10 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
      *
      * @param repeatModel
      */
-    override fun onAyasRepeat(repeatModel: RepeatModel?) {
+    private fun onAyasRepeat(repeatModel: RepeatModel) {
         SharedRepeatModel.repeatModel = repeatModel
         SharedRepeatModel.isRepeatModelChanged = true
-        firstAyaInRepeatGroup = repeatModel!!.fromAya
+        firstAyaInRepeatGroup = repeatModel.fromAya
         fromSuraDownloaded = repeatModel.fromSura
         viewModel.getFromAyaPage(repeatModel.fromAyaId)
     }

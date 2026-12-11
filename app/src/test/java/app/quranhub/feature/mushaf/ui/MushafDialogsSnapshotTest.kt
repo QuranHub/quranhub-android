@@ -13,6 +13,7 @@ import app.cash.paparazzi.Paparazzi
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.model.BookmarkModel
 import app.quranhub.core.ui.theme.QuranhubTheme
+import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
 import app.quranhub.testutil.ArabicRtl
 import app.quranhub.testutil.RightToLeft
@@ -27,6 +28,8 @@ private val Types = listOf(
     BookmarkType(4, "Memorize"),
     BookmarkType(5, "Revision", 5),
 )
+
+private val Repeat = AyaRepeatForm.startingAt(List(114) { 286 }, sura = 2, suraAya = 5)
 
 private val Suras = listOf("All suras", "Al-Fatiha", "Al-Baqara", "Al-Imran", "An-Nisa")
 private val ArabicSuras = listOf("كل السور", "الفاتحة", "البقرة", "آل عمران", "النساء")
@@ -53,6 +56,13 @@ class MushafDialogsSnapshotTest {
     fun `add custom bookmark`() = paparazzi.dialog {
         AddBookmark(BookmarkPicker(custom = true, customShown = true, customTitle = "Revision", colorIndex = 3))
     }
+
+    @Test
+    fun `aya repeat`() = paparazzi.dialog(heightRatio = 0.8f) { AyaRepeat(Repeat) }
+
+    @Test
+    fun `aya repeat with an aya past its sura`() =
+        paparazzi.dialog(heightRatio = 0.8f) { AyaRepeat(Repeat.withToAya("300")) }
 }
 
 class MushafDialogsArabicSnapshotTest {
@@ -71,6 +81,14 @@ class MushafDialogsArabicSnapshotTest {
     fun `add custom bookmark in Arabic`() = paparazzi.dialog(rtl = true) {
         AddBookmark(BookmarkPicker(custom = true, customShown = true, customTitle = "مراجعة", colorIndex = 3))
     }
+
+    @Test
+    fun `aya repeat in Arabic`() = paparazzi.dialog(heightRatio = 0.8f, rtl = true) { AyaRepeat(Repeat) }
+}
+
+@Composable
+private fun AyaRepeat(form: AyaRepeatForm) {
+    AyaRepeatContent(form, {}, {}, {})
 }
 
 @Composable
