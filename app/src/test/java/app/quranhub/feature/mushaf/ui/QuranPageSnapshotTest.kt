@@ -2,6 +2,8 @@ package app.quranhub.feature.mushaf.ui
 
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import app.quranhub.core.data.Constants.Recitation
 import app.quranhub.core.ui.theme.QuranhubTheme
@@ -64,4 +66,25 @@ class QuranPageSnapshotTest {
 
     @Test
     fun `warsh page with a highlighted aya at night`() = page(Recitation.WARSH_ID, "warsh-224.png", nightMode = true)
+
+    @Test
+    fun `page that failed to load shows the no internet message`() {
+        paparazzi.snapshot {
+            QuranhubTheme {
+                QuranPage(
+                    page = PAGE,
+                    recitationId = Recitation.WARSH_ID,
+                    painter = ColorPainter(Color.Transparent),
+                    status = PageImageStatus.Failed,
+                    ayaPoints = emptyList(),
+                    selectedIndex = null,
+                    nightMode = false,
+                    zoom = 1f,
+                    busy = false,
+                    onTap = {},
+                    onLongPress = { _, _ -> },
+                )
+            }
+        }
+    }
 }
