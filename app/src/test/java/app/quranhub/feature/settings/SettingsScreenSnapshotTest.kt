@@ -44,15 +44,15 @@ class SettingsScreenArabicSnapshotTest {
     fun `loaded settings in Arabic`() = paparazzi.snapshot {
         RightToLeft {
             QuranhubTheme {
-            SettingsScreen(
-                SettingsUiState(
-                    appLangName = "العربية",
-                    translationLangName = "العربية",
-                    screenReadingBacklight = true,
-                    lastReadPage = true,
-                    recitationName = "حفص عن عاصم",
-                    reciterName = "مشاري العفاسي",
-                ),
+                SettingsScreen(
+                    SettingsUiState(
+                        appLangName = "العربية",
+                        translationLangName = "العربية",
+                        screenReadingBacklight = true,
+                        lastReadPage = true,
+                        recitationName = "حفص عن عاصم",
+                        reciterName = "مشاري العفاسي",
+                    ),
                     {}, {}, {}, {}, {}, {}, {}, {},
                 )
             }

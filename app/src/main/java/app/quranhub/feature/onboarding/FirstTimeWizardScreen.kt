@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -125,8 +126,9 @@ fun FirstTimeWizardScreen(
     LaunchedEffect(step) {
         if (pagerState.settledPage != step) pagerState.animateScrollToPage(step)
     }
+    val currentOnStepSelected by rememberUpdatedState(onStepSelected)
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect(onStepSelected)
+        snapshotFlow { pagerState.settledPage }.collect { currentOnStepSelected(it) }
     }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(step) { focusManager.clearFocus() }
