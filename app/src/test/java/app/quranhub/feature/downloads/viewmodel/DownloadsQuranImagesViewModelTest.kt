@@ -95,4 +95,21 @@ class DownloadsQuranImagesViewModelTest {
             assertFalse(viewModel.uiState.value.completed)
             assertEquals(0, viewModel.uiState.value.loadedPages)
         }
+
+    @Test
+    fun `restarting right after completion is not reset midway`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = viewModel()
+            viewModel.startDownload()
+            pending.forEach { it.second() }
+            pending.clear()
+            viewModel.startDownload()
+            pending.take(100).forEach { it.second() }
+
+            advanceTimeBy(1501)
+            runCurrent()
+            pending.drop(100).forEach { it.second() }
+
+            assertTrue(viewModel.uiState.value.completed)
+        }
 }
