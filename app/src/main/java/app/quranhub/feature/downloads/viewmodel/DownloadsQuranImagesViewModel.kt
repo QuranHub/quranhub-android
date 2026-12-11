@@ -2,17 +2,14 @@ package app.quranhub.feature.downloads.viewmodel
 
 import android.app.Application
 import android.content.Context
-import android.graphics.drawable.Drawable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.util.NetworkUtil
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.DataSource
-import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.request.RequestListener
-import com.bumptech.glide.request.target.Target
+import coil3.SingletonImageLoader
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -31,36 +28,17 @@ fun interface QuranPagePreloader {
     fun preload(url: String, onDone: () -> Unit)
 }
 
-class GlideQuranPagePreloader(context: Context) : QuranPagePreloader {
+class CoilQuranPagePreloader(context: Context) : QuranPagePreloader {
 
     private val appContext = context.applicationContext
 
     override fun preload(url: String, onDone: () -> Unit) {
-        Glide.with(appContext)
-            .load(url)
-            .addListener(object : RequestListener<Drawable> {
-                override fun onResourceReady(
-                    resource: Drawable,
-                    model: Any,
-                    target: Target<Drawable>?,
-                    dataSource: DataSource,
-                    isFirstResource: Boolean
-                ): Boolean {
-                    onDone()
-                    return false
-                }
-
-                override fun onLoadFailed(
-                    e: GlideException?,
-                    model: Any?,
-                    target: Target<Drawable>,
-                    isFirstResource: Boolean
-                ): Boolean {
-                    onDone()
-                    return false
-                }
-            })
-            .preload()
+        val request = ImageRequest.Builder(appContext)
+            .data(url)
+            .memoryCachePolicy(CachePolicy.DISABLED)
+            .listener(onError = { _, _ -> onDone() }, onSuccess = { _, _ -> onDone() })
+            .build()
+        SingletonImageLoader.get(appContext).enqueue(request)
     }
 }
 
@@ -70,7 +48,7 @@ class GlideQuranPagePreloader(context: Context) : QuranPagePreloader {
 class DownloadsQuranImagesViewModel @JvmOverloads constructor(
     application: Application,
     initialRecitationId: Int = AppPreferencesManager.getRecitationSetting(application),
-    private val preloader: QuranPagePreloader = GlideQuranPagePreloader(application),
+    private val preloader: QuranPagePreloader = CoilQuranPagePreloader(application),
     private val isNetworkAvailable: () -> Boolean = { NetworkUtil.isNetworkAvailable(application) }
 ) : AndroidViewModel(application) {
 

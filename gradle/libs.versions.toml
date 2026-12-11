@@ -48,6 +48,9 @@ firebaseBom = "35.3.0"
 
 glide = "5.0.10"
 
+# Coil 3.7+ pulls Compose 1.13, which needs compileSdk 37.1.
+coil = "3.6.0"
+
 desugarJdkLibs = "2.1.5"
 
 lifecycle = "2.11.1"
@@ -113,6 +116,8 @@ firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 firebase-perf = { module = "com.google.firebase:firebase-perf" }
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 glide-ksp = { module = "com.github.bumptech.glide:ksp", version.ref = "glide" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
 materialdrawer = { module = "com.mikepenz:materialdrawer", version.ref = "materialdrawer" }
