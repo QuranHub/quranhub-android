@@ -10,6 +10,7 @@ import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.model.BookmarkModel
 import app.quranhub.feature.mushaf.audio_manager.AyaStep
 import app.quranhub.feature.mushaf.interactor.QuranPageInteractor
+import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.QuranPageEvent
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,6 +41,7 @@ class QuranPageViewModelTest {
     private val bookmarkFailed = "bookmark failed"
     private val bookmarkRemoveFailed = "bookmark remove failed"
     private val selectAyaFailed = "select aya failed"
+    private val enterBookmarkTitle = "enter bookmark title"
     private val application = fakeApplication(
         strings = mapOf(
             R.string.page_info_failed to pageInfoFailed,
@@ -46,6 +49,7 @@ class QuranPageViewModelTest {
             R.string.insert_bookmark_failed to bookmarkFailed,
             R.string.bookmark_failed_removed to bookmarkRemoveFailed,
             R.string.select_aya_fail to selectAyaFailed,
+            R.string.enter_bookmark_title to enterBookmarkTitle,
         )
     )
     private val interactor = FakeQuranPageInteractor()
@@ -69,7 +73,7 @@ class QuranPageViewModelTest {
         val viewModel = createViewModel()
         viewModel.loadPage(5)
         runCurrent()
-        viewModel.onLongPress(page = 5, index = 1)
+        viewModel.onLongPress(page = 5, index = 1, menuY = 0)
         runCurrent()
         return viewModel
     }
@@ -201,7 +205,7 @@ class QuranPageViewModelTest {
     fun `a long press on an aya selects it`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModelWithPage(page = 5)
 
-        viewModel.onLongPress(page = 5, index = 2)
+        viewModel.onLongPress(page = 5, index = 2, menuY = 0)
 
         assertEquals(aya(503), viewModel.uiState.value.selectedAya)
     }
@@ -210,7 +214,7 @@ class QuranPageViewModelTest {
     fun `a long press beside the ayas clears the selection`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModelWithSelectedAya()
 
-        viewModel.onLongPress(page = 5, index = null)
+        viewModel.onLongPress(page = 5, index = null, menuY = 0)
 
         assertNull(viewModel.uiState.value.selection)
     }
@@ -221,7 +225,7 @@ class QuranPageViewModelTest {
             val viewModel = createViewModel()
 
             viewModel.events.test {
-                viewModel.onLongPress(page = 5, index = 0)
+                viewModel.onLongPress(page = 5, index = 0, menuY = 0)
 
                 assertEquals(QuranPageEvent.ShowMessage(selectAyaFailed), awaitItem())
             }
@@ -234,7 +238,7 @@ class QuranPageViewModelTest {
             interactor.bookmarkTypeByAya[503] = BookmarkModel(bookmarkTypeId = 2, colorIndex = 3)
             interactor.notes[503] = note(503)
 
-            viewModel.onLongPress(page = 5, index = 2)
+            viewModel.onLongPress(page = 5, index = 2, menuY = 0)
             runCurrent()
 
             val state = viewModel.uiState.value
@@ -248,10 +252,10 @@ class QuranPageViewModelTest {
             val viewModel = createViewModelWithPage(page = 5)
             interactor.bookmarkTypeByAya[501] = BookmarkModel(bookmarkTypeId = 2, colorIndex = 3)
             interactor.notes[501] = note(501)
-            viewModel.onLongPress(page = 5, index = 0)
+            viewModel.onLongPress(page = 5, index = 0, menuY = 0)
             runCurrent()
 
-            viewModel.onLongPress(page = 5, index = 1)
+            viewModel.onLongPress(page = 5, index = 1, menuY = 0)
 
             assertNull(viewModel.uiState.value.selectedAyaBookmarkType)
             assertNull(viewModel.uiState.value.selectedAyaNote)
@@ -262,7 +266,7 @@ class QuranPageViewModelTest {
         val viewModel = createViewModelWithPage(page = 5)
         viewModel.setAudioPrepared(true)
 
-        viewModel.onLongPress(page = 5, index = 1)
+        viewModel.onLongPress(page = 5, index = 1, menuY = 0)
 
         assertFalse(viewModel.uiState.value.audioPrepared)
     }
@@ -282,7 +286,7 @@ class QuranPageViewModelTest {
         val viewModel = createViewModel(savedState)
         viewModel.loadPage(5)
         runCurrent()
-        viewModel.onLongPress(page = 5, index = 1)
+        viewModel.onLongPress(page = 5, index = 1, menuY = 0)
 
         val recreated = createViewModel(savedState)
         recreated.loadPage(5)
@@ -328,7 +332,7 @@ class QuranPageViewModelTest {
     @Test
     fun `stepWithinPage keeps the selection at the page edge`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModelWithPage(page = 5, count = 3)
-        viewModel.onLongPress(page = 5, index = 2)
+        viewModel.onLongPress(page = 5, index = 2, menuY = 0)
 
         assertNull(viewModel.stepWithinPage(page = 5, forward = true))
         assertEquals(aya(503), viewModel.uiState.value.selectedAya)
@@ -411,7 +415,7 @@ class QuranPageViewModelTest {
     fun `an audio step past the last aya plays the first aya of the next page`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModelWithPage(page = 5, count = 2)
-            viewModel.onLongPress(page = 5, index = 1)
+            viewModel.onLongPress(page = 5, index = 1, menuY = 0)
             interactor.pageAyas[6] = listOf(aya(601, 6), aya(602, 6))
 
             viewModel.events.test {
@@ -427,7 +431,7 @@ class QuranPageViewModelTest {
     fun `an audio step before the first aya plays the first aya of the previous page`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModelWithPage(page = 5, count = 2)
-            viewModel.onLongPress(page = 5, index = 0)
+            viewModel.onLongPress(page = 5, index = 0, menuY = 0)
             interactor.pageAyas[4] = listOf(aya(401, 4), aya(402, 4))
 
             viewModel.events.test {
@@ -443,7 +447,7 @@ class QuranPageViewModelTest {
     fun `an audio step before the first aya of page one stays put`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModelWithPage(page = 1, count = 2)
-            viewModel.onLongPress(page = 1, index = 0)
+            viewModel.onLongPress(page = 1, index = 0, menuY = 0)
 
             assertEquals(AyaStep.None, viewModel.stepAudio(page = 1, forward = false))
             assertEquals(aya(101, 1), viewModel.uiState.value.selectedAya)
@@ -584,7 +588,7 @@ class QuranPageViewModelTest {
     fun `skipping the audio past the last aya plays the first aya of the next page`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModelWithPage(page = 5, count = 2)
-            viewModel.onLongPress(page = 5, index = 1)
+            viewModel.onLongPress(page = 5, index = 1, menuY = 0)
             interactor.pageAyas[6] = listOf(aya(601, 6), aya(602, 6))
 
             viewModel.events.test {
@@ -726,8 +730,6 @@ class QuranPageViewModelTest {
             runCurrent()
 
             viewModel.events.test {
-                skipItems(1) // ShowBookmarkTypePicker from loadBookmarkTypes
-
                 viewModel.addCustomBookmark("Memorize", colorIndex = 4)
                 runCurrent()
 
@@ -827,23 +829,26 @@ class QuranPageViewModelTest {
     // region loadBookmarkTypes
 
     @Test
-    fun `loadBookmarkTypes updates the types and then asks to show the picker`() =
+    fun `loadBookmarkTypes updates the types`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
             interactor.bookmarkTypes = listOf(type(1), type(2))
-            val typesSeenWhenPickerRequested = mutableListOf<List<BookmarkType>>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                viewModel.events.collect {
-                    if (it == QuranPageEvent.ShowBookmarkTypePicker) {
-                        typesSeenWhenPickerRequested += viewModel.uiState.value.bookmarkTypes
-                    }
-                }
-            }
 
             viewModel.loadBookmarkTypes()
             runCurrent()
 
-            assertEquals(listOf(listOf(type(1), type(2))), typesSeenWhenPickerRequested)
+            assertEquals(listOf(type(1), type(2)), viewModel.uiState.value.bookmarkTypes)
+        }
+
+    @Test
+    fun `loadBookmarkTypes opens the bookmark picker on the first type`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+
+            viewModel.loadBookmarkTypes()
+            runCurrent()
+
+            assertEquals(BookmarkPicker(selectedType = 1), viewModel.uiState.value.bookmarkPicker)
         }
 
     @Test
@@ -856,8 +861,182 @@ class QuranPageViewModelTest {
             runCurrent()
 
             assertEquals(emptyList<BookmarkType>(), viewModel.uiState.value.bookmarkTypes)
-            viewModel.assertNoEvents()
+            assertNull(viewModel.uiState.value.bookmarkPicker)
         }
+
+    // endregion
+
+    // region actions menu
+
+    @Test
+    fun `a long press on an aya opens the actions menu at the given y`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithPage()
+
+        viewModel.onLongPress(page = 5, index = 1, menuY = 420)
+
+        assertEquals(420, viewModel.uiState.value.actionsMenuY)
+    }
+
+    @Test
+    fun `a long press off the ayas leaves the actions menu closed`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithPage()
+
+        viewModel.onLongPress(page = 5, index = null, menuY = 420)
+
+        assertNull(viewModel.uiState.value.actionsMenuY)
+    }
+
+    @Test
+    fun `a long press on a page whose ayas did not load leaves the actions menu closed`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+
+            viewModel.onLongPress(page = 5, index = 1, menuY = 420)
+
+            assertNull(viewModel.uiState.value.actionsMenuY)
+        }
+
+    @Test
+    fun `dismissActionsMenu closes the actions menu`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya()
+
+        viewModel.dismissActionsMenu()
+
+        assertNull(viewModel.uiState.value.actionsMenuY)
+    }
+
+    @Test
+    fun `the bookmark action closes the actions menu`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya()
+
+        viewModel.onBookmarkAction()
+
+        assertNull(viewModel.uiState.value.actionsMenuY)
+    }
+
+    @Test
+    fun `the bookmark action on a bookmarked aya removes its bookmark`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.bookmarkTypeByAya[7] = BookmarkModel(1, 0)
+        val viewModel = createViewModelWithSelectedAya(aya(7))
+
+        viewModel.onBookmarkAction()
+        runCurrent()
+
+        assertEquals(listOf(7), interactor.removedBookmarkAyaIds)
+    }
+
+    @Test
+    fun `the bookmark action on an aya without a bookmark opens the bookmark picker`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithSelectedAya()
+
+            viewModel.onBookmarkAction()
+            runCurrent()
+
+            assertNotNull(viewModel.uiState.value.bookmarkPicker)
+        }
+
+    // endregion
+
+    // region bookmark picker
+
+    /** Creates a ViewModel with aya 7 selected and the bookmark picker open. */
+    private fun TestScope.createViewModelWithBookmarkPicker(): QuranPageViewModel {
+        interactor.bookmarkTypes = listOf(type(1), type(2))
+        val viewModel = createViewModelWithSelectedAya(aya(7))
+        viewModel.loadBookmarkTypes()
+        runCurrent()
+        return viewModel
+    }
+
+    @Test
+    fun `choosing a custom bookmark shows its fields`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithBookmarkPicker()
+
+        viewModel.chooseCustomBookmark()
+
+        assertEquals(BookmarkPicker(custom = true, customShown = true), viewModel.uiState.value.bookmarkPicker)
+    }
+
+    @Test
+    fun `selecting a type after choosing a custom bookmark keeps the custom fields shown`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithBookmarkPicker()
+            viewModel.chooseCustomBookmark()
+
+            viewModel.selectBookmarkType(2)
+
+            assertEquals(
+                BookmarkPicker(selectedType = 2, custom = false, customShown = true),
+                viewModel.uiState.value.bookmarkPicker,
+            )
+        }
+
+    @Test
+    fun `confirming a picked type bookmarks the aya with it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithBookmarkPicker()
+        viewModel.selectBookmarkType(2)
+
+        viewModel.confirmBookmark()
+        runCurrent()
+
+        assertEquals(listOf(2), interactor.insertedBookmarks.map { it.bookmarkTypeId })
+    }
+
+    @Test
+    fun `confirming a bookmark closes the picker`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithBookmarkPicker()
+
+        viewModel.confirmBookmark()
+
+        assertNull(viewModel.uiState.value.bookmarkPicker)
+    }
+
+    @Test
+    fun `confirming a custom bookmark adds a type with its title and colour`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithBookmarkPicker()
+            viewModel.chooseCustomBookmark()
+            viewModel.onCustomBookmarkTitleChange("Review")
+            viewModel.selectCustomBookmarkColor(5)
+
+            viewModel.confirmBookmark()
+            runCurrent()
+
+            assertEquals(listOf(BookmarkType(3, "Review", 5)), interactor.insertedCustomBookmarks.map { it.second })
+        }
+
+    @Test
+    fun `confirming a custom bookmark without a title asks for one`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithBookmarkPicker()
+        viewModel.chooseCustomBookmark()
+
+        viewModel.events.test {
+            viewModel.confirmBookmark()
+
+            assertEquals(QuranPageEvent.ShowMessage(enterBookmarkTitle), awaitItem())
+        }
+    }
+
+    @Test
+    fun `confirming a custom bookmark without a title keeps the picker open`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithBookmarkPicker()
+            viewModel.chooseCustomBookmark()
+
+            viewModel.confirmBookmark()
+
+            assertNotNull(viewModel.uiState.value.bookmarkPicker)
+        }
+
+    @Test
+    fun `dismissBookmarkPicker closes the picker`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithBookmarkPicker()
+
+        viewModel.dismissBookmarkPicker()
+
+        assertNull(viewModel.uiState.value.bookmarkPicker)
+    }
 
     // endregion
 

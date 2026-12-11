@@ -10,12 +10,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import app.cash.paparazzi.Paparazzi
+import app.quranhub.core.data.local.entity.BookmarkType
+import app.quranhub.core.data.model.BookmarkModel
 import app.quranhub.core.ui.theme.QuranhubTheme
+import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
 import app.quranhub.testutil.ArabicRtl
 import app.quranhub.testutil.RightToLeft
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
 import org.junit.Test
+
+private val Types = listOf(
+    BookmarkType(1, "Favorite"),
+    BookmarkType(2, "Reciting"),
+    BookmarkType(3, "Note"),
+    BookmarkType(4, "Memorize"),
+    BookmarkType(5, "Revision", 5),
+)
 
 private val Suras = listOf("All suras", "Al-Fatiha", "Al-Baqara", "Al-Imran", "An-Nisa")
 private val ArabicSuras = listOf("كل السور", "الفاتحة", "البقرة", "آل عمران", "النساء")
@@ -26,6 +37,22 @@ class MushafDialogsSnapshotTest {
 
     @Test
     fun `option picker`() = paparazzi.dialog(heightRatio = 0.7f) { OptionPicker(Suras, "Suras") }
+
+    @Test
+    fun `aya actions menu`() = paparazzi.dialog(widthRatio = null) { AyaActionsMenuContent(null, hasNote = false) {} }
+
+    @Test
+    fun `aya actions menu of a bookmarked aya with a note`() = paparazzi.dialog(widthRatio = null) {
+        AyaActionsMenuContent(BookmarkModel(bookmarkTypeId = 5, colorIndex = 5), hasNote = true) {}
+    }
+
+    @Test
+    fun `add bookmark`() = paparazzi.dialog { AddBookmark(BookmarkPicker(selectedType = 2)) }
+
+    @Test
+    fun `add custom bookmark`() = paparazzi.dialog {
+        AddBookmark(BookmarkPicker(custom = true, customShown = true, customTitle = "Revision", colorIndex = 3))
+    }
 }
 
 class MushafDialogsArabicSnapshotTest {
@@ -35,6 +62,20 @@ class MushafDialogsArabicSnapshotTest {
     @Test
     fun `option picker in Arabic`() =
         paparazzi.dialog(heightRatio = 0.7f, rtl = true) { OptionPicker(ArabicSuras, "السور") }
+
+    @Test
+    fun `aya actions menu in Arabic`() =
+        paparazzi.dialog(widthRatio = null, rtl = true) { AyaActionsMenuContent(null, hasNote = false) {} }
+
+    @Test
+    fun `add custom bookmark in Arabic`() = paparazzi.dialog(rtl = true) {
+        AddBookmark(BookmarkPicker(custom = true, customShown = true, customTitle = "مراجعة", colorIndex = 3))
+    }
+}
+
+@Composable
+private fun AddBookmark(picker: BookmarkPicker) {
+    AddBookmarkContent(Types, picker, {}, {}, {}, {}, {}, {})
 }
 
 @Composable

@@ -342,7 +342,7 @@ internal fun BookmarkTypeDialogContent(
 }
 
 @Composable
-private fun BookmarkTypeOption(type: BookmarkType, position: Int, selected: Boolean, onClick: () -> Unit) {
+internal fun BookmarkTypeOption(type: BookmarkType, position: Int, selected: Boolean, onClick: () -> Unit) {
     val (icon, name) = when (position) {
         0 -> R.drawable.fav_gold_sidemenu_ic to stringResource(R.string.fasil_favorite)
         1 -> R.drawable.bookmark_gold to stringResource(R.string.fasil_read)
@@ -378,7 +378,7 @@ private fun BookmarkTypeOption(type: BookmarkType, position: Int, selected: Bool
 }
 
 @Composable
-private fun CheckMark(visible: Boolean) {
+internal fun CheckMark(visible: Boolean) {
     Image(
         painterResource(R.drawable.check_gold_ic),
         contentDescription = null,
