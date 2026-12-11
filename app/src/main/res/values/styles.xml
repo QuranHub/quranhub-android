@@ -1,11 +1,6 @@
 <resources>
 
-    <style name="Theme.Material3.Light.DarkActionBar" parent="Theme.Material3.Light">
-        <item name="actionBarTheme">@style/ThemeOverlay.Material3.Dark.ActionBar</item>
-        <item name="actionBarWidgetTheme">@null</item>
-    </style>
-
-    <style name="AppTheme" parent="Theme.Material3.Light.DarkActionBar">
+    <style name="AppTheme" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/color_primary</item>
         <item name="colorOnPrimary">@color/white_color</item>
         <item name="colorPrimaryContainer">@color/color_primary</item>
@@ -23,28 +18,15 @@
 
         <item name="android:fontFamily">@font/main_font</item>
         <item name="fontFamily">@font/main_font</item>
-
-        <item name="android:buttonStyle">@style/Widget.AppCompat.Button</item>
-        <item name="borderlessButtonStyle">@style/Widget.AppCompat.Button.Borderless</item>
-        <item name="tabStyle">@style/Widget.MaterialComponents.TabLayout</item>
     </style>
 
-    <style name="AppTheme.NoActionBar">
-        <item name="windowActionBar">false</item>
-        <item name="windowNoTitle">true</item>
-    </style>
-
-    <style name="SplashTheme" parent="AppTheme.NoActionBar">
+    <style name="SplashTheme" parent="AppTheme">
         <item name="android:windowBackground">@drawable/splash</item>
 
         <!-- Transparent status bar -->
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowTranslucentStatus">true</item>
-    </style>
-
-    <style name="ActionBarTitleTextAppearance">
-        <item name="android:textSize">20sp</item>
     </style>
 
 </resources>
