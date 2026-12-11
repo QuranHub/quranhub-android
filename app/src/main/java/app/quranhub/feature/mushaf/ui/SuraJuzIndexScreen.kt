@@ -113,7 +113,6 @@ fun SuraJuzIndexRoute(
     )
 }
 
-/** Toolbar with the Sura/Juz tabs over the selected index list. */
 @Composable
 fun SuraJuzIndexScreen(
     selectedTab: Int,

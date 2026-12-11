@@ -172,6 +172,7 @@ private fun NoteRow(
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .width(24.dp)
+                    .then(if (isEditMode) Modifier else Modifier.height(24.dp))
                     .clickable(onClick = if (isEditMode) onDeleteClick else onDetailsClick),
             )
             AyaText(
