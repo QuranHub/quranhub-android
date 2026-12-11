@@ -100,7 +100,6 @@ dependencies {
     implementation(libs.recyclerview)
     implementation(libs.legacy.support.v4)
     implementation(libs.expandabletextview)
-    implementation(libs.expandablerecyclerview)
     implementation(libs.spectrum)
     implementation(libs.viewpager)
     implementation(libs.sdp.android)
