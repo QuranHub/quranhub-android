@@ -101,13 +101,9 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
 
     private var initAyaId = 0
     private var ayaId = 0
-    private var showcaseQueued = false
-    private var ayaHasRecorder = false
     private var suraVersesNumberArrayList: ArrayList<SuraVersesNumber>? = null
     private var selectedAyaAudio: Aya? = null
     private var recitationId = 0
-    private var isAudioDialogOpen = false
-    private var isAudioPlay = false
     private var noteDialogOpen = false
     private var startGroupRepeatPage = 0
     var firstAyaInRepeatGroup = 0
@@ -118,9 +114,6 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean("auido_dialog_state", isAudioDialogOpen)
-        outState.putBoolean("auido_playing_state", isAudioPlay)
-        outState.putBoolean("aya_has_recorder", ayaHasRecorder)
         outState.putInt("aya_id", ayaId)
         outState.putInt("start_group_page", startGroupRepeatPage)
         outState.putInt("first_repeat_aya", firstAyaInRepeatGroup)
@@ -134,7 +127,7 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         savedInstanceState: Bundle?
     ): View {
         recitationId = AppPreferencesManager.getRecitationSetting(requireContext())
-        showcaseQueued = false
+        viewModel.onReaderViewCreated()
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
@@ -145,7 +138,7 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                         recitationId = recitationId,
                         onAyaLongPressed = ::onAyaLongPressed,
                         onAction = ::onReaderAction,
-                        onTopBarPlaced = ::onTopBarPlaced,
+                        onTopBarPlaced = viewModel::onTopBarPlaced,
                     )
                 }
             }
@@ -228,6 +221,8 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                                 Toast.makeText(activity, event.message, Toast.LENGTH_LONG).show()
                             is MushafViewModel.MushafEvent.PageChanged ->
                                 onPageChanged(event.page)
+                            is MushafViewModel.MushafEvent.ShowShowcase ->
+                                setupMus7afShowcase(event.topBar)
                         }
                     }
                 }
@@ -250,7 +245,7 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                                 playAyaAudio(event.aya.id)
                             }
                             is QuranPageViewModel.QuranPageEvent.NotificationAudioPlaying ->
-                                isAudioPlay = true
+                                viewModel.setAudioPlaying(true)
                         }
                     }
                 }
@@ -260,14 +255,10 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
 
     private fun getPrevState(savedInstanceState: Bundle?) {
         savedInstanceState?.let {
-            isAudioPlay = it.getBoolean("auido_playing_state")
-            isAudioDialogOpen = it.getBoolean("auido_dialog_state")
-            ayaHasRecorder = it.getBoolean("aya_has_recorder")
             firstAyaInRepeatGroup = it.getInt("first_repeat_aya")
             fromSuraDownloaded = it.getInt("from_sura_downloaded")
             ayaId = it.getInt("aya_id")
             startGroupRepeatPage = it.getInt("start_group_page")
-            checkAudioDialogState()
             if (it.getBoolean("open_note_dialog")) {
                 openAddNoteDialog(BundleCompat.getParcelable(it, "selected_note", Note::class.java))
             }
@@ -292,23 +283,6 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         if (getBoolean(requireActivity(), AyaAudioService.AUDIO_PLAYING, false)) {
             viewModel.setAudioPlaying(true)
         }
-    }
-
-    private fun checkAudioDialogState() {
-        if (isAudioDialogOpen) {
-            viewModel.showAudioPopup()
-            if (isAudioPlay) {
-                viewModel.setAudioPlaying(true)
-            }
-            viewModel.setAudioHasRecorder(ayaHasRecorder)
-        }
-    }
-
-    // The showcase needs the top bar's bounds, so it starts once the bar is first laid out.
-    private fun onTopBarPlaced(bounds: Rect) {
-        if (showcaseQueued || !isAdded) return
-        showcaseQueued = true
-        setupMus7afShowcase(bounds)
     }
 
     private fun setupMus7afShowcase(topBar: Rect) {
@@ -350,17 +324,17 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
             // re-enable the screen timeout
             keepScreenOn(requireActivity(), false)
         }
-        dismissAudioPopup()
+        // A recreated view shows the popup again; leaving the reader closes it.
+        if (!requireActivity().isChangingConfigurations) dismissAudioPopup()
         viewModel.closeTranslation()
     }
 
     private fun onPageChanged(page: Int) {
-        pageViewModel.onPageChanged(page, audioPlaying = isAudioDialogOpen && isAudioPlay)
+        pageViewModel.onPageChanged(page, audioPlaying = viewModel.uiState.value.audioPopup.followsPages)
     }
 
     fun dismissAudioPopup() {
         viewModel.dismissAudioPopup()
-        isAudioDialogOpen = false
     }
 
     private fun onReaderAction(action: ReaderAction) {
@@ -380,7 +354,13 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
             ReaderAction.AudioPlay -> checkPlayPauseState()
             ReaderAction.AudioNext -> onPlayNextAya()
             ReaderAction.AudioStop -> onClickStop()
-            else -> Unit
+            ReaderAction.ZoomIn -> viewModel.zoomIn()
+            ReaderAction.ZoomOut -> viewModel.zoomOut()
+            ReaderAction.NightMode -> viewModel.toggleNightMode()
+            is ReaderAction.Seek -> viewModel.onSeek(action.page)
+            ReaderAction.SeekFinished -> viewModel.onSeekFinished()
+            ReaderAction.CloseTranslation -> viewModel.closeTranslation()
+            ReaderAction.TranslationMore -> viewModel.onTranslationMore()
         }
     }
 
@@ -456,7 +436,6 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
     // when selected aya has recorder
     private fun onGetAyaRecorder() {
         viewModel.setAudioHasRecorder(true)
-        ayaHasRecorder = true
     }
 
     // deliver the book picked in TranslationsDialogFragment (Fragment Result API)
@@ -491,20 +470,18 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         if (!isAdded) return
         viewModel.closeTranslation()
         viewModel.showAudioPopup()
-        isAudioDialogOpen = true
     }
 
     // check if selected aya has user recorder voice
     fun checkAyaRecorderState(ayaId: Int) {
         this.ayaId = ayaId
         viewModel.checkAyaHasRecorder(ayaId)
-        ayaHasRecorder = false
         viewModel.setAudioHasRecorder(false)
     }
 
     private fun checkPlayPauseState() {
         // if play audio with no selected aya => the audio play on first aya in page
-        if (isAudioPlay) {
+        if (viewModel.uiState.value.audioPopup.playing) {
             togglePauseState(true)
         } else if (pageViewModel.selectedAyaOn(currentPage) == null) {
             pageViewModel.playFirstAyaOn(currentPage)
@@ -541,12 +518,12 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
     private fun onPlayPrevAya() = playNeighbourAyaAudio(forward = false)
 
     private fun onPressRecord() {
-        if (isAudioPlay) {
+        if (viewModel.uiState.value.audioPopup.playing) {
             togglePauseState(true)
         }
         viewModel.dismissAudioPopup()
         // open aya recorder player if selected aya has recorder voice
-        if (ayaHasRecorder) {
+        if (viewModel.uiState.value.audioPopup.hasRecorder) {
             openAyaRecorderPlayer()
         } else {
             // get permission to access microphone and mobile storage to save user voice recorder on phone
@@ -565,15 +542,11 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         // detached (leave mushaf, process teardown, config-change race).
         // requireActivity() then throws IllegalStateException (issue #354).
         if (!isAdded) return
-        isAudioPlay = false
-        ayaHasRecorder = false
-        isAudioDialogOpen = false
-        viewModel.dismissAudioPopup()
+        viewModel.stopAudio()
         activity?.stopService(audioServiceIntent)
     }
 
     private fun openAyaRecorderPlayer() {
-        isAudioDialogOpen = false
         val dialog = AyaRecorderPlayerDialog.getInstance(ayaId)
         showDialog(dialog, "AyaRecorderPlayerDialog")
     }
@@ -612,7 +585,6 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
 
     // start voice recording of selected aya
     private fun startAyaRecording() {
-        isAudioDialogOpen = false
         val recorderDialog = AyaRecorderDialog.getInstance(ayaId)
         showDialog(recorderDialog, "AyaRecorderDialog")
     }
@@ -621,21 +593,16 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         viewModel.saveRecorderPath(ayaId, filePath!!)
         viewModel.showAudioPopup()
         viewModel.setAudioHasRecorder(true)
-        ayaHasRecorder = true
-        isAudioDialogOpen = true
     }
 
     override fun onClickDeleteRecorder() {
         viewModel.showAudioPopup()
-        isAudioDialogOpen = true
-        ayaHasRecorder = false
         viewModel.setAudioHasRecorder(false)
         viewModel.deleteAyaVoiceRecorder(ayaId)
     }
 
     private fun autoSwipPage(page: Int) {
         if (view == null) return
-        isAudioPlay = false
         viewModel.setAudioPlaying(false)
         viewModel.goToPage(page, animate = true)
     }
@@ -648,9 +615,9 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
 
     // start audio of selected aya after it downloaded its sura audios
     private fun onDownloadAudioFinished() {
-        // Dialog-open is restored; selectedAyaAudio is not.
+        // Popup-open is restored; selectedAyaAudio is not.
         val aya = selectedAyaAudio ?: return
-        if (!isAudioDialogOpen) return
+        if (!viewModel.uiState.value.audioPopup.open) return
         firstAyaInRepeatGroup = aya.suraAya
         fromSuraDownloaded = aya.sura
         Log.d("ww9", "onDownloadAudioFinished: $firstAyaInRepeatGroup , $fromSuraDownloaded")
@@ -753,7 +720,6 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
     }
 
     fun togglePlayState(checkPlayAudio: Boolean) {
-        isAudioPlay = true
         viewModel.setAudioPlaying(true)
         if (checkPlayAudio) {
             if (pageViewModel.uiState.value.audioPrepared) resumeAyaAudio() else playAudioService()
@@ -761,7 +727,6 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
     }
 
     fun togglePauseState(checkPauseAudio: Boolean) {
-        isAudioPlay = false
         viewModel.setAudioPlaying(false)
         if (checkPauseAudio) pauseAyaAudio()
     }
