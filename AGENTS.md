@@ -23,7 +23,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 - `core/` — shared code, must never import from `feature/`:
   - `core/data` — Room DBs/DAOs/entities, prefs, repositories, downloaders, audio-download + messaging services, shared Quran metadata models.
   - `core/common` — app-wide utils, `base/` activities/services, typed flow holders (`flowholder/`: audio playback state, download-finished).
-  - `core/ui` — shared dialogs (incl. reciter/audio-amount pickers + their ViewModels), shared widgets (`widget/`), shared Compose options list (`dialogs/OptionsList`), toolbar/search contracts, drawer helper.
+  - `core/ui` — shared Compose dialogs (`dialogs/`: options list, reciter/audio-amount pickers with their ViewModels in `viewmodel/`, delete confirmation, `ScreenFractionDialog` sizing), the search field (`widget/`), the theme (`theme/`) and `util/appViewModel`.
 - Single Activity on Navigation 3: `MainViewModel` owns the back stack (Parcelable `Destination` keys in `SavedStateHandle`), `MainNavHost` shows it in a `NavDisplay` inside a Material3 `ModalNavigationDrawer`, and each feature exposes an `XxxDestination` composable taking navigation lambdas. No Fragments, no other Activities. `res/` stays flat (Android constraint).
 
 ## Intent Layer
@@ -46,7 +46,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ### Global Invariants
 
-- Compose for all new UI; XML is being removed; no new XML layouts. No DI framework.
+- All UI is Compose; there are no XML layouts, Fragments or ViewBinding, and none may be added. No DI framework.
 - **Thin Android shells (hard rule):** Activities, Fragments, Services, BroadcastReceivers and composables stay thin — they wire inputs and render state. All logic lives in plain Kotlin classes without Android framework types, tested on the plain JVM. Robolectric is not used: if a test seems to need it, the code under test has an Android dependency that belongs behind an interface.
 - Presentation layer is MVVM: every screen's state lives in a ViewModel exposed as StateFlow, one-time events through Channels; coroutines + Flows are the only async idiom (RxJava, EventBus, and MVP presenters/view-interfaces are fully removed — do not reintroduce them).
 - Asset-backed DBs (`MushafDatabase`, `TranslationDatabase`) keep `@Database(version) = 2`; migrate via the `RoomAsset.databaseBuilder` version argument only.
@@ -66,7 +66,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Architecture notes (not obvious from filenames)
 
-- Compose for all new UI; XML is being removed; no new XML layouts (remaining screens still use ViewBinding until migrated; DataBinding is off). Kotlin-only sources.
+- All UI is Compose; `res/` keeps only resources (values, drawables, fonts, `xml/` configs). ViewBinding and DataBinding are off. Kotlin-only sources.
 - Compose screens: a stateless `XxxScreen(state, onEvent…)` composable plus a thin `XxxRoute(viewModel, …)` that collects the ViewModel's `StateFlow` with `collectAsStateWithLifecycle` and handles one-time Channel events in a `LaunchedEffect` (see `feature/settings/SettingsScreen.kt`). Each screen's `XxxDestination` builds its ViewModels (`core/ui/util/appViewModel`, scoped to the Nav3 entry) and calls the route; dialogs are composables sized by `ScreenFractionDialog` and opened from screen state (`core/ui/dialogs`).
 - Compose theme: `core/ui/theme/QuranhubTheme.kt` — hand-written Material3 light scheme from the XML colours and the `main_font` (Droid Kufi) typography, light only. Use plain dp/sp, never `dimensionResource(R.dimen._Nsdp)`: sdp is scaled from sw300, so convert at sw360 as `_Nsdp` ≈ `(N × 1.2).dp` rounded (`_16sdp` → `19.dp`), and take text sizes from `values-sw360dp/dimens.xml` (`text_14` → `14.sp`).
 - No DI framework; wiring is manual (ViewModels via `viewModelScope` + factory DSL). Cross-component communication uses explicit, typed flow holders (e.g. `core/common/flowholder/AudioPlaybackStateHolder`, `core/common/flowholder/DownloadFinishedHolder`) — not events or implicit channels. Async uses coroutines + Flows only.

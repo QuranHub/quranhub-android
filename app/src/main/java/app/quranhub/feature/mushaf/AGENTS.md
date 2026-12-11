@@ -4,7 +4,8 @@ Quran page reader — the app's core feature. Owned by this area: page rendering
 
 ## Entry Points
 
-- `ui/MushafReaderDestination.kt` — the reader's Nav3 destination (`ui/MushafReader.kt` route, `ui/MushafReaderScreen.kt` chrome: bars, page seekbar, tafsir panel, aya audio popup); builds `MushafViewModel` (page, zoom, night mode, bars, seekbar, tafsir panel, audio popup, repeat dialog state, saved repeat/recorder bookkeeping), `QuranPageViewModel` (page ayas, selection, audio steps, aya actions menu and add-bookmark dialog state), `VoiceRecorderViewModel` (aya recorder and recording player) and `NoteEditorViewModel` (add/edit note dialog, shared with the notes screen), and opens the translations/reciter/download-amount pickers. Its private `MushafReaderController` holds the audio-service, playback/download-signal and showcase wiring the fragment used to. Start here when tracing anything.
+- `ui/MushafReaderDestination.kt` — the reader's Nav3 destination (`ui/MushafReader.kt` route, `ui/MushafReaderScreen.kt` chrome: bars, page seekbar, tafsir panel, aya audio popup); builds `MushafViewModel` (page, zoom, night mode, bars, seekbar, tafsir panel, audio popup, repeat dialog state, saved repeat/recorder bookkeeping), `QuranPageViewModel` (page ayas, selection, audio steps, aya actions menu and add-bookmark dialog state), `VoiceRecorderViewModel` (aya recorder and recording player) and `NoteEditorViewModel` (add/edit note dialog, shared with the notes screen), and `audio_manager/ReaderAudio` over them, and forwards user actions and ViewModel events to them. The destination itself only sends the audio service intents and shows toasts, the showcase and the translations/reciter/download-amount pickers. Start here when tracing anything.
+- `audio_manager/ReaderAudio.kt` — the reader's audio decisions (play/pause, skip, stop, group repeat, missing audio, turning the page with the audio), a plain JVM-tested class talking to the service, settings, recorder and download prompts through small interfaces.
 - `ui/QuranPage.kt` — one mushaf page (image via Coil, drawn aya highlight, night inversion, zoom) and `MushafPager`, a right-to-left `HorizontalPager` where index = page - 1.
 - `geometry/MushafPageGeometry.kt` — page metrics, image scaling, aya hit-testing and highlight lines for the reader (no Android types, JVM-tested). Keep all page geometry math here.
 - `audio_manager/AyaAudioService.kt` — per-aya audio playback service; publishes playback state through `core/common/flowholder/AudioPlaybackStateHolder`.
@@ -25,7 +26,7 @@ The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully re
 | `viewmodel/` | MVVM layer (StateFlow-based ViewModels) |
 | `interactor/` | Shared data-access interfaces + `*Imp` implementations |
 | `model/` | UI models (mappers from Room entities live near their consumer) and form rules such as `AyaRepeatForm` |
-| `audio_manager/` | `AyaAudioService`, repeat config |
+| `audio_manager/` | `AyaAudioService`, `ReaderAudio`, repeat config |
 | `util/` | Mushaf-only helpers (`VoiceRecorder`, `RecordingPlayer`/`RecorderMediaHelper`, `RecordingPlayback`, `IntentUtils`) |
 
 ## Contracts & Invariants
