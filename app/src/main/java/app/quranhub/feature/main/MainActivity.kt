@@ -27,7 +27,7 @@ class MainActivity : BaseActivity() {
     private lateinit var notificationPermissionDelegate: NotificationPermissionDelegate
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.AppTheme_NoActionBar)
+        setTheme(R.style.AppTheme)
         super.onCreate(savedInstanceState)
         addCrashlyticsCustomKeys(this)
         notificationPermissionDelegate = NotificationPermissionDelegate(this)
