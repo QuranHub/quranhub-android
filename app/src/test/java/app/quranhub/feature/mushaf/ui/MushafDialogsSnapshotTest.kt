@@ -15,6 +15,8 @@ import app.quranhub.core.data.model.BookmarkModel
 import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.util.Playback
+import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteAudio
+import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteEditor
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
 import app.quranhub.testutil.ArabicRtl
 import app.quranhub.testutil.RightToLeft
@@ -77,6 +79,22 @@ class MushafDialogsSnapshotTest {
     fun `aya recorder player playing`() = paparazzi.dialog(widthRatio = null) {
         AyaRecorderPlayerContent(Playing, {}, {}, {})
     }
+
+    @Test
+    fun `add note`() = paparazzi.dialog { NoteEditor(NoteEditor(ayaId = 7, editing = false)) }
+
+    @Test
+    fun `add note while recording`() = paparazzi.dialog {
+        NoteEditor(NoteEditor(ayaId = 7, editing = false, audio = NoteAudio.Recording, recordedSeconds = 12))
+    }
+
+    @Test
+    fun `edit note with a recording`() = paparazzi.dialog {
+        NoteEditor(
+            NoteEditor(ayaId = 7, editing = true, type = 2, text = "Lengthen the madd", audio = NoteAudio.Attached),
+            Playing,
+        )
+    }
 }
 
 class MushafDialogsArabicSnapshotTest {
@@ -107,6 +125,19 @@ class MushafDialogsArabicSnapshotTest {
     fun `aya recorder player playing in Arabic`() = paparazzi.dialog(widthRatio = null, rtl = true) {
         AyaRecorderPlayerContent(Playing, {}, {}, {})
     }
+
+    @Test
+    fun `edit note with a recording in Arabic`() = paparazzi.dialog(rtl = true) {
+        NoteEditor(
+            NoteEditor(ayaId = 7, editing = true, type = 2, text = "مد لازم", audio = NoteAudio.Attached),
+            Playing,
+        )
+    }
+}
+
+@Composable
+private fun NoteEditor(editor: NoteEditor, playback: Playback? = null) {
+    NoteEditorContent(editor, playback, {}, {}, {}, {}, {}, {}, {}, {})
 }
 
 @Composable

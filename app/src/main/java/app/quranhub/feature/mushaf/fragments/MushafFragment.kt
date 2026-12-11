@@ -16,7 +16,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
-import androidx.core.os.BundleCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -30,7 +29,6 @@ import app.quranhub.R
 import app.quranhub.core.common.flowholder.AudioPlaybackState
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.flowholder.DownloadFinishedHolder
-import app.quranhub.core.common.util.ScreenUtils
 import app.quranhub.core.common.util.ScreenUtils.isPortrait
 import app.quranhub.core.common.util.ScreenUtils.keepScreenOn
 import app.quranhub.core.data.local.entity.Aya
@@ -50,16 +48,16 @@ import app.quranhub.feature.main.MainActivity
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.audio_manager.AyaStep
 import app.quranhub.feature.mushaf.audio_manager.SharedRepeatModel
-import app.quranhub.feature.mushaf.dialogs.AddNoteDialog
-import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.AddNoteListener
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment.Companion.newInstance
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.ui.AyaAction
 import app.quranhub.feature.mushaf.ui.MushafReaderRoute
+import app.quranhub.feature.mushaf.ui.NoteEditorRoute
 import app.quranhub.feature.mushaf.ui.ReaderAction
 import app.quranhub.feature.mushaf.util.IntentUtils
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
+import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
 import app.quranhub.feature.mushaf.viewmodel.VoiceRecorderViewModel
 import kotlinx.coroutines.launch
@@ -67,7 +65,7 @@ import me.toptas.fancyshowcase.FancyShowCaseQueue
 import me.toptas.fancyshowcase.FancyShowCaseView
 import me.toptas.fancyshowcase.FocusShape
 
-class MushafFragment : Fragment(), ReciterSelectionListener, AddNoteListener, AudioDownloadListener {
+class MushafFragment : Fragment(), ReciterSelectionListener, AudioDownloadListener {
 
     private val requestRecordingPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -89,6 +87,7 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AddNoteListener, Au
     }
 
     private val recorderViewModel: VoiceRecorderViewModel by viewModels()
+    private val noteEditor: NoteEditorViewModel by viewModels()
 
     private val currentPage: Int get() = viewModel.uiState.value.page
 
@@ -97,7 +96,6 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AddNoteListener, Au
     private var suraVersesNumberArrayList: ArrayList<SuraVersesNumber>? = null
     private var selectedAyaAudio: Aya? = null
     private var recitationId = 0
-    private var noteDialogOpen = false
     private var startGroupRepeatPage = 0
     var firstAyaInRepeatGroup = 0
         private set
@@ -111,8 +109,6 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AddNoteListener, Au
         outState.putInt("start_group_page", startGroupRepeatPage)
         outState.putInt("first_repeat_aya", firstAyaInRepeatGroup)
         outState.putInt("from_sura_downloaded", fromSuraDownloaded)
-        outState.putBoolean("open_note_dialog", noteDialogOpen)
-        outState.putParcelable("selected_note", pageViewModel.uiState.value.selectedAyaNote)
     }
 
     override fun onCreateView(
@@ -134,6 +130,7 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AddNoteListener, Au
                         onAyaAction = ::onAyaAction,
                         onTopBarPlaced = viewModel::onTopBarPlaced,
                     )
+                    NoteEditorRoute(noteEditor, ::onNoteSaved, ::onNoteEditorClosed)
                 }
             }
         }
@@ -262,9 +259,6 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AddNoteListener, Au
             fromSuraDownloaded = it.getInt("from_sura_downloaded")
             ayaId = it.getInt("aya_id")
             startGroupRepeatPage = it.getInt("start_group_page")
-            if (it.getBoolean("open_note_dialog")) {
-                openAddNoteDialog(BundleCompat.getParcelable(it, "selected_note", Note::class.java))
-            }
         }
     }
 
@@ -395,34 +389,19 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AddNoteListener, Au
 
     @SuppressLint("SourceLockedOrientationActivity")
     private fun onNoteClick() {
-        if (ScreenUtils.getOrientationState(requireActivity()) == ScreenUtils.PORTRAIT_STATE) {
-            openAddNoteDialog(pageViewModel.uiState.value.selectedAyaNote)
-        } else {
-            noteDialogOpen = true
-        }
+        val pageState = pageViewModel.uiState.value
+        val ayaId = pageState.selectedAyaNote?.ayaId ?: pageState.selectedAya?.id ?: return
+        noteEditor.open(ayaId, pageState.selectedAyaNote)
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
-    private fun openAddNoteDialog(note: Note?) {
-        noteDialogOpen = false
-        val dialog = if (note != null) {
-            AddNoteDialog.getInstance(note)
-        } else {
-            AddNoteDialog.getInstance(pageViewModel.uiState.value.selectedAya?.id ?: return)
-        }
-        showDialog(dialog, "AddNoteDialog")
-    }
-
-    override fun onAddNote(note: Note?, isEditable: Boolean) {
-        requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        if (note != null) {
-            pageViewModel.saveNote(note)
-        }
-        val message = if (isEditable) R.string.note_edited else R.string.note_added
+    private fun onNoteSaved(note: Note, edited: Boolean) {
+        pageViewModel.saveNote(note)
+        val message = if (edited) R.string.note_edited else R.string.note_added
         Toast.makeText(activity, getString(message), Toast.LENGTH_LONG).show()
     }
 
-    override fun onDismissDialog() {
+    private fun onNoteEditorClosed() {
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
