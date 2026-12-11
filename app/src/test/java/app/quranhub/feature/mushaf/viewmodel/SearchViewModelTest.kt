@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.model.SearchModel
 import app.quranhub.feature.mushaf.interactor.SearchInteractor
+import app.quranhub.feature.mushaf.model.SearchFilters
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchEvent
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchUiState
 import app.quranhub.testutil.MainDispatcherRule
@@ -305,6 +306,87 @@ class SearchViewModelTest {
 
         assertEquals(SearchUiState(), viewModel.uiState.value)
     }
+
+    @Test
+    fun `a new search keeps showing the previous results while it loads`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val pending = CompletableDeferred<List<SearchModel>>()
+            interactor.onSearchAya = { query -> if (query == "first") result(1) else pending.await() }
+            viewModel.simpleSearch("first")
+            runCurrent()
+
+            viewModel.simpleSearch("second")
+            runCurrent()
+
+            assertEquals(SearchUiState(loading = true, results = result(1)), viewModel.uiState.value)
+        }
+
+    @Test
+    fun `searching a blank query clears the results without asking the interactor`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.onSearchAya = { result(1) }
+            viewModel.simpleSearch("first")
+            runCurrent()
+
+            viewModel.search(" ", SearchFilters(juz = 1))
+            runCurrent()
+
+            assertEquals(SearchUiState(loading = false, results = emptyList()), viewModel.uiState.value)
+            assertEquals(listOf("searchAya(first)"), interactor.calls)
+        }
+
+    @Test
+    fun `searching a blank query drops a pending search`() = runTest(mainDispatcherRule.dispatcher) {
+        val pending = CompletableDeferred<List<SearchModel>>()
+        interactor.onSearchAya = { pending.await() }
+        viewModel.search("first", SearchFilters())
+        runCurrent()
+
+        viewModel.search("", SearchFilters())
+        pending.complete(result(1))
+        runCurrent()
+
+        assertEquals(SearchUiState(loading = false, results = emptyList()), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `search without filters searches the whole mushaf`() = assertSearchCall(
+        SearchFilters(), "searchAya(q)"
+    )
+
+    @Test
+    fun `search with only a sura searches in that sura`() = assertSearchCall(
+        SearchFilters(sura = 55), "searchAyaInSura(q, 55)"
+    )
+
+    @Test
+    fun `search with only a juz searches in that juz`() = assertSearchCall(
+        SearchFilters(juz = 27), "searchAyaInGuz(q, 27)"
+    )
+
+    @Test
+    fun `search with a sura and juz searches in both`() = assertSearchCall(
+        SearchFilters(juz = 27, sura = 55), "searchWithSuraAndJuz(q, 55, 27)"
+    )
+
+    @Test
+    fun `search with a juz and hizb searches in the hizb`() = assertSearchCall(
+        SearchFilters(juz = 27, hizb = 2), "searchWithSuraAndJuzAndHizb(q, 0, 27, 2)"
+    )
+
+    @Test
+    fun `search with a juz hizb and quarter searches in the quarter`() = assertSearchCall(
+        SearchFilters(juz = 27, sura = 55, hizb = 2, quarter = 3),
+        "searchWithSuraAndJuzAndHizbQuarter(q, 55, 27, 2, 3)"
+    )
+
+    private fun assertSearchCall(filters: SearchFilters, expectedCall: String) =
+        runTest(mainDispatcherRule.dispatcher) {
+            viewModel.search("q", filters)
+            runCurrent()
+
+            assertEquals(listOf(expectedCall), interactor.calls)
+        }
 
     /** In-memory [SearchInteractor]: records every call and answers through overridable lambdas. */
     private class FakeSearchInteractor : SearchInteractor {

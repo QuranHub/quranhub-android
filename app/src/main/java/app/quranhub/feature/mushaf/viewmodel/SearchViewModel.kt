@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import app.quranhub.feature.mushaf.model.SearchFilters
 import kotlinx.coroutines.launch
 
 class SearchViewModel @JvmOverloads constructor(
@@ -44,6 +46,23 @@ class SearchViewModel @JvmOverloads constructor(
 
     private var surasJob: Job? = null
     private var searchJob: Job? = null
+
+    fun search(query: String, filters: SearchFilters) {
+        val (juz, sura, hizb, quarter) = filters
+        when {
+            query.isBlank() -> {
+                searchJob?.cancel()
+                _uiState.value = SearchUiState(results = emptyList())
+            }
+            juz != 0 && hizb != 0 && quarter != 0 ->
+                searchWithSuraAndJuzAndHizbQuarter(query, sura, juz, hizb, quarter)
+            juz != 0 && hizb != 0 -> searchWithSuraAndJuzAndHizb(query, sura, juz, hizb)
+            sura != 0 && juz != 0 -> searchWithSuraAndJuz(query, sura, juz)
+            sura != 0 -> searchWithSura(query, sura)
+            juz != 0 -> searchWithJuz(query, juz)
+            else -> simpleSearch(query)
+        }
+    }
 
     fun simpleSearch(input: String) = search { interactor.searchAya(input) }
 
@@ -97,7 +116,7 @@ class SearchViewModel @JvmOverloads constructor(
     private fun search(searchQuery: suspend () -> List<SearchModel>) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            _uiState.value = SearchUiState(loading = true)
+            _uiState.update { it.copy(loading = true) }
             try {
                 val results = searchQuery()
                 _uiState.value = SearchUiState(loading = false, results = results)
