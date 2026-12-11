@@ -195,8 +195,9 @@ private fun BarTextButton(text: String, align: TextAlign, onClick: () -> Unit, m
         modifier.height(48.dp).clickable(onClick = onClick).padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // Matches the all-caps text of the AppCompat borderless buttons the bar used.
         Text(
-            text,
+            text.uppercase(),
             Modifier.fillMaxWidth(),
             color = QuranhubColors.Primary,
             fontSize = 16.sp,
