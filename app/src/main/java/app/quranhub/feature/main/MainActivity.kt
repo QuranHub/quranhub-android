@@ -93,7 +93,7 @@ class MainActivity :
         initDrawer(this, slider, savedInstanceState)
         setupBackNavigation()
         if (savedInstanceState == null) {
-            viewModel.computeLaunchDestination(
+            viewModel.start(
                 intent.extras?.getBoolean(AyaAudioService.FROM_NOTIFICATION) == true,
             )
             observeLaunchDestination()
@@ -116,25 +116,14 @@ class MainActivity :
     }
 
     private fun observeLaunchDestination() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.launchEvents.collect { destination ->
-                    when (destination) {
-                        is MainViewModel.LaunchDestination.Notification -> {
-                            showMushafFragment(MushafFragment.newNotificationInstance(destination.ayaId))
-                        }
-
-                        is MainViewModel.LaunchDestination.LastReadPage -> {
-                            showMushafFragment(MushafFragment.newInstance(destination.pageNumber))
-                        }
-
-                        MainViewModel.LaunchDestination.Mushaf -> {
-                            showMushafFragment(MushafFragment())
-                        }
-                    }
-                }
+        val reader = viewModel.backStack.value.single() as Destination.Reader
+        showMushafFragment(
+            when {
+                reader.fromNotification -> MushafFragment.newNotificationInstance(reader.ayaId!!)
+                reader.page != null -> MushafFragment.newInstance(reader.page)
+                else -> MushafFragment()
             }
-        }
+        )
     }
 
     private fun showMushafFragment(fragment: MushafFragment) {
