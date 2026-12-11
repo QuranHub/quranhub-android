@@ -27,7 +27,5 @@ jobs:
       run: chmod +x gradlew
     - name: Build with Gradle
       run: ./gradlew build
-    # Skipped until the record-snapshots workflow has committed the first goldens.
     - name: Verify Paparazzi snapshots
-      if: hashFiles('app/src/test/snapshots/**/*.png') != ''
       run: ./gradlew verifyPaparazziDebug -Ppaparazzi
