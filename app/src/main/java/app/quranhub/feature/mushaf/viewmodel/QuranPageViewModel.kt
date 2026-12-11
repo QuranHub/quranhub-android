@@ -176,7 +176,6 @@ class QuranPageViewModel @JvmOverloads constructor(
 
     /** The actions menu's bookmark action removes the selected aya's bookmark, or picks one to add. */
     fun onBookmarkAction() {
-        dismissActionsMenu()
         if (_uiState.value.selectedAyaBookmarkType != null) removeBookmark() else loadBookmarkTypes()
     }
 

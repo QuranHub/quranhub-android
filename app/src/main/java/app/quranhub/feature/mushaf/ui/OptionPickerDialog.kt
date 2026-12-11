@@ -1,9 +1,5 @@
 package app.quranhub.feature.mushaf.ui
 
-import android.content.res.Configuration
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,17 +8,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.quranhub.R
 import app.quranhub.core.ui.dialogs.DialogFrame
+import app.quranhub.core.ui.dialogs.DialogSize
 import app.quranhub.core.ui.dialogs.OptionsList
+import app.quranhub.core.ui.dialogs.ScreenFractionDialog
+import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.core.ui.widget.SearchField
-
-private val SearchBoxGrey = Color(0xFFE0E0E0)
 
 /** The options containing [query], ignoring case, each with its index in [options]. */
 internal fun filterOptions(options: List<String>, query: String): List<IndexedValue<String>> =
@@ -37,16 +31,9 @@ fun OptionPickerDialog(
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var query by rememberSaveable { mutableStateOf("") }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(
-            Modifier
-                .fillMaxWidth(if (landscape) 0.5f else 0.8f)
-                .fillMaxHeight(if (landscape) 0.9f else 0.7f)
-        ) {
-            OptionPickerContent(title, filterOptions(options, query), selected, query, { query = it }, onPick)
-        }
+    ScreenFractionDialog(onDismiss, DialogSize(portraitHeight = 0.7f, landscapeHeight = 0.9f)) {
+        OptionPickerContent(title, filterOptions(options, query), selected, query, { query = it }, onPick)
     }
 }
 
@@ -65,7 +52,7 @@ internal fun OptionPickerContent(
             onQueryChange,
             Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp),
             hintColor = Color.White,
-            containerColor = SearchBoxGrey,
+            containerColor = QuranhubColors.SearchFieldGrey,
             textColor = Color.White,
             icon = R.drawable.search_bar_white_small_ic,
         )

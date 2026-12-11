@@ -1,8 +1,10 @@
 package app.quranhub.feature.mushaf.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.Note
+import app.quranhub.feature.mushaf.model.DisplayedNote
 import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteAudio
 import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteEditor
 import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteEditorEvent
@@ -37,7 +39,17 @@ class NoteEditorViewModelTest {
     private val recorder = FakeVoiceRecorder()
     private val player = FakeRecordingPlayer()
     private val dir by lazy { File(folder.root, "Note_Recorder") }
-    private val viewModel by lazy { NoteEditorViewModel(application, { dir }, recorder, { player }) }
+    private val savedState = SavedStateHandle()
+    private val viewModel by lazy { NoteEditorViewModel(application, savedState, { dir }, recorder, { player }) }
+
+    /** A view model rebuilt from [savedState], as after process death. */
+    private fun restoredViewModel() = NoteEditorViewModel(
+        application,
+        SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) }),
+        { dir },
+        FakeVoiceRecorder(),
+        { player },
+    )
 
     private fun recording(ayaId: Int) = File(dir, "$ayaId.3gp")
 
@@ -136,7 +148,7 @@ class NoteEditorViewModelTest {
 
         mainDispatcherRule.dispatcher.scheduler.advanceTimeBy(2001)
 
-        assertEquals(2, viewModel.state.value?.recordedSeconds)
+        assertEquals(2, viewModel.recordedSeconds.value)
     }
 
     @Test
@@ -296,5 +308,46 @@ class NoteEditorViewModelTest {
         viewModel.cancel()
 
         assertTrue(recorder.released && player.released)
+    }
+
+    @Test
+    fun `opening a listed note edits it`() {
+        viewModel.open(DisplayedNote(7, 1, "text", "", sura = 1, suraAya = 7, pureText = null, text = null, page = 1))
+
+        assertEquals(NoteEditor(ayaId = 7, editing = true, type = 1, text = "text"), viewModel.state.value)
+    }
+
+    @Test
+    fun `an open note and its draft survive process death`() {
+        viewModel.open(7, note = null)
+        viewModel.onTextChange("draft")
+
+        assertEquals(NoteEditor(ayaId = 7, editing = false, text = "draft"), restoredViewModel().state.value)
+    }
+
+    @Test
+    fun `a recording cut off by process death is dropped`() {
+        viewModel.open(7, note = null)
+        viewModel.startRecording()
+
+        assertEquals(NoteAudio.None, restoredViewModel().state.value?.audio)
+    }
+
+    @Test
+    fun `an attached recording reloads after process death`() {
+        viewModel.open(7, Note(7, 0, null, "voice.3gp"))
+        player.path = null
+
+        restoredViewModel()
+
+        assertEquals(recording(7).path, player.path)
+    }
+
+    @Test
+    fun `a closed editor stays closed after process death`() {
+        viewModel.open(7, note = null)
+        viewModel.cancel()
+
+        assertNull(restoredViewModel().state.value)
     }
 }

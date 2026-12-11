@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf.ui
 
 import android.content.res.Configuration
+import android.widget.Toast
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -8,9 +9,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.quranhub.core.data.Constants
 import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
@@ -31,6 +34,8 @@ fun MushafReaderRoute(
     recitationId: Int,
     onAction: (ReaderAction) -> Unit,
     onAyaAction: (AyaAction) -> Unit,
+    onRecordingSaved: (ayaId: Int, path: String) -> Unit,
+    onRecordingRemoved: (ayaId: Int) -> Unit,
     onTopBarPlaced: (Rect) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -46,18 +51,44 @@ fun MushafReaderRoute(
     state.repeatForm?.let { form ->
         AyaRepeatDialog(form, viewModel::editRepeat, viewModel::confirmRepeat, viewModel::dismissRepeat)
     }
-    RecorderDialogs(recorderViewModel)
+    RecorderDialogs(recorderViewModel, onRecordingSaved, onRecordingRemoved)
 }
 
 @Composable
-private fun RecorderDialogs(viewModel: VoiceRecorderViewModel) {
+private fun RecorderDialogs(
+    viewModel: VoiceRecorderViewModel,
+    onRecordingSaved: (ayaId: Int, path: String) -> Unit,
+    onRecordingRemoved: (ayaId: Int) -> Unit,
+) {
+    val context = LocalContext.current
     val recorder by viewModel.state.collectAsStateWithLifecycle()
-    val playback by viewModel.playbackState.collectAsStateWithLifecycle()
-    when (val current = recorder) {
+    val playback by viewModel.playback.state.collectAsStateWithLifecycle()
+    val seconds by viewModel.recordedSeconds.collectAsStateWithLifecycle()
+    val currentOnSaved by rememberUpdatedState(onRecordingSaved)
+    val currentOnRemoved by rememberUpdatedState(onRecordingRemoved)
+    val requestRecording = rememberRecordPermissionRequest(viewModel::onRecordPermissionGranted)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                VoiceRecorderViewModel.RecorderEvent.RequestRecordPermission -> requestRecording()
+                is VoiceRecorderViewModel.RecorderEvent.RecordingSaved -> currentOnSaved(event.ayaId, event.path)
+                is VoiceRecorderViewModel.RecorderEvent.RecordingRemoved -> currentOnRemoved(event.ayaId)
+                is VoiceRecorderViewModel.RecorderEvent.ShowMessage ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    when (recorder) {
         is VoiceRecorderViewModel.AyaRecorder.Recording ->
-            AyaRecorderDialog(current.seconds, viewModel::stopRecording, viewModel::close)
+            AyaRecorderDialog(seconds, viewModel::stopRecording, viewModel::close)
         is VoiceRecorderViewModel.AyaRecorder.Player -> playback?.let {
-            AyaRecorderPlayerDialog(it, viewModel::togglePlay, viewModel::seekTo, viewModel::deleteRecording, viewModel::close)
+            AyaRecorderPlayerDialog(
+                it,
+                viewModel.playback::togglePlay,
+                viewModel.playback::seekTo,
+                viewModel::deleteRecording,
+                viewModel::close,
+            )
         }
         null -> Unit
     }

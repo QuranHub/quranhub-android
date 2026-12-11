@@ -1,21 +1,17 @@
 package app.quranhub.feature.mushaf.fragments
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -66,15 +62,6 @@ import me.toptas.fancyshowcase.FancyShowCaseView
 import me.toptas.fancyshowcase.FocusShape
 
 class MushafFragment : Fragment(), ReciterSelectionListener, AudioDownloadListener {
-
-    private val requestRecordingPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            if (isGranted) {
-                startAyaRecording()
-            } else {
-                Toast.makeText(activity, getString(R.string.accept_perm), Toast.LENGTH_LONG).show()
-            }
-        }
 
     private val viewModel: MushafViewModel by viewModels()
 
@@ -128,6 +115,8 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AudioDownloadListen
                         recitationId = recitationId,
                         onAction = ::onReaderAction,
                         onAyaAction = ::onAyaAction,
+                        onRecordingSaved = ::onRecordingSaved,
+                        onRecordingRemoved = ::onRecordingRemoved,
                         onTopBarPlaced = viewModel::onTopBarPlaced,
                     )
                     NoteEditorRoute(noteEditor, ::onNoteSaved, ::onNoteEditorClosed)
@@ -216,18 +205,6 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AudioDownloadListen
                                 setupMus7afShowcase(event.topBar)
                             is MushafViewModel.MushafEvent.StartRepeat ->
                                 onAyasRepeat(event.repeat)
-                        }
-                    }
-                }
-                launch {
-                    recorderViewModel.events.collect { event ->
-                        when (event) {
-                            is VoiceRecorderViewModel.RecorderEvent.RecordingSaved ->
-                                onRecordingSaved(event.ayaId, event.path)
-                            is VoiceRecorderViewModel.RecorderEvent.RecordingRemoved ->
-                                onRecordingRemoved(event.ayaId)
-                            is VoiceRecorderViewModel.RecorderEvent.ShowMessage ->
-                                Toast.makeText(activity, event.message, Toast.LENGTH_LONG).show()
                         }
                     }
                 }
@@ -393,8 +370,7 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AudioDownloadListen
     @SuppressLint("SourceLockedOrientationActivity")
     private fun onNoteClick() {
         val pageState = pageViewModel.uiState.value
-        val ayaId = pageState.selectedAyaNote?.ayaId ?: pageState.selectedAya?.id ?: return
-        noteEditor.open(ayaId, pageState.selectedAyaNote)
+        noteEditor.open(pageState.selectedAya?.id ?: return, pageState.selectedAyaNote)
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
@@ -530,16 +506,7 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AudioDownloadListen
     }
 
     private fun getRecordingPerm() {
-        val permission = Manifest.permission.RECORD_AUDIO
-        if (ContextCompat.checkSelfPermission(
-                requireActivity(),
-                permission
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            startAyaRecording()
-        } else {
-            requestRecordingPermissionLauncher.launch(permission)
-        }
+        recorderViewModel.requestRecording(ayaId)
     }
 
     /**
@@ -559,11 +526,6 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AudioDownloadListen
             if (useParentFragmentManager) parentFragmentManager else childFragmentManager
         if (fragmentManager.isStateSaved) return
         dialog.show(fragmentManager, tag)
-    }
-
-    // start voice recording of selected aya
-    private fun startAyaRecording() {
-        recorderViewModel.startRecording(ayaId)
     }
 
     private fun onRecordingSaved(ayaId: Int, path: String) {
