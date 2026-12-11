@@ -6,7 +6,6 @@ import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.AyaBookmark
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.model.HizbQuarterDataModel
-import app.quranhub.feature.mushaf.dialogs.BookmarkEditDialog
 import app.quranhub.feature.mushaf.interactor.BookmarksInteractor
 import app.quranhub.feature.mushaf.model.DisplayableBookmark
 import app.quranhub.feature.mushaf.viewmodel.BookmarksViewModel.BookmarksEvent
@@ -78,7 +77,7 @@ class BookmarksViewModelTest {
             val viewModel = BookmarksViewModel(application, interactor)
 
             assertEquals(BookmarksUiState(loading = true, isListEditable = false), viewModel.uiState.value)
-            assertEquals(BookmarkEditDialog.ALL_BOOKMARK_FILTER, viewModel.uiState.value.filterType)
+            assertEquals(BookmarksViewModel.ALL_BOOKMARK_FILTER, viewModel.uiState.value.filterType)
         }
 
     @Test
@@ -377,6 +376,41 @@ class BookmarksViewModelTest {
 
         assertEquals(before.copy(filterType = 2), viewModel.uiState.value)
         assertEquals(1, interactor.getBookmarksCalls)
+    }
+
+    private fun displayable(id: Int, type: Int, ayaContent: String) =
+        DisplayableBookmark(bookmarkId = id, bookmarkType = type, ayaContent = ayaContent)
+
+    private val listed = listOf(
+        displayable(1, type = 1, ayaContent = "In the Name of Allah"),
+        displayable(2, type = 2, ayaContent = "All praise is for Allah"),
+        displayable(3, type = 2, ayaContent = "Guide us"),
+    )
+
+    @Test
+    fun `visible bookmarks are all of them without a query or a type`() {
+        assertEquals(listed, BookmarksUiState(bookmarks = listed).visibleBookmarks)
+    }
+
+    @Test
+    fun `visible bookmarks are those whose aya text contains the query ignoring case`() {
+        val state = BookmarksUiState(bookmarks = listed, searchQuery = "allah")
+
+        assertEquals(listOf(1, 2), state.visibleBookmarks.map { it.bookmarkId })
+    }
+
+    @Test
+    fun `visible bookmarks are those of the selected type`() {
+        val state = BookmarksUiState(bookmarks = listed, filterType = 2)
+
+        assertEquals(listOf(2, 3), state.visibleBookmarks.map { it.bookmarkId })
+    }
+
+    @Test
+    fun `visible bookmarks match both the query and the selected type`() {
+        val state = BookmarksUiState(bookmarks = listed, searchQuery = "allah", filterType = 2)
+
+        assertEquals(listOf(2), state.visibleBookmarks.map { it.bookmarkId })
     }
 
     // endregion
