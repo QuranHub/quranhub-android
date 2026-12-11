@@ -1,0 +1,239 @@
+package app.quranhub.feature.mushaf.ui
+
+import android.content.res.Configuration
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import app.quranhub.R
+import app.quranhub.core.data.model.SearchModel
+import app.quranhub.core.ui.theme.QuranhubColors
+import app.quranhub.core.ui.widget.SearchField
+import app.quranhub.feature.mushaf.model.SearchFilters
+import app.quranhub.feature.mushaf.viewmodel.SearchViewModel
+import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchEvent
+import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchUiState
+
+@Composable
+fun SearchRoute(
+    viewModel: SearchViewModel,
+    query: String,
+    filters: SearchFilters,
+    filtersShown: Boolean,
+    onMenuClick: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onToggleFilters: () -> Unit,
+    onJuzClick: () -> Unit,
+    onSuraClick: () -> Unit,
+    onHizbClick: () -> Unit,
+    onQuarterClick: () -> Unit,
+    onResultClick: (SearchModel) -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { event ->
+                when (event) {
+                    is SearchEvent.ShowError -> Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    SearchScreen(
+        state, query, filters, filtersShown, onMenuClick, onQueryChange, onToggleFilters,
+        onJuzClick, onSuraClick, onHizbClick, onQuarterClick, onResultClick,
+    )
+}
+
+@Composable
+fun SearchScreen(
+    state: SearchUiState,
+    query: String,
+    filters: SearchFilters,
+    filtersShown: Boolean,
+    onMenuClick: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onToggleFilters: () -> Unit,
+    onJuzClick: () -> Unit,
+    onSuraClick: () -> Unit,
+    onHizbClick: () -> Unit,
+    onQuarterClick: () -> Unit,
+    onResultClick: (SearchModel) -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(Color.White)) {
+        ListToolbar {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ToolbarIcon(R.drawable.ic_menu_white_24dp, null, onMenuClick)
+                    Text(
+                        stringResource(R.string.search),
+                        Modifier.padding(start = 24.dp),
+                        color = Color.White,
+                        fontSize = 18.sp,
+                    )
+                }
+                Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ToolbarIcon(
+                        R.drawable.filter_more_gold_ic,
+                        stringResource(R.string.title_options_dialog_filter_guz2_index),
+                        onToggleFilters,
+                        Modifier.size(24.dp),
+                    )
+                    SearchField(
+                        query,
+                        onQueryChange,
+                        Modifier.padding(start = 8.dp),
+                        hintColor = SearchHint,
+                        fontSize = 18.sp,
+                        onClear = { onQueryChange("") },
+                    )
+                }
+                if (filtersShown) {
+                    SearchFilterBar(filters, onJuzClick, onSuraClick, onHizbClick, onQuarterClick)
+                }
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val results = state.results.orEmpty()
+            if (results.isEmpty()) {
+                if (!state.loading) EmptyListMessage(stringResource(R.string.no_search_result), 16.sp, SecondaryText)
+            } else {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
+                    items(results) { AyaSearchRow(it) { onResultClick(it) } }
+                }
+            }
+            if (state.loading) ListLoading()
+        }
+    }
+}
+
+/** Two rows of two in portrait, one row of four in landscape. */
+@Composable
+private fun SearchFilterBar(
+    filters: SearchFilters,
+    onJuzClick: () -> Unit,
+    onSuraClick: () -> Unit,
+    onHizbClick: () -> Unit,
+    onQuarterClick: () -> Unit,
+) {
+    val juz = if (filters.juz == 0) {
+        stringResource(R.string.chapter)
+    } else {
+        stringArrayResource(R.array.agza2_name)[filters.juz - 1].substringAfter(' ')
+    }
+    val sura = if (filters.sura == 0) {
+        stringResource(R.string.sura)
+    } else {
+        stringArrayResource(R.array.sura_name)[filters.sura - 1]
+    }
+    val hizb = if (filters.hizb == 0) {
+        stringResource(R.string.hizb)
+    } else {
+        stringArrayResource(R.array.hezb_name)[filters.hizb - 1]
+    }
+    val quarter = if (filters.quarter == 0) {
+        stringResource(R.string.rub3)
+    } else {
+        stringArrayResource(R.array.quarter_name)[filters.quarter - 1]
+    }
+    val cells: List<@Composable (Modifier) -> Unit> = listOf(
+        { FilterCell(juz, onJuzClick, it) },
+        { FilterCell(sura, onSuraClick, it) },
+        { FilterCell(hizb, onHizbClick, it) },
+        { FilterCell(quarter, onQuarterClick, it) },
+    )
+    Column(Modifier.padding(bottom = 14.dp)) {
+        if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            Row { cells.forEach { it(Modifier.weight(1f)) } }
+        } else {
+            Row { cells.take(2).forEach { it(Modifier.weight(1f)) } }
+            Row(Modifier.padding(top = 19.dp)) { cells.drop(2).forEach { it(Modifier.weight(1f)) } }
+        }
+    }
+}
+
+@Composable
+private fun FilterCell(label: String, onClick: () -> Unit, modifier: Modifier) {
+    Box(modifier.clickable(onClick = onClick)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
+            Text(label, color = Color.White, fontSize = 14.sp, maxLines = 1)
+            HorizontalDivider(thickness = 1.dp, color = QuranhubColors.Accent)
+        }
+        Image(
+            painterResource(R.drawable.dropdown_arrow_gold_small_ic),
+            null,
+            Modifier.align(Alignment.CenterEnd).padding(end = 22.dp).size(12.dp),
+        )
+    }
+}
+
+/** A matched aya with its juz, hizb, quarter, sura and page; also lists a topic's ayas. */
+@Composable
+internal fun AyaSearchRow(aya: SearchModel, onClick: () -> Unit) {
+    val text = listText(14.sp)
+    val small = listText(12.sp)
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+            AyaText(aya.pureText.orEmpty(), Modifier.weight(1f).padding(start = 8.dp, end = 24.dp))
+            Text(stringResource(R.string.aya), Modifier.padding(end = 8.dp), style = text)
+            Text(aya.suraAya.toString(), Modifier.padding(end = 16.dp), style = text)
+        }
+        Row(
+            Modifier.fillMaxWidth().footerBackground().padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.chapter), Modifier.padding(start = 12.dp), style = small)
+            Text(aya.juz.toString(), Modifier.padding(start = 2.dp), style = small)
+            Text(stringResource(R.string.hizb), Modifier.padding(start = 12.dp), style = small)
+            Text(aya.hezb.toString(), Modifier.padding(start = 2.dp), style = small)
+            Text(stringResource(R.string.rub3), Modifier.padding(start = 12.dp), style = small)
+            Text(aya.quarter.toString(), Modifier.padding(start = 2.dp), style = small)
+            Spacer(Modifier.weight(0.4f))
+            OrnamentedSuraName(
+                stringArrayResource(R.array.sura_name)[aya.sura - 1],
+                small.copy(fontWeight = FontWeight.Bold),
+                Modifier.size(16.dp),
+                Modifier.padding(horizontal = 8.dp),
+            )
+            Spacer(Modifier.weight(0.6f))
+            Text(stringResource(R.string.page), Modifier.padding(end = 2.dp), style = small)
+            Text(aya.page.toString(), Modifier.padding(end = 12.dp), style = small)
+        }
+    }
+}
