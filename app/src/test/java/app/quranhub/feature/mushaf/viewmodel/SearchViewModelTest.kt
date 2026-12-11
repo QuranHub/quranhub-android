@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.model.SearchModel
@@ -15,11 +16,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,7 +36,8 @@ class SearchViewModelTest {
     private val errorMessage = "search failed"
     private val application = fakeApplication(strings = mapOf(R.string.search_failed to errorMessage))
     private val interactor = FakeSearchInteractor()
-    private val viewModel = SearchViewModel(application, interactor)
+    private val savedState = SavedStateHandle()
+    private val viewModel = SearchViewModel(application, savedState, interactor)
 
     private fun result(vararg ids: Int) = ids.map { SearchModel(id = it) }
 
@@ -51,7 +56,7 @@ class SearchViewModelTest {
             viewModel.uiState.test {
                 assertEquals(SearchUiState(), awaitItem())
 
-                viewModel.simpleSearch("query")
+                viewModel.onQueryChange("query")
                 runCurrent()
                 assertEquals(SearchUiState(loading = true), awaitItem())
 
@@ -66,7 +71,7 @@ class SearchViewModelTest {
         runTest(mainDispatcherRule.dispatcher) {
             interactor.onSearchAya = { emptyList() }
 
-            viewModel.simpleSearch("query")
+            viewModel.onQueryChange("query")
             runCurrent()
 
             assertEquals(SearchUiState(loading = false, results = emptyList()), viewModel.uiState.value)
@@ -79,9 +84,9 @@ class SearchViewModelTest {
             val second = CompletableDeferred<List<SearchModel>>()
             interactor.onSearchAya = { query -> if (query == "first") first.await() else second.await() }
 
-            viewModel.simpleSearch("first")
+            viewModel.onQueryChange("first")
             runCurrent()
-            viewModel.simpleSearch("second")
+            viewModel.onQueryChange("second")
             runCurrent()
             second.complete(result(2))
             runCurrent()
@@ -98,9 +103,9 @@ class SearchViewModelTest {
             interactor.onSearchAya = { query -> if (query == "first") first.await() else emptyList() }
 
             viewModel.events.test {
-                viewModel.simpleSearch("first")
+                viewModel.onQueryChange("first")
                 runCurrent()
-                viewModel.simpleSearch("second")
+                viewModel.onQueryChange("second")
                 runCurrent()
 
                 assertEquals(SearchUiState(loading = false, results = emptyList()), viewModel.uiState.value)
@@ -114,7 +119,7 @@ class SearchViewModelTest {
             interactor.onSearchAya = { throw IllegalStateException("db closed") }
 
             viewModel.events.test {
-                viewModel.simpleSearch("query")
+                viewModel.onQueryChange("query")
                 runCurrent()
 
                 assertEquals(SearchEvent.ShowError(errorMessage), awaitItem())
@@ -126,10 +131,10 @@ class SearchViewModelTest {
     fun `failing search discards the results of the previous search`() =
         runTest(mainDispatcherRule.dispatcher) {
             interactor.onSearchAya = { query -> if (query == "ok") result(1) else throw IllegalStateException() }
-            viewModel.simpleSearch("ok")
+            viewModel.onQueryChange("ok")
             runCurrent()
 
-            viewModel.simpleSearch("boom")
+            viewModel.onQueryChange("boom")
             runCurrent()
 
             assertNull(viewModel.uiState.value.results)
@@ -138,10 +143,10 @@ class SearchViewModelTest {
     @Test
     fun `search works again after a failure`() = runTest(mainDispatcherRule.dispatcher) {
         interactor.onSearchAya = { query -> if (query == "boom") throw IllegalStateException() else result(7) }
-        viewModel.simpleSearch("boom")
+        viewModel.onQueryChange("boom")
         runCurrent()
 
-        viewModel.simpleSearch("ok")
+        viewModel.onQueryChange("ok")
         runCurrent()
 
         assertEquals(SearchUiState(loading = false, results = result(7)), viewModel.uiState.value)
@@ -153,7 +158,7 @@ class SearchViewModelTest {
             interactor.onSearchAya = { throw CancellationException("cancelled") }
 
             viewModel.events.test {
-                viewModel.simpleSearch("query")
+                viewModel.onQueryChange("query")
                 runCurrent()
 
                 expectNoEvents()
@@ -171,71 +176,20 @@ class SearchViewModelTest {
         runTest(mainDispatcherRule.dispatcher) {
             interactor.onSearchAya = { throw CancellationException("cancelled") }
 
-            viewModel.simpleSearch("query")
+            viewModel.onQueryChange("query")
             runCurrent()
 
             assertEquals(SearchUiState(loading = true), viewModel.uiState.value)
         }
 
     @Test
-    fun `simple search forwards the query`() = runTest(mainDispatcherRule.dispatcher) {
-        viewModel.simpleSearch("rahman")
-        runCurrent()
-
-        assertEquals(listOf("searchAya(rahman)"), interactor.calls)
-    }
-
-    @Test
-    fun `search with sura forwards the query and sura number`() = runTest(mainDispatcherRule.dispatcher) {
-        viewModel.searchWithSura("rahman", suraNumber = 55)
-        runCurrent()
-
-        assertEquals(listOf("searchAyaInSura(rahman, 55)"), interactor.calls)
-    }
-
-    @Test
-    fun `search with juz forwards the query and juz number`() = runTest(mainDispatcherRule.dispatcher) {
-        viewModel.searchWithJuz("rahman", juzNumber = 27)
-        runCurrent()
-
-        assertEquals(listOf("searchAyaInGuz(rahman, 27)"), interactor.calls)
-    }
-
-    @Test
-    fun `search with sura and juz forwards both selections in order`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            viewModel.searchWithSuraAndJuz("rahman", selectedSura = 55, selectedJuz = 27)
-            runCurrent()
-
-            assertEquals(listOf("searchWithSuraAndJuz(rahman, 55, 27)"), interactor.calls)
-        }
-
-    @Test
-    fun `search with sura juz and hezb forwards all selections in order`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            viewModel.searchWithSuraAndJuzAndHizb("rahman", selectedSura = 55, selectedJuz = 27, selectedHezb = 2)
-            runCurrent()
-
-            assertEquals(listOf("searchWithSuraAndJuzAndHizb(rahman, 55, 27, 2)"), interactor.calls)
-        }
-
-    @Test
-    fun `search with sura juz hezb and quarter forwards all selections in order`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            viewModel.searchWithSuraAndJuzAndHizbQuarter(
-                "rahman", selectedSura = 55, selectedJuz = 27, selectedHezb = 2, selectedQuarter = 3
-            )
-            runCurrent()
-
-            assertEquals(listOf("searchWithSuraAndJuzAndHizbQuarter(rahman, 55, 27, 2, 3)"), interactor.calls)
-        }
-
-    @Test
     fun `search by sura juz and hezb publishes the interactor results`() =
         runTest(mainDispatcherRule.dispatcher) {
             interactor.onSearchWithSuraAndJuzAndHizb = { result(5) }
+            viewModel.pickJuz(1)
+            viewModel.pickHizb(1)
 
-            viewModel.searchWithSuraAndJuzAndHizb("q", 0, 1, 1)
+            viewModel.onQueryChange("q")
             runCurrent()
 
             assertEquals(SearchUiState(loading = false, results = result(5)), viewModel.uiState.value)
@@ -250,7 +204,7 @@ class SearchViewModelTest {
             viewModel.suras.test {
                 assertNull(awaitItem())
 
-                viewModel.getChapterSuras(1)
+                viewModel.pickJuz(1)
                 runCurrent()
                 suras.emit(listOf(1, 2))
                 assertEquals(listOf(1, 2), awaitItem())
@@ -267,10 +221,10 @@ class SearchViewModelTest {
             val chapter2 = MutableSharedFlow<List<Int>>()
             interactor.surasByChapter[1] = chapter1
             interactor.surasByChapter[2] = chapter2
-            viewModel.getChapterSuras(1)
+            viewModel.pickJuz(1)
             runCurrent()
 
-            viewModel.getChapterSuras(2)
+            viewModel.pickJuz(2)
             runCurrent()
             chapter2.emit(listOf(3, 4))
             runCurrent()
@@ -285,11 +239,11 @@ class SearchViewModelTest {
         runTest(mainDispatcherRule.dispatcher) {
             interactor.surasByChapter[1] = flow { emit(listOf(1)) }
             interactor.surasByChapter[2] = flow { throw IllegalStateException("db closed") }
-            viewModel.getChapterSuras(1)
+            viewModel.pickJuz(1)
             runCurrent()
 
             viewModel.events.test {
-                viewModel.getChapterSuras(2)
+                viewModel.pickJuz(2)
                 runCurrent()
 
                 assertEquals(SearchEvent.ShowError(errorMessage), awaitItem())
@@ -298,24 +252,14 @@ class SearchViewModelTest {
         }
 
     @Test
-    fun `chapter suras failure does not touch the search state`() = runTest(mainDispatcherRule.dispatcher) {
-        interactor.surasByChapter[1] = flow { throw IllegalStateException("db closed") }
-
-        viewModel.getChapterSuras(1)
-        runCurrent()
-
-        assertEquals(SearchUiState(), viewModel.uiState.value)
-    }
-
-    @Test
     fun `a new search keeps showing the previous results while it loads`() =
         runTest(mainDispatcherRule.dispatcher) {
             val pending = CompletableDeferred<List<SearchModel>>()
             interactor.onSearchAya = { query -> if (query == "first") result(1) else pending.await() }
-            viewModel.simpleSearch("first")
+            viewModel.onQueryChange("first")
             runCurrent()
 
-            viewModel.simpleSearch("second")
+            viewModel.onQueryChange("second")
             runCurrent()
 
             assertEquals(SearchUiState(loading = true, results = result(1)), viewModel.uiState.value)
@@ -325,10 +269,10 @@ class SearchViewModelTest {
     fun `searching a blank query clears the results without asking the interactor`() =
         runTest(mainDispatcherRule.dispatcher) {
             interactor.onSearchAya = { result(1) }
-            viewModel.simpleSearch("first")
+            viewModel.onQueryChange("first")
             runCurrent()
 
-            viewModel.search(" ", SearchFilters(juz = 1))
+            viewModel.onQueryChange(" ")
             runCurrent()
 
             assertEquals(SearchUiState(loading = false, results = emptyList()), viewModel.uiState.value)
@@ -339,14 +283,142 @@ class SearchViewModelTest {
     fun `searching a blank query drops a pending search`() = runTest(mainDispatcherRule.dispatcher) {
         val pending = CompletableDeferred<List<SearchModel>>()
         interactor.onSearchAya = { pending.await() }
-        viewModel.search("first", SearchFilters())
+        viewModel.onQueryChange("first")
         runCurrent()
 
-        viewModel.search("", SearchFilters())
+        viewModel.onQueryChange("")
         pending.complete(result(1))
         runCurrent()
 
         assertEquals(SearchUiState(loading = false, results = emptyList()), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `changing the query publishes it`() {
+        viewModel.onQueryChange("rahman")
+
+        assertEquals("rahman", viewModel.query.value)
+    }
+
+    @Test
+    fun `filters start hidden`() {
+        assertFalse(viewModel.filtersShown.value)
+    }
+
+    @Test
+    fun `toggling the filters shows them`() {
+        viewModel.toggleFilters()
+
+        assertTrue(viewModel.filtersShown.value)
+    }
+
+    @Test
+    fun `toggling the filters twice hides them`() {
+        viewModel.toggleFilters()
+        viewModel.toggleFilters()
+
+        assertFalse(viewModel.filtersShown.value)
+    }
+
+    @Test
+    fun `picking a new juz searches again`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.onQueryChange("q")
+        runCurrent()
+        interactor.calls.clear()
+
+        viewModel.pickJuz(27)
+        runCurrent()
+
+        assertEquals(listOf("searchAyaInGuz(q, 27)"), interactor.calls)
+    }
+
+    @Test
+    fun `picking the same juz again does not search again`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.pickJuz(27)
+        viewModel.onQueryChange("q")
+        runCurrent()
+        interactor.calls.clear()
+
+        viewModel.pickJuz(27)
+        runCurrent()
+
+        assertEquals(emptyList<String>(), interactor.calls)
+    }
+
+    @Test
+    fun `picking the same juz again resets the sura`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.pickJuz(27)
+        runCurrent()
+        viewModel.pickSura(0)
+
+        viewModel.pickJuz(27)
+
+        assertEquals(SearchFilters(juz = 27), viewModel.filters.value)
+    }
+
+    @Test
+    fun `picking a juz loads its suras`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.pickJuz(27)
+        runCurrent()
+
+        assertEquals(listOf(27), interactor.chaptersRequested)
+    }
+
+    @Test
+    fun `picking all juz does not load suras`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.pickJuz(0)
+        runCurrent()
+
+        assertEquals(emptyList<Int>(), interactor.chaptersRequested)
+    }
+
+    @Test
+    fun `with a juz picked the sura option maps through the juz suras`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.surasByChapter[27] = flowOf(listOf(51, 52))
+        viewModel.pickJuz(27)
+        runCurrent()
+
+        viewModel.pickSura(1)
+
+        assertEquals(52, viewModel.filters.value.sura)
+    }
+
+    @Test
+    fun `picking a sura before the juz suras load keeps the filters`() {
+        viewModel.pickJuz(27)
+
+        viewModel.pickSura(0)
+
+        assertEquals(SearchFilters(juz = 27), viewModel.filters.value)
+    }
+
+    @Test
+    fun `picking a quarter searches again`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.pickJuz(27)
+        viewModel.pickHizb(2)
+        viewModel.onQueryChange("q")
+        runCurrent()
+        interactor.calls.clear()
+
+        viewModel.pickQuarter(3)
+        runCurrent()
+
+        assertEquals(listOf("searchWithSuraAndJuzAndHizbQuarter(q, 0, 27, 2, 3)"), interactor.calls)
+    }
+
+    @Test
+    fun `query and filters are restored from the saved state`() {
+        viewModel.onQueryChange("q")
+        viewModel.pickJuz(27)
+        viewModel.pickHizb(2)
+
+        val restored = SearchViewModel(
+            application,
+            SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) }),
+            interactor,
+        )
+
+        assertEquals("q" to SearchFilters(juz = 27, hizb = 2), restored.query.value to restored.filters.value)
     }
 
     @Test
@@ -382,7 +454,13 @@ class SearchViewModelTest {
 
     private fun assertSearchCall(filters: SearchFilters, expectedCall: String) =
         runTest(mainDispatcherRule.dispatcher) {
-            viewModel.search("q", filters)
+            if (filters.juz != 0) viewModel.pickJuz(filters.juz)
+            runCurrent()
+            if (filters.sura != 0) viewModel.pickSura(if (filters.juz == 0) filters.sura else 0)
+            if (filters.hizb != 0) viewModel.pickHizb(filters.hizb)
+            if (filters.quarter != 0) viewModel.pickQuarter(filters.quarter)
+
+            viewModel.onQueryChange("q")
             runCurrent()
 
             assertEquals(listOf(expectedCall), interactor.calls)
@@ -411,8 +489,13 @@ class SearchViewModelTest {
             return emptyList()
         }
 
-        override fun getSurasInChapter(chapter: Int): Flow<List<Int>> =
-            surasByChapter.getValue(chapter)
+        val chaptersRequested = mutableListOf<Int>()
+
+        /** Unseeded chapters hold only sura 55. */
+        override fun getSurasInChapter(chapter: Int): Flow<List<Int>> {
+            chaptersRequested += chapter
+            return surasByChapter[chapter] ?: flowOf(listOf(55))
+        }
 
         override suspend fun searchWithSuraAndJuz(
             inputSearch: String,

@@ -153,7 +153,7 @@ private fun Paparazzi.search(
     filtersShown: Boolean = false,
     rtl: Boolean = false,
 ) = screen(rtl) {
-    SearchScreen(state, query, filters, filtersShown, {}, {}, {}, {}, {}, {}, {}, {})
+    SearchScreen(state, query, filters, filtersShown, {}, {}, {}, {}, {})
 }
 
 private fun Paparazzi.topics(state: SubjectsUiState, rtl: Boolean = false) = screen(rtl) {
