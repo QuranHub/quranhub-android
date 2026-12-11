@@ -450,7 +450,6 @@
     <string name="warsh_recitation">Warsh from Nafi\'</string>
     <string name="app_lang_setting_dialog_title">Choose application language</string>
     <string name="recitation_setting_dialog_title">Choose Quran recitation</string>
-    <string name="title_activity_first_time_wizard">First-time Wizard</string>
     <string name="first_wizard_title_app_language_step">Choose application language</string>
 
     <string name="first_wizard_title_translation_languages_step">Choose Quran translations language</string>

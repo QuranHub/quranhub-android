@@ -33,7 +33,9 @@ class MainActivity : BaseActivity() {
         notificationPermissionDelegate = NotificationPermissionDelegate(this)
         viewModel.start(
             fromNotification = intent.fromNotification(),
-            reopenSettings = intent.getBooleanExtra(EXTRA_REOPEN_SETTINGS, false),
+            // The extra stays on the task's root intent, so a relaunch from Recents ignores it.
+            reopenSettings = intent.getBooleanExtra(EXTRA_REOPEN_SETTINGS, false) &&
+                intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0,
         )
         setContent {
             QuranhubTheme {
