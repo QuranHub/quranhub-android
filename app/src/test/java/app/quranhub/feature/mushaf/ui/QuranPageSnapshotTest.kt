@@ -1,0 +1,67 @@
+package app.quranhub.feature.mushaf.ui
+
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import app.quranhub.core.data.Constants.Recitation
+import app.quranhub.core.ui.theme.QuranhubTheme
+import app.quranhub.feature.mushaf.geometry.AyaPoint
+import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
+import app.quranhub.testutil.snapshotPaparazzi
+import org.junit.Rule
+import org.junit.Test
+
+private const val PAGE = 224
+
+// Aya end markers of page 224 (x, y, xw, yw) from mushaf_metadata.db.
+private val Page224Ayas = listOf(
+    intArrayOf(362, 233, 254, 160),
+    intArrayOf(229, 303, 156, 220),
+    intArrayOf(387, 375, 247, 282),
+    intArrayOf(494, 515, 360, 408),
+    intArrayOf(85, 585, 539, 531),
+    intArrayOf(85, 655, 46, 533),
+    intArrayOf(85, 725, 539, 654),
+    intArrayOf(84, 936, 539, 838),
+    intArrayOf(85, 1076, 45, 907),
+)
+
+class QuranPageSnapshotTest {
+    @get:Rule
+    val paparazzi = snapshotPaparazzi()
+
+    private fun page(recitationId: Int, image: String, nightMode: Boolean) {
+        val bitmap = javaClass.getResourceAsStream("/mushaf/$image")!!.use(BitmapFactory::decodeStream)
+        val geometry = MushafPageGeometry(PAGE, recitationId)
+        val points: List<AyaPoint> = Page224Ayas.map { (x, y, xw, yw) -> geometry.ayaPoint(x, y, xw, yw) }
+        paparazzi.snapshot {
+            QuranhubTheme {
+                QuranPage(
+                    page = PAGE,
+                    recitationId = recitationId,
+                    painter = BitmapPainter(bitmap.asImageBitmap()),
+                    status = PageImageStatus.Loaded,
+                    ayaPoints = points,
+                    selectedIndex = 3,
+                    nightMode = nightMode,
+                    zoom = 1f,
+                    busy = false,
+                    onTap = {},
+                    onLongPress = { _, _ -> },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `hafs page with a highlighted aya`() = page(Recitation.HAFS_ID, "hafs-224.jpg", nightMode = false)
+
+    @Test
+    fun `hafs page with a highlighted aya at night`() = page(Recitation.HAFS_ID, "hafs-224.jpg", nightMode = true)
+
+    @Test
+    fun `warsh page with a highlighted aya`() = page(Recitation.WARSH_ID, "warsh-224.png", nightMode = false)
+
+    @Test
+    fun `warsh page with a highlighted aya at night`() = page(Recitation.WARSH_ID, "warsh-224.png", nightMode = true)
+}
