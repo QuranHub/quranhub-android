@@ -11,13 +11,16 @@ import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
 import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafEvent
+import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.TranslationPanel
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
 import io.mockk.every
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -34,11 +37,20 @@ class MushafViewModelTest {
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val pageInfoFailed = "page info failed"
+    private val noBooks = "no downloaded books"
+    private val chooseBook = "choose a book"
+    private val muyassar = "muyassar"
 
     /** Backs the app's SharedPreferences with in-memory stores so `AppPreferencesManager` works. */
     private val preferences = InMemoryPreferencesApplication()
     private val application: Application = fakeApplication(
-        strings = mapOf(R.string.page_info_failed to pageInfoFailed)
+        strings = mapOf(
+            R.string.page_info_failed to pageInfoFailed,
+            R.string.no_downloaded_books to noBooks,
+            R.string.choose_book to chooseBook,
+            R.string.translation_muyassar to muyassar,
+        ),
+        stringArrays = mapOf(R.array.sura_name to arrayOf("Al-Fatihah", "Al-Baqarah")),
     ).also { app ->
         every { app.getSharedPreferences(any(), any()) } answers {
             preferences.getSharedPreferences(firstArg(), secondArg())
@@ -502,38 +514,176 @@ class MushafViewModelTest {
 
     // endregion
 
-    // region tafseer and translation books
+    // region translation panel
+
+    private fun ayaWithTafseer(id: Int) = aya(id).copy(sura = 2, suraAya = id + 10, tafseer = "own tafseer of $id")
+
+    private fun chooseTranslation(language: String, bookId: String? = null) {
+        AppPreferencesManager.persistQuranTranslationLanguage(application, language)
+        if (bookId != null) AppPreferencesManager.persistQuranTranslationBook(application, bookId)
+    }
 
     @Test
-    fun `getAyaTafseer emits the tafseer text`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
-        interactor.tafseers[7] = "tafseer of 7"
+    fun `the translation panel starts closed`() = runTest(mainDispatcherRule.dispatcher) {
+        assertFalse(createViewModel().uiState.value.translation.open)
+    }
 
-        viewModel.events.test {
-            viewModel.getAyaTafseer(7)
+    @Test
+    fun `opening the translation in Arabic without a book shows the aya's own tafseer`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("ar")
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
             runCurrent()
 
-            assertEquals(MushafEvent.AyaTafseerLoaded("tafseer of 7"), awaitItem())
+            assertEquals(
+                TranslationPanel(open = true, text = "own tafseer of 7", canStep = true),
+                viewModel.uiState.value.translation,
+            )
         }
-    }
 
     @Test
-    fun `getAyaTafseer emits nothing when there is no tafseer`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
+    fun `opening the translation with a chosen book shows the book's tafseer`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en", bookId = "t1")
+            interactor.tafseerBooks["t1"] = book("t1")
+            interactor.tafseers[7] = "book tafseer of 7"
+            val viewModel = createViewModel()
 
-        viewModel.getAyaTafseer(7)
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            assertEquals(
+                TranslationPanel(open = true, text = "book tafseer of 7", bookName = "name t1", canStep = true),
+                viewModel.uiState.value.translation,
+            )
+        }
+
+    @Test
+    fun `opening the translation with a chosen book opens the book's translation database`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en", bookId = "t1")
+            interactor.tafseerBooks["t1"] = book("t1")
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            assertEquals(listOf("db_t1"), interactor.initializedTranslationDbs)
+        }
+
+    @Test
+    fun `opening the translation again reuses the loaded book`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        interactor.tafseers[8] = "book tafseer of 8"
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+        interactor.onGetTafseerBook = { throw IllegalStateException("book loaded twice") }
+
+        viewModel.openTranslation(ayaWithTafseer(8))
         runCurrent()
 
-        viewModel.assertNoEvents()
+        assertEquals("book tafseer of 8", viewModel.uiState.value.translation.text)
     }
 
     @Test
-    fun `getAyaTafseer failure shows the page info message`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `opening the translation without a chosen book outside Arabic shows the no books message`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en")
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            assertEquals(
+                TranslationPanel(open = true, text = noBooks, bookName = chooseBook),
+                viewModel.uiState.value.translation,
+            )
+        }
+
+    @Test
+    fun `a chosen book missing from the database shows the no books message`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en", bookId = "missing")
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            assertEquals(
+                TranslationPanel(open = true, text = noBooks, bookName = chooseBook),
+                viewModel.uiState.value.translation,
+            )
+        }
+
+    @Test
+    fun `a missing book opens no translation database`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "missing")
         val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertEquals(emptyList<String>(), interactor.initializedTranslationDbs)
+    }
+
+    @Test
+    fun `a book that fails to load shows the no books message`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.onGetTafseerBook = { throw IllegalStateException("db closed") }
+        val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertEquals(noBooks, viewModel.uiState.value.translation.text)
+    }
+
+    @Test
+    fun `the translation panel loads closed and peeks once the tafseer arrives`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en", bookId = "t1")
+            interactor.tafseerBooks["t1"] = book("t1")
+            val gate = CompletableDeferred<String>()
+            interactor.onGetAyaTafseer = { gate.await() }
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+            assertEquals(
+                TranslationPanel(loading = true, bookName = "name t1", canStep = true),
+                viewModel.uiState.value.translation,
+            )
+
+            gate.complete("book tafseer of 7")
+            runCurrent()
+            assertTrue(viewModel.uiState.value.translation.open)
+        }
+
+    @Test
+    fun `a missing tafseer leaves the translation panel closed`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.translation.open)
+    }
+
+    @Test
+    fun `a tafseer failure shows the page info message`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
         interactor.onGetAyaTafseer = { throw IllegalStateException("db closed") }
+        val viewModel = createViewModel()
 
         viewModel.events.test {
-            viewModel.getAyaTafseer(7)
+            viewModel.openTranslation(ayaWithTafseer(7))
             runCurrent()
 
             assertEquals(MushafEvent.ShowMessage(pageInfoFailed), awaitItem())
@@ -541,60 +691,217 @@ class MushafViewModelTest {
     }
 
     @Test
-    fun `loadTafseerBook opens the book's translation database and emits the book`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.tafseerBooks["t1"] = book("t1")
-
-            viewModel.events.test {
-                viewModel.loadTafseerBook("t1")
-                runCurrent()
-
-                assertEquals(MushafEvent.TranslationBookLoaded(book("t1")), awaitItem())
-                assertEquals(listOf("db_t1"), interactor.initializedTranslationDbs)
-            }
-        }
-
-    @Test
-    fun `loadTafseerBook emits NoTranslationBooks and opens no database when the book is missing`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-
-            viewModel.events.test {
-                viewModel.loadTafseerBook("missing")
-                runCurrent()
-
-                assertEquals(MushafEvent.NoTranslationBooks, awaitItem())
-                assertEquals(emptyList<String>(), interactor.initializedTranslationDbs)
-            }
-        }
-
-    @Test
-    fun `loadTafseerBook failure emits NoTranslationBooks`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `selecting a translation book opens its translation database`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
-        interactor.onGetTafseerBook = { throw IllegalStateException("db closed") }
 
-        viewModel.events.test {
-            viewModel.loadTafseerBook("t1")
-            runCurrent()
+        viewModel.selectTranslationBook(book("t2"))
+        runCurrent()
 
-            assertEquals(MushafEvent.NoTranslationBooks, awaitItem())
-        }
+        assertEquals(listOf("db_t2"), interactor.initializedTranslationDbs)
     }
 
     @Test
-    fun `selectTranslationBook opens the book's translation database and emits the book`() =
+    fun `selecting a translation book shows the panel's aya from it`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("ar")
+        interactor.tafseers[7] = "book tafseer of 7"
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        viewModel.selectTranslationBook(book("t2"))
+        runCurrent()
+
+        assertEquals(
+            TranslationPanel(open = true, text = "book tafseer of 7", bookName = "name t2", canStep = true),
+            viewModel.uiState.value.translation,
+        )
+    }
+
+    @Test
+    fun `stepping the translation without a book shows the aya's own tafseer`() =
         runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("ar")
             val viewModel = createViewModel()
+            viewModel.openTranslation(ayaWithTafseer(7))
+
+            viewModel.stepTranslation(ayaWithTafseer(8))
+            runCurrent()
+
+            assertEquals("own tafseer of 8", viewModel.uiState.value.translation.text)
+        }
+
+    @Test
+    fun `stepping the translation with a book shows the aya's tafseer from it`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en", bookId = "t1")
+            interactor.tafseerBooks["t1"] = book("t1")
+            interactor.tafseers[8] = "book tafseer of 8"
+            val viewModel = createViewModel()
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            viewModel.stepTranslation(ayaWithTafseer(8))
+            runCurrent()
+
+            assertEquals("book tafseer of 8", viewModel.uiState.value.translation.text)
+        }
+
+    @Test
+    fun `closeTranslation closes the panel`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("ar")
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+
+        viewModel.closeTranslation()
+
+        assertFalse(viewModel.uiState.value.translation.open)
+    }
+
+    @Test
+    fun `a page change closes the translation panel`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("ar")
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.openTranslation(ayaWithTafseer(7))
+
+        viewModel.goToPage(11, animate = false)
+
+        assertFalse(viewModel.uiState.value.translation.open)
+    }
+
+    @Test
+    fun `more opens the tafseer screen at the panel's aya in the default book`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("ar")
+            val viewModel = createViewModel()
+            viewModel.openTranslation(ayaWithTafseer(7))
 
             viewModel.events.test {
-                viewModel.selectTranslationBook(book("t2"))
+                viewModel.onTranslationMore()
                 runCurrent()
 
-                assertEquals(MushafEvent.TranslationBookLoaded(book("t2")), awaitItem())
-                assertEquals(listOf("db_t2"), interactor.initializedTranslationDbs)
+                assertEquals(
+                    MushafEvent.OpenTafseerScreen("Al-Baqarah", 2, "default", muyassar, 17),
+                    awaitItem(),
+                )
             }
         }
+
+    @Test
+    fun `more opens the tafseer screen in the loaded book`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        viewModel.events.test {
+            viewModel.onTranslationMore()
+            runCurrent()
+
+            assertEquals(MushafEvent.OpenTafseerScreen("Al-Baqarah", 2, "db_t1", "name t1", 17), awaitItem())
+        }
+    }
+
+    // endregion
+
+    // region audio popup
+
+    @Test
+    fun `showAudioPopup opens the popup`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.showAudioPopup()
+
+        assertTrue(viewModel.uiState.value.audioPopup.open)
+    }
+
+    @Test
+    fun `showAudioPopup hides the bars`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.showAudioPopup()
+
+        assertFalse(viewModel.uiState.value.barsVisible)
+    }
+
+    @Test
+    fun `dismissAudioPopup closes the popup`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.showAudioPopup()
+
+        viewModel.dismissAudioPopup()
+
+        assertFalse(viewModel.uiState.value.audioPopup.open)
+    }
+
+    // endregion
+
+    // region seekbar
+
+    @Test
+    fun `an even page lies on the left`() = runTest(mainDispatcherRule.dispatcher) {
+        assertTrue(createViewModel(initialPage = 224).uiState.value.pageOnLeft)
+    }
+
+    @Test
+    fun `an odd page lies on the right`() = runTest(mainDispatcherRule.dispatcher) {
+        assertFalse(createViewModel(initialPage = 223).uiState.value.pageOnLeft)
+    }
+
+    @Test
+    fun `seeking shows the sought page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.onSeek(300)
+
+        assertEquals(300, viewModel.uiState.value.seekPage)
+    }
+
+    @Test
+    fun `seeking lists the suras on the sought page`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageSuras = arrayListOf(arrayListOf(1), arrayListOf(1), arrayListOf(1, 2))
+        val viewModel = createViewModel()
+
+        viewModel.onSeek(2)
+
+        assertEquals(listOf(1, 2), viewModel.uiState.value.seekSuras)
+    }
+
+    @Test
+    fun `finishing a seek goes to the sought page without animating`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.onSeek(300)
+
+        viewModel.onSeekFinished()
+
+        assertEquals(MushafViewModel.PagerScroll(300, animate = false), viewModel.pagerScroll(10))
+    }
+
+    @Test
+    fun `the sought page shows for a second after the seek finishes`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.onSeek(300)
+        viewModel.onSeekFinished()
+
+        advanceTimeBy(999)
+        assertEquals(300, viewModel.uiState.value.seekPage)
+
+        advanceTimeBy(2)
+        assertNull(viewModel.uiState.value.seekPage)
+    }
+
+    @Test
+    fun `seeking again within the second keeps the sought page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.onSeek(300)
+        viewModel.onSeekFinished()
+        advanceTimeBy(500)
+
+        viewModel.onSeek(310)
+        advanceTimeBy(1000)
+
+        assertEquals(310, viewModel.uiState.value.seekPage)
+    }
 
     // endregion
 

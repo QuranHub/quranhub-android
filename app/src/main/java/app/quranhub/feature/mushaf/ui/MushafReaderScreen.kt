@@ -1,0 +1,440 @@
+package app.quranhub.feature.mushaf.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.foundation.ScrollState
+import app.quranhub.R
+import app.quranhub.core.common.util.LocaleUtils.formatNumber
+import app.quranhub.core.data.Constants
+import app.quranhub.core.ui.theme.QuranhubColors
+import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.AudioPopup
+import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafUiState
+import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.TranslationPanel
+
+/** What the reader's chrome asks for. */
+sealed interface ReaderAction {
+    data object Menu : ReaderAction
+    data object Sura : ReaderAction
+    data object Juz : ReaderAction
+    data object ZoomIn : ReaderAction
+    data object ZoomOut : ReaderAction
+    data object NightMode : ReaderAction
+    data object Search : ReaderAction
+    data class Seek(val page: Int) : ReaderAction
+    data object SeekFinished : ReaderAction
+    data object CloseTranslation : ReaderAction
+    data object TranslationBook : ReaderAction
+    data object TranslationMore : ReaderAction
+    data object TranslationPrevious : ReaderAction
+    data object TranslationNext : ReaderAction
+    data object AudioRepeat : ReaderAction
+    data object AudioReciter : ReaderAction
+    data object AudioRecord : ReaderAction
+    data object AudioPrevious : ReaderAction
+    data object AudioPlay : ReaderAction
+    data object AudioNext : ReaderAction
+    data object AudioStop : ReaderAction
+}
+
+private val SecondaryFont = FontFamily(Font(R.font.diwany_thuluth))
+private val BarButtonTint = Color(0xFFDBD8D8)
+private val ShadowGrey = Color(0x40828282)
+// The footer's page number keeps easypermissions' `colorPrimary`, not the theme primary.
+private val PageNumberColor = Color(0xFF212121)
+
+/** The reader: [pager] under bars toggled by a page tap, the page seekbar, the tafsir panel and the audio popup. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MushafReaderScreen(
+    state: MushafUiState,
+    showSeekbar: Boolean,
+    onAction: (ReaderAction) -> Unit,
+    modifier: Modifier = Modifier,
+    onTopBarPlaced: (Rect) -> Unit = {},
+    pager: @Composable () -> Unit,
+) {
+    val scaffoldState = rememberBottomSheetScaffoldState()
+    LaunchedEffect(state.translation.open) {
+        if (!state.translation.open) scaffoldState.bottomSheetState.partialExpand()
+    }
+    BottomSheetScaffold(
+        sheetContent = { TranslationPanelContent(state.translation, onAction) },
+        modifier = modifier,
+        scaffoldState = scaffoldState,
+        sheetPeekHeight = if (state.translation.open) 126.dp else 0.dp,
+        sheetMaxWidth = Dp.Unspecified,
+        sheetShape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp),
+        sheetContainerColor = Color.White,
+        sheetTonalElevation = 0.dp,
+        sheetDragHandle = null,
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            pager()
+            if (showSeekbar) {
+                PageSeekbar(state, onAction, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+            }
+            AnimatedVisibility(state.barsVisible, Modifier.align(Alignment.TopCenter), fadeIn(), fadeOut()) {
+                TopBar(
+                    state, onAction,
+                    Modifier.onGloballyPositioned { onTopBarPlaced(it.boundsInWindow()) },
+                )
+            }
+            AnimatedVisibility(state.barsVisible, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
+                BottomBar(state, onAction)
+            }
+            if (state.audioPopup.open) {
+                Popup(
+                    alignment = Alignment.BottomCenter,
+                    offset = IntOffset(0, -50),
+                    properties = PopupProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+                ) {
+                    AyaAudioBar(state.audioPopup, onAction)
+                }
+            }
+        }
+    }
+}
+
+// Keeps taps on a bar's empty space from reaching the page below.
+private fun Modifier.blockTouches() = pointerInput(Unit) {}
+
+@Composable
+private fun TopBar(state: MushafUiState, onAction: (ReaderAction) -> Unit, modifier: Modifier = Modifier) {
+    val info = state.pageInfo
+    val suraName = info?.let { stringArrayResource(R.array.sura_name).getOrNull(it.sura - 1) }.orEmpty()
+    val juzName = info?.let { stringArrayResource(R.array.agza2_name).getOrNull(it.juz - 1) }.orEmpty()
+    Column(modifier.fillMaxWidth().blockTouches()) {
+        Row(
+            Modifier.fillMaxWidth().background(Color.White).statusBarsPadding().height(56.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BorderlessIcon(R.drawable.ic_menu_dark_24dp, onClick = { onAction(ReaderAction.Menu) })
+            BarTextButton(
+                suraName, TextAlign.Start, { onAction(ReaderAction.Sura) },
+                Modifier.weight(4f).padding(horizontal = 8.dp),
+            )
+            Image(
+                painterResource(if (state.pageOnLeft) R.drawable.ic_quran_page_left else R.drawable.ic_quran_page_right),
+                contentDescription = stringResource(R.string.tooltip_page_dir),
+            )
+            BarTextButton(
+                juzName, TextAlign.End, { onAction(ReaderAction.Juz) },
+                Modifier.weight(5f).padding(start = 8.dp),
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(4.dp).background(Brush.verticalGradient(listOf(ShadowGrey, Color.Transparent))))
+    }
+}
+
+@Composable
+private fun BarTextButton(text: String, align: TextAlign, onClick: () -> Unit, modifier: Modifier) {
+    Box(
+        modifier.height(48.dp).clickable(onClick = onClick).padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            Modifier.fillMaxWidth(),
+            color = QuranhubColors.Primary,
+            fontSize = 16.sp,
+            fontFamily = SecondaryFont,
+            textAlign = align,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun BottomBar(state: MushafUiState, onAction: (ReaderAction) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Color.White).blockTouches().navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(4.dp).background(Brush.verticalGradient(listOf(Color.Transparent, ShadowGrey))))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BarIconButton(
+                R.drawable.ic_zoom_in, R.string.tooltip_zoom_in_quran_page, BarButtonTint,
+                enabled = state.canZoomIn, onClick = { onAction(ReaderAction.ZoomIn) },
+            )
+            Spacer(Modifier.width(16.dp))
+            BarIconButton(
+                R.drawable.ic_zoom_out, R.string.tooltip_zoom_out_quran_page, BarButtonTint,
+                enabled = state.canZoomOut, onClick = { onAction(ReaderAction.ZoomOut) },
+            )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text(
+                    formatNumber(state.page),
+                    color = PageNumberColor,
+                    fontSize = 18.sp,
+                    fontFamily = FontFamily.SansSerif,
+                )
+            }
+            BarIconButton(
+                if (state.nightMode) R.drawable.ic_nightmode_on else R.drawable.ic_nightmode_off,
+                R.string.tooltip_quran_night_mode, tint = null, scale = ContentScale.Inside,
+                onClick = { onAction(ReaderAction.NightMode) },
+            )
+            Spacer(Modifier.width(16.dp))
+            BarIconButton(
+                R.drawable.advanced_search_grey_ic, R.string.tooltip_quran_search, BarButtonTint,
+                scale = ContentScale.Inside, onClick = { onAction(ReaderAction.Search) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun BarIconButton(
+    @DrawableRes icon: Int,
+    description: Int,
+    tint: Color?,
+    enabled: Boolean = true,
+    scale: ContentScale = ContentScale.Fit,
+    onClick: () -> Unit,
+) {
+    Image(
+        painterResource(icon),
+        contentDescription = stringResource(description),
+        modifier = Modifier.size(48.dp)
+            .clickable(enabled = enabled, interactionSource = null, indication = ripple(bounded = false), onClick = onClick),
+        contentScale = scale,
+        colorFilter = tint?.let { ColorFilter.tint(if (enabled) it else QuranhubColors.LightGrey) },
+    )
+}
+
+@Composable
+private fun BorderlessIcon(@DrawableRes icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Image(
+        painterResource(icon),
+        contentDescription = null,
+        modifier = modifier.clickable(interactionSource = null, indication = ripple(bounded = false), onClick = onClick),
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PageSeekbar(state: MushafUiState, onAction: (ReaderAction) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        val seekPage = state.seekPage
+        if (seekPage != null) {
+            val suraNames = stringArrayResource(R.array.sura_name)
+            val suras = state.seekSuras.joinToString(" , ") { suraNames[it - 1] }
+            Text(
+                "$suras\n${formatNumber(seekPage)}",
+                Modifier.padding(bottom = 5.dp)
+                    .background(QuranhubColors.Primary, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp),
+                color = Color.White,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        // The mushaf opens from the right, so page 1 sits at the right end in every locale.
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalMinimumInteractiveComponentSize provides 0.dp,
+        ) {
+            val colors = SliderDefaults.colors(
+                thumbColor = QuranhubColors.Primary,
+                activeTrackColor = QuranhubColors.Accent,
+                inactiveTrackColor = QuranhubColors.DarkGrey,
+            )
+            Slider(
+                value = (seekPage ?: state.page).toFloat(),
+                onValueChange = { onAction(ReaderAction.Seek(it.toInt())) },
+                onValueChangeFinished = { onAction(ReaderAction.SeekFinished) },
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp).fillMaxWidth().height(14.dp),
+                valueRange = 1f..Constants.Quran.NUM_OF_PAGES.toFloat(),
+                colors = colors,
+                thumb = { Box(Modifier.size(width = 17.dp, height = 14.dp).background(QuranhubColors.Primary, CircleShape)) },
+                track = { sliderState ->
+                    SliderDefaults.Track(
+                        sliderState = sliderState,
+                        modifier = Modifier.height(2.dp),
+                        colors = colors,
+                        drawStopIndicator = null,
+                        thumbTrackGapSize = 0.dp,
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun TranslationPanelContent(panel: TranslationPanel, onAction: (ReaderAction) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().background(QuranhubColors.Primary, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.tafseer_text),
+                Modifier.padding(start = 10.dp, top = 5.dp, bottom = 5.dp),
+                color = Color.White,
+                fontSize = 14.sp,
+            )
+            OutlinedPanelButton(
+                panel.bookName ?: stringResource(R.string.translation_muyassar),
+                Modifier.padding(start = 14.dp).widthIn(max = 108.dp),
+                onClick = { onAction(ReaderAction.TranslationBook) },
+            )
+            Spacer(Modifier.weight(1f))
+            OutlinedPanelButton(
+                stringResource(R.string.more),
+                Modifier.padding(vertical = 7.dp),
+                onClick = { onAction(ReaderAction.TranslationMore) },
+            )
+            BorderlessIcon(
+                R.drawable.ic_close_dialog,
+                Modifier.padding(start = 19.dp, end = 10.dp),
+                onClick = { onAction(ReaderAction.CloseTranslation) },
+            )
+        }
+        Box(Modifier.weight(1f, fill = false).padding(10.dp)) {
+            Row {
+                if (panel.canStep) {
+                    UnmirroredIcon(R.drawable.ic_arrow_left) { onAction(ReaderAction.TranslationPrevious) }
+                }
+                // Each text starts scrolled to its top.
+                val scroll = remember(panel.text) { ScrollState(0) }
+                Text(
+                    panel.text,
+                    Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 7.dp),
+                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (panel.canStep) {
+                    UnmirroredIcon(R.drawable.ic_arrow_right) { onAction(ReaderAction.TranslationNext) }
+                }
+            }
+            if (panel.loading) CircularProgressIndicator(Modifier.align(Alignment.Center).padding(7.dp))
+        }
+    }
+}
+
+// The arrows keep their drawn direction in Arabic, where their places swap.
+@Composable
+private fun UnmirroredIcon(@DrawableRes icon: Int, onClick: () -> Unit) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BorderlessIcon(icon, Modifier.padding(top = 10.dp), onClick = onClick)
+    }
+}
+
+@Composable
+private fun OutlinedPanelButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(30.dp)
+            .border(2.dp, Color.White, RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = Color.White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+internal fun AyaAudioBar(popup: AudioPopup, onAction: (ReaderAction) -> Unit) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        Modifier.shadow(9.dp, shape).background(QuranhubColors.Primary, shape).padding(horizontal = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlayerIcon(R.drawable.player_loop_white_ic, 30.dp, 2.dp) { onAction(ReaderAction.AudioRepeat) }
+        Box(
+            Modifier.padding(horizontal = 5.dp).size(width = 2.dp, height = 44.dp)
+                .background(Brush.horizontalGradient(listOf(Color(0x40333333), Color.Transparent)))
+        )
+        PlayerIcon(R.drawable.ic_reciter, 30.dp, 2.dp) { onAction(ReaderAction.AudioReciter) }
+        PlayerIcon(
+            if (popup.hasRecorder) R.drawable.play_record else R.drawable.player_record_white_ic, 30.dp, 5.dp,
+        ) { onAction(ReaderAction.AudioRecord) }
+        PlayerIcon(
+            if (rtl) R.drawable.player_fast_forward_white_ic else R.drawable.player_fast_rewind_white_ic, 32.dp, 2.dp,
+        ) { onAction(ReaderAction.AudioPrevious) }
+        PlayerIcon(
+            if (popup.playing) R.drawable.ic_pause else R.drawable.player_play_white_ic, 32.dp, 0.dp,
+        ) { onAction(ReaderAction.AudioPlay) }
+        PlayerIcon(
+            if (rtl) R.drawable.player_fast_rewind_white_ic else R.drawable.player_fast_forward_white_ic, 32.dp, 2.dp,
+        ) { onAction(ReaderAction.AudioNext) }
+        PlayerIcon(R.drawable.ic_new_close, 30.dp, 5.dp) { onAction(ReaderAction.AudioStop) }
+    }
+}
+
+@Composable
+private fun PlayerIcon(@DrawableRes icon: Int, height: Dp, padding: Dp, onClick: () -> Unit) {
+    Image(
+        painterResource(icon),
+        contentDescription = null,
+        modifier = Modifier.padding(7.dp).height(height).clickable(onClick = onClick).padding(padding),
+        contentScale = ContentScale.Fit,
+    )
+}

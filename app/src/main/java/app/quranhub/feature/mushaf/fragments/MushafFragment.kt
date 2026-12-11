@@ -6,17 +6,14 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.text.method.ScrollingMovementMethod
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.SeekBar
-import android.widget.SeekBar.OnSeekBarChangeListener
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.os.BundleCompat
@@ -34,18 +31,13 @@ import app.quranhub.R
 import app.quranhub.core.common.flowholder.AudioPlaybackState
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.flowholder.DownloadFinishedHolder
-import app.quranhub.core.common.util.InsetsUtils
-import app.quranhub.core.common.util.LocaleUtils.formatNumber
 import app.quranhub.core.common.util.ScreenUtils
-import app.quranhub.core.common.util.ScreenUtils.isLandscape
 import app.quranhub.core.common.util.ScreenUtils.isPortrait
 import app.quranhub.core.common.util.ScreenUtils.keepScreenOn
-import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.ReciterModel
 import app.quranhub.core.data.model.SuraVersesNumber
 import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
@@ -53,8 +45,8 @@ import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialogFragment
 import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialogFragment.AudioDownloadListener
 import app.quranhub.core.ui.dialogs.QuranRecitersDialogFragment
 import app.quranhub.core.ui.dialogs.QuranRecitersDialogFragment.ReciterSelectionListener
+import app.quranhub.core.ui.interfaces.ToolbarActionsListener
 import app.quranhub.core.ui.theme.QuranhubTheme
-import app.quranhub.databinding.FragmentMushafBinding
 import app.quranhub.feature.main.MainActivity
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.audio_manager.AyaStep
@@ -64,8 +56,6 @@ import app.quranhub.feature.mushaf.dialogs.AddNoteDialog
 import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.AddNoteListener
 import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog
 import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog.AyaPropertiesListener
-import app.quranhub.feature.mushaf.dialogs.AyaAudioPopup
-import app.quranhub.feature.mushaf.dialogs.AyaAudioPopup.AyaAudioListener
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog.StopRecordingListener
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog
@@ -74,26 +64,19 @@ import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.AyaRepeatList
 import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.Companion.getInstance
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment.Companion.newInstance
-import app.quranhub.feature.mushaf.fragments.MushafBottomBarFragment.QuranFooterCallbacks
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.ui.MushafReaderRoute
+import app.quranhub.feature.mushaf.ui.ReaderAction
 import app.quranhub.feature.mushaf.util.IntentUtils
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.toptas.fancyshowcase.FancyShowCaseQueue
 import me.toptas.fancyshowcase.FancyShowCaseView
 import me.toptas.fancyshowcase.FocusShape
 
-class MushafFragment : Fragment(), QuranFooterCallbacks,
-    AyaAudioListener, StopRecordingListener, ReciterSelectionListener, AyaRecorderPlayerListener,
+class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListener, AyaRecorderPlayerListener,
     AyaRepeatListener, AyaPropertiesListener, AddNoteListener, AudioDownloadListener {
-
-    private var _binding: FragmentMushafBinding? = null
 
     private val requestRecordingPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -103,7 +86,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
                 Toast.makeText(activity, getString(R.string.accept_perm), Toast.LENGTH_LONG).show()
             }
         }
-    private val binding: FragmentMushafBinding get() = _binding!!
 
     private val viewModel: MushafViewModel by viewModels()
 
@@ -118,29 +100,12 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     private val currentPage: Int get() = viewModel.uiState.value.page
 
     private var initAyaId = 0
-    private var ayaNumber = 0
-    private var suraNumber = 0
     private var ayaId = 0
-    private var currentSuraName: String? = null
-    private var book: TranslationBook? = null
-    private var currentTafseerId: String? = null
-    private var currentTafseerLang: String? = null
-    private var seekbarPageHandler: Handler? = null
-    private var seekbarPageRunnable: Runnable? = null
-    private var pageSuras: ArrayList<ArrayList<Int>>? =
-        null // 2D list include suras numbers in each page
-    private var surasName: Array<String> = arrayOf()
-    private var ayaAudioPopup: AyaAudioPopup? = null
+    private var showcaseQueued = false
     private var ayaHasRecorder = false
     private var suraVersesNumberArrayList: ArrayList<SuraVersesNumber>? = null
     private var selectedAyaAudio: Aya? = null
     private var recitationId = 0
-    private var bookDbName = "default"
-    private var bookName: String? = null
-    private var sheetBehavior: BottomSheetBehavior<*>? = null
-    private var footerbarFragment: MushafBottomBarFragment? = null
-    private var headerbarFragment: MushafTopBarFragment? = null
-    private var isBottomSheetVisible = false
     private var isAudioDialogOpen = false
     private var isAudioPlay = false
     private var noteDialogOpen = false
@@ -162,56 +127,45 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         outState.putInt("from_sura_downloaded", fromSuraDownloaded)
         outState.putBoolean("open_note_dialog", noteDialogOpen)
         outState.putParcelable("selected_note", pageViewModel.uiState.value.selectedAyaNote)
-        if (sheetBehavior != null && sheetBehavior!!.state == BottomSheetBehavior.STATE_EXPANDED) {
-            onCloseTranslationDiaog()
-        }
     }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentMushafBinding.inflate(inflater, container, false)
-        return binding.root
+        recitationId = AppPreferencesManager.getRecitationSetting(requireContext())
+        showcaseQueued = false
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                QuranhubTheme {
+                    MushafReaderRoute(
+                        viewModel = viewModel,
+                        pageViewModel = pageViewModel,
+                        recitationId = recitationId,
+                        onAyaLongPressed = ::onAyaLongPressed,
+                        onAction = ::onReaderAction,
+                        onTopBarPlaced = ::onTopBarPlaced,
+                    )
+                }
+            }
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        InsetsUtils.padBottomMarginForNavigationBar(binding.quranSeekbar)
-        attachListeners()
         observeTranslationDialogResult()
 
         initAyaId = -1 // No aya selected
-        initFragments()
         getFragmentArguments(savedInstanceState == null)
         getPrevState(savedInstanceState)
-        setupPager()
         observeViewModel()
-        observeOnBottomSheetChanged()
-        observeOnQuranSeekbarChange()
         if (AppPreferencesManager.getScreenReadingBacklightSetting(requireContext())) {
             // disable the screen timeout
             keepScreenOn(requireActivity(), true)
         }
-        checkOrientationType()
         observeAudioPlaybackState()
         observeDownloadFinished()
-    }
-
-    private fun setupPager() {
-        binding.quranPager.setViewCompositionStrategy(
-            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
-        )
-        binding.quranPager.setContent {
-            QuranhubTheme {
-                MushafReaderRoute(
-                    viewModel = viewModel,
-                    pageViewModel = pageViewModel,
-                    recitationId = recitationId,
-                    onAyaLongPressed = ::onAyaLongPressed,
-                )
-            }
-        }
     }
 
     // Refresh the audio repeat-group setup when a downloader service finished
@@ -251,28 +205,19 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.uiState.collect { state ->
-                        state.pageInfo?.let { showQuranPageInfo(it) }
-                        pageSuras = state.pageSuras
                         if (state.suraVersesNumbers != null) {
                             suraVersesNumberArrayList = state.suraVersesNumbers
                             setAudioService()
                         }
-                        binding.barsGroup.visibility =
-                            if (state.barsVisible) View.VISIBLE else View.GONE
                     }
-                }
-                launch {
-                    viewModel.uiState.map { it.page }.distinctUntilChanged().collect(::showPageNumber)
                 }
                 launch {
                     viewModel.events.collect { event ->
                         when (event) {
-                            is MushafViewModel.MushafEvent.AyaTafseerLoaded ->
-                                onGetAyaTafseer(event.tafseer)
-                            is MushafViewModel.MushafEvent.TranslationBookLoaded ->
-                                onGetTafseerBook(event.book)
-                            is MushafViewModel.MushafEvent.NoTranslationBooks ->
-                                onNoBooksExist()
+                            is MushafViewModel.MushafEvent.OpenTafseerScreen ->
+                                (activity as MainActivity?)?.openTafseerScreen(
+                                    event.suraName, event.sura, event.bookDbName, event.bookName, event.suraAya
+                                )
                             is MushafViewModel.MushafEvent.AyaRecorderFound ->
                                 onGetAyaRecorder()
                             is MushafViewModel.MushafEvent.FromAyaPageLoaded ->
@@ -313,18 +258,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         }
     }
 
-    private fun observeOnBottomSheetChanged() {
-        sheetBehavior!!.addBottomSheetCallback(object : BottomSheetCallback() {
-            override fun onStateChanged(view: View, newState: Int) {
-                if (newState == BottomSheetBehavior.STATE_HIDDEN) {
-                    isBottomSheetVisible = false
-                }
-            }
-
-            override fun onSlide(view: View, v: Float) {}
-        })
-    }
-
     private fun getPrevState(savedInstanceState: Bundle?) {
         savedInstanceState?.let {
             isAudioPlay = it.getBoolean("auido_playing_state")
@@ -342,7 +275,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     }
 
     private fun getFragmentArguments(firstCreation: Boolean) {
-        surasName = resources.getStringArray(R.array.sura_name)
         val args = arguments ?: return
         initAyaId = args.getInt(ARG_INIT_AYA, -1)
         if (!firstCreation || initAyaId == -1) return
@@ -358,93 +290,36 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         openAyaAudioDialog()
         checkAyaRecorderState(initAyaId)
         if (getBoolean(requireActivity(), AyaAudioService.AUDIO_PLAYING, false)) {
-            ayaAudioPopup!!.setPlayState()
+            viewModel.setAudioPlaying(true)
         }
     }
 
     private fun checkAudioDialogState() {
         if (isAudioDialogOpen) {
-            // View may be gone on config-restore path; posting to a null
-            // binding is what crashed (Crashlytics 23256484d76e6392bb6e25aecd751bc6).
-            if (_binding == null || !isAdded) return
-            showAudioPopupOnNextLayout()
+            viewModel.showAudioPopup()
             if (isAudioPlay) {
-                ayaAudioPopup!!.setPlayState()
+                viewModel.setAudioPlaying(true)
             }
-            ayaAudioPopup!!.setRecordState(ayaHasRecorder)
+            viewModel.setAudioHasRecorder(ayaHasRecorder)
         }
     }
 
-    // Show the audio popup on the next layout pass; skip when the fragment
-    // view is already torn down (a posted runnable can outlive onDestroyView).
-    // Both the post() call and the runnable must be null-safe: Crashlytics
-    // issue 23256484d76e6392bb6e25aecd751bc6 shows getBinding() NPEs from
-    // openAyaAudioDialog/checkAudioDialogState lambdas firing via Handler
-    // after onDestroyView nulled the binding.
-    private fun showAudioPopupOnNextLayout() {
-        _binding?.quranPager?.post {
-            if (!isAdded) return@post
-            _binding?.let { ayaAudioPopup?.showPopup(it.quranPager) }
-        }
+    // The showcase needs the top bar's bounds, so it starts once the bar is first laid out.
+    private fun onTopBarPlaced(bounds: Rect) {
+        if (showcaseQueued || !isAdded) return
+        showcaseQueued = true
+        setupMus7afShowcase(bounds)
     }
 
-    // hide quran seekbar in landscape mode
-    private fun checkOrientationType() {
-        if (isLandscape(requireActivity())) {
-            binding.quranSeekbar.visibility = View.GONE
-        }
-    }
-
-    // observe on seek bar changes from user to show its progress for page number and sura name
-    private fun observeOnQuranSeekbarChange() {
-        seekbarPageHandler = Handler(Looper.getMainLooper())
-        seekbarPageRunnable = Runnable { _binding?.pageSeekTv?.visibility = View.GONE }
-        binding.quranSeekbar.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
-            override fun onStartTrackingTouch(seekBar: SeekBar) {
-                seekbarPageHandler!!.removeCallbacks(seekbarPageRunnable!!)
-            }
-
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                if (fromUser) {
-                    setSeekPageInfo(progress)
-                }
-            }
-
-            override fun onStopTrackingTouch(seekBar: SeekBar) {
-                viewModel.goToPage(seekBar.progress, animate = false)
-                seekbarPageHandler!!.postDelayed(seekbarPageRunnable!!, 1000)
-            }
-        })
-    }
-
-    // set page and its suras when change progress of fast Quran seekbar
-    private fun setSeekPageInfo(progress: Int) {
-        var progress1 = progress
-        if (progress1 == 0) progress1 = 1
-        var surahsInPage = ""
-        val progressStr = formatNumber(progress1)
-        binding.pageSeekTv.visibility = View.VISIBLE
-        if (pageSuras != null) {
-            val numOfSurasInPage = pageSuras!![progress1].size
-            for (i in 0 until numOfSurasInPage) {
-                surahsInPage += surasName[pageSuras!![progress1][i] - 1]
-                if (i != numOfSurasInPage - 1) {
-                    surahsInPage += " , "
-                }
-            }
-        }
-        binding.pageSeekTv.text = """
-             $surahsInPage
-             $progressStr
-             """.trimIndent()
-    }
-
-    private fun setupMus7afShowcase() {
+    private fun setupMus7afShowcase(topBar: Rect) {
         if (isPortrait(requireActivity())) { // FancyShowCaseView works very bad on landscape
-            // Showcase to notify the user about the clicking action on the sura name in `toolbarFragment`
+            // Showcase to notify the user about the clicking action on the sura name in the top bar
             val suraNameShowCaseView: FancyShowCaseView =
                 FancyShowCaseView.Builder(requireActivity())
-                    .focusOn(headerbarFragment!!.requireView())
+                    .focusRectAtPosition(
+                        topBar.center.x.toInt(), topBar.center.y.toInt(),
+                        topBar.width.toInt(), topBar.height.toInt()
+                    )
                     .title(getString(R.string.showcase_title_sura_index))
                     .enableAutoTextPosition()
                     .focusShape(FocusShape.ROUNDED_RECTANGLE)
@@ -456,7 +331,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
             // Showcase to notify the user about long clicking ayas in screen
             val ayaShowCaseView: FancyShowCaseView = FancyShowCaseView.Builder(requireActivity())
-                .focusOn(binding.quranPager)
+                .focusOn(requireView())
                 .title(getString(R.string.showcase_title_aya_longclick))
                 .focusCircleRadiusFactor(0.4)
                 .fitSystemWindows(true)
@@ -469,19 +344,8 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         }
     }
 
-    override fun onStart() {
-        super.onStart()
-        setupMus7afShowcase()
-    }
-
     override fun onDestroyView() {
-        // Drop pending seekbar hide callbacks first; the runnable itself is
-        // _binding-safe, but there is no reason to let it outlive the view.
-        seekbarPageRunnable?.let { seekbarPageHandler?.removeCallbacks(it) }
-        seekbarPageHandler = null
-        seekbarPageRunnable = null
         super.onDestroyView()
-        _binding = null
         if (AppPreferencesManager.getScreenReadingBacklightSetting(requireContext())) {
             // re-enable the screen timeout
             keepScreenOn(requireActivity(), false)
@@ -491,56 +355,32 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
     private fun onPageChanged(page: Int) {
         pageViewModel.onPageChanged(page, audioPlaying = isAudioDialogOpen && isAudioPlay)
-        onCloseTranslationDiaog()
-    }
-
-    private fun showPageNumber(page: Int) {
-        footerbarFragment!!.setCurrentPage(formatNumber(page))
-        binding.quranSeekbar.progress = page
-        headerbarFragment!!.setPageDir(
-            if (page % 2 == 0) MushafTopBarFragment.PAGE_DIR_LEFT else MushafTopBarFragment.PAGE_DIR_RIGHT
-        )
-    }
-
-    private fun initFragments() {
-        currentTafseerId = AppPreferencesManager.getQuranTranslationBook(requireActivity())
-        currentTafseerLang = AppPreferencesManager.getQuranTranslationLanguage(requireActivity())
-        recitationId = AppPreferencesManager.getRecitationSetting(requireContext())
-        ayaAudioPopup = AyaAudioPopup(requireActivity(), this)
-        bookName = getString(R.string.translation_muyassar)
-        binding.translationBottomSheet.translationSheetTv.movementMethod =
-            ScrollingMovementMethod()
-        sheetBehavior = BottomSheetBehavior.from(binding.translationBottomSheet.bottomSheet)
-        val fragmentManager = childFragmentManager
-        footerbarFragment =
-            fragmentManager.findFragmentById(R.id.footerbar_fragment) as MushafBottomBarFragment?
-        headerbarFragment =
-            fragmentManager.findFragmentById(R.id.top_bar_fragment) as MushafTopBarFragment?
-    }
-
-    private fun showQuranPageInfo(quranPageInfo: QuranPageInfo) {
-        val suraName = resources.getStringArray(R.array.sura_name)[quranPageInfo.sura - 1]
-        val guz2Name = resources.getStringArray(R.array.agza2_name)[quranPageInfo.juz - 1]
-        headerbarFragment!!.setSuraText(suraName)
-        headerbarFragment!!.setGuz2Text(guz2Name)
     }
 
     fun dismissAudioPopup() {
-        ayaAudioPopup?.dismissPopup()
+        viewModel.dismissAudioPopup()
         isAudioDialogOpen = false
     }
 
-    override fun openSearchFragment() {
-        val activity = activity as MainActivity?
-        activity?.openSearchFragment()
-    }
-
-    private fun attachListeners() {
-        binding.translationBottomSheet.closeBtn.setOnClickListener { onCloseTranslationDiaog() }
-        binding.translationBottomSheet.tvBookName.setOnClickListener { onBookNameClicked() }
-        binding.translationBottomSheet.moreBtn.setOnClickListener { onClickMore() }
-        binding.translationBottomSheet.nextIv.setOnClickListener { stepTafseer(forward = true) }
-        binding.translationBottomSheet.prevIv.setOnClickListener { stepTafseer(forward = false) }
+    private fun onReaderAction(action: ReaderAction) {
+        val toolbarActions = activity as? ToolbarActionsListener
+        when (action) {
+            ReaderAction.Menu -> toolbarActions?.onNavDrawerClick()
+            ReaderAction.Sura -> toolbarActions?.onSuraClick()
+            ReaderAction.Juz -> toolbarActions?.onGuz2Click()
+            ReaderAction.Search -> (activity as MainActivity?)?.openSearchFragment()
+            ReaderAction.TranslationBook -> onBookNameClicked()
+            ReaderAction.TranslationPrevious -> stepTafseer(forward = false)
+            ReaderAction.TranslationNext -> stepTafseer(forward = true)
+            ReaderAction.AudioRepeat -> onClickRepeat()
+            ReaderAction.AudioReciter -> onClickReciter()
+            ReaderAction.AudioRecord -> onPressRecord()
+            ReaderAction.AudioPrevious -> onPlayPrevAya()
+            ReaderAction.AudioPlay -> checkPlayPauseState()
+            ReaderAction.AudioNext -> onPlayNextAya()
+            ReaderAction.AudioStop -> onClickStop()
+            else -> Unit
+        }
     }
 
     private fun onAyaLongPressed(page: Int, index: Int?, menuY: Int) {
@@ -607,75 +447,15 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
-    private fun onCloseTranslationDiaog() {
-        // sheetBehavior wraps a destroyed view after onDestroyView; no-op then.
-        if (_binding == null) return
-        val behavior = sheetBehavior ?: return
-        if (behavior.peekHeight > 0) {
-            behavior.peekHeight = 0
-            behavior.state = BottomSheetBehavior.STATE_COLLAPSED
-            isBottomSheetVisible = false
-        }
-    }
-
     fun openTranslationDialog(selectedAya: Aya) {
         dismissAudioPopup()
-        binding.translationBottomSheet.sheetProgreesBar.visibility = View.VISIBLE
-        // show default tafseer from locale db when tafseer lang is arabic
-        if (currentTafseerId == null && currentTafseerLang == Constants.Language.ARABIC_CODE) {         // get aya tafseer from default book ("EL-Meyser")
-            onGetAyaTafseer(selectedAya.tafseer)
-            binding.translationBottomSheet.nextIv.visibility = View.VISIBLE
-            binding.translationBottomSheet.prevIv.visibility = View.VISIBLE
-        } else if (book == null) {
-            // load translation book from TranslationDB if exist to get aya translation from it
-            val tafseerId = currentTafseerId
-            if (tafseerId == null) {
-                onNoBooksExist()
-            } else {
-                viewModel.loadTafseerBook(tafseerId)
-            }
-        } else {
-            viewModel.getAyaTafseer(selectedAya.id)
-        }
-        ayaId = selectedAya.id
-        ayaNumber = selectedAya.suraAya
-        suraNumber = selectedAya.sura
-        currentSuraName = resources.getStringArray(R.array.sura_name)[selectedAya.sura - 1]
-    }
-
-    private fun onGetAyaTafseer(tafseer: String) {
-        binding.translationBottomSheet.sheetProgreesBar.visibility = View.GONE
-        binding.translationBottomSheet.translationSheetTv.scrollTo(0, 0)
-        if (!isBottomSheetVisible) {
-            sheetBehavior!!.peekHeight =
-                resources.getDimension(com.intuit.sdp.R.dimen._105sdp).toInt()
-        }
-        binding.translationBottomSheet.translationSheetTv.text = tafseer
-    }
-
-    // load translation book successfully from TranslationDB
-    private fun onGetTafseerBook(book: TranslationBook) {
-        bookDbName = book.databaseName
-        binding.translationBottomSheet.tvBookName.text = book.name
-        viewModel.getAyaTafseer(ayaId)
-        this.book = book
-        bookName = book.name
-        binding.translationBottomSheet.nextIv.visibility = View.VISIBLE
-        binding.translationBottomSheet.prevIv.visibility = View.VISIBLE
-    }
-
-    // selected translation book is not exist in TranslationDB
-    private fun onNoBooksExist() {
-        onGetAyaTafseer(getString(R.string.no_downloaded_books))
-        binding.translationBottomSheet.tvBookName.text = getString(R.string.choose_book)
+        viewModel.openTranslation(selectedAya)
     }
 
     // when selected aya has recorder
     private fun onGetAyaRecorder() {
-        if (ayaAudioPopup != null) {
-            ayaAudioPopup!!.setRecordState(true)
-            ayaHasRecorder = true
-        }
+        viewModel.setAudioHasRecorder(true)
+        ayaHasRecorder = true
     }
 
     // deliver the book picked in TranslationsDialogFragment (Fragment Result API)
@@ -694,41 +474,23 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         showDialog(translationsDialog, "trans_dialog")
     }
 
-    // open tafseer screen to show its Ayas with thier translation
-    private fun onClickMore() {
-        val activity = activity as MainActivity?
-        activity?.openTafseerScreen(currentSuraName, suraNumber, bookDbName, bookName, ayaNumber)
-    }
-
     // User choose book from available downloaded translation books
     private fun onTranslationSelected(translationBook: TranslationBook) {
         viewModel.selectTranslationBook(translationBook)
-        currentTafseerId = translationBook.id
     }
 
     // show the tafseer of the next or previous aya on the page
     private fun stepTafseer(forward: Boolean) {
         val selectedAya = pageViewModel.stepWithinPage(currentPage, forward) ?: return
-        if (book != null) {
-            viewModel.getAyaTafseer(selectedAya.id)
-        } else {
-            onGetAyaTafseer(selectedAya.tafseer)
-        }
+        viewModel.stepTranslation(selectedAya)
     }
 
     // open audio dailog actions for selected aya
     fun openAyaAudioDialog() {
-        // Can be invoked from aya actions or notification paths after
-        // onDestroyView; dereferencing binding then NPEs
-        // (Crashlytics 23256484d76e6392bb6e25aecd751bc6).
-        val currentBinding = _binding ?: return
         if (!isAdded) return
-        onCloseTranslationDiaog()
-        currentBinding.barsGroup.visibility = View.GONE
-        if (!isAudioDialogOpen) {
-            showAudioPopupOnNextLayout()
-            isAudioDialogOpen = true
-        }
+        viewModel.closeTranslation()
+        viewModel.showAudioPopup()
+        isAudioDialogOpen = true
     }
 
     // check if selected aya has user recorder voice
@@ -736,10 +498,10 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         this.ayaId = ayaId
         viewModel.checkAyaHasRecorder(ayaId)
         ayaHasRecorder = false
-        ayaAudioPopup!!.setRecordState(false)
+        viewModel.setAudioHasRecorder(false)
     }
 
-    override fun checkPlayPauseState() {
+    private fun checkPlayPauseState() {
         // if play audio with no selected aya => the audio play on first aya in page
         if (isAudioPlay) {
             togglePauseState(true)
@@ -750,7 +512,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         }
     }
 
-    override fun onClickRepeat() {
+    private fun onClickRepeat() {
         val repeatDialog = getInstance(suraVersesNumberArrayList, pageViewModel.selectedAyaOn(currentPage))
         showDialog(repeatDialog, "AyaRepeatDialog")
     }
@@ -773,15 +535,15 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         }
     }
 
-    override fun onPlayNextAya() = playNeighbourAyaAudio(forward = true)
+    private fun onPlayNextAya() = playNeighbourAyaAudio(forward = true)
 
-    override fun onPlayPrevAya() = playNeighbourAyaAudio(forward = false)
+    private fun onPlayPrevAya() = playNeighbourAyaAudio(forward = false)
 
-    override fun onPressRecord() {
+    private fun onPressRecord() {
         if (isAudioPlay) {
             togglePauseState(true)
         }
-        ayaAudioPopup!!.dismissPopup()
+        viewModel.dismissAudioPopup()
         // open aya recorder player if selected aya has recorder voice
         if (ayaHasRecorder) {
             openAyaRecorderPlayer()
@@ -791,26 +553,21 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         }
     }
 
-    override fun onClickReciter() {
+    private fun onClickReciter() {
         val recitersDialogFragment = QuranRecitersDialogFragment
             .newInstance(recitationId)
         showDialog(recitersDialogFragment, "QuranRecitersDialogFragment")
     }
 
-    override fun onClickStop() {
+    private fun onClickStop() {
         // Audio service can emit STOPPED after this fragment has already
         // detached (leave mushaf, process teardown, config-change race).
         // requireActivity() then throws IllegalStateException (issue #354).
-        if (!isAdded) {
-            // Never leave the popup (its Stop button re-enters this method)
-            // showing for a detached fragment.
-            ayaAudioPopup?.dismissPopup()
-            return
-        }
+        if (!isAdded) return
         isAudioPlay = false
         ayaHasRecorder = false
         isAudioDialogOpen = false
-        ayaAudioPopup?.dismissPopup()
+        viewModel.dismissAudioPopup()
         activity?.stopService(audioServiceIntent)
     }
 
@@ -861,26 +618,24 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
     override fun onStopRecording(filePath: String?) {
         viewModel.saveRecorderPath(ayaId, filePath!!)
-        // Recorder dialog callback can land after onDestroyView; skip the
-        // popup show when the view is gone but keep the state updates.
-        _binding?.quranPager?.let { ayaAudioPopup?.showPopup(it) }
-        ayaAudioPopup!!.setRecordState(true)
+        viewModel.showAudioPopup()
+        viewModel.setAudioHasRecorder(true)
         ayaHasRecorder = true
         isAudioDialogOpen = true
     }
 
     override fun onClickDeleteRecorder() {
-        _binding?.quranPager?.let { ayaAudioPopup?.showPopup(it) }
+        viewModel.showAudioPopup()
         isAudioDialogOpen = true
         ayaHasRecorder = false
-        ayaAudioPopup!!.setRecordState(false)
+        viewModel.setAudioHasRecorder(false)
         viewModel.deleteAyaVoiceRecorder(ayaId)
     }
 
     private fun autoSwipPage(page: Int) {
-        if (_binding == null) return
+        if (view == null) return
         isAudioPlay = false
-        ayaAudioPopup!!.setPauseState()
+        viewModel.setAudioPlaying(false)
         viewModel.goToPage(page, animate = true)
     }
 
@@ -998,7 +753,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
     fun togglePlayState(checkPlayAudio: Boolean) {
         isAudioPlay = true
-        ayaAudioPopup!!.setPlayState()
+        viewModel.setAudioPlaying(true)
         if (checkPlayAudio) {
             if (pageViewModel.uiState.value.audioPrepared) resumeAyaAudio() else playAudioService()
         }
@@ -1006,7 +761,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
     fun togglePauseState(checkPauseAudio: Boolean) {
         isAudioPlay = false
-        ayaAudioPopup!!.setPauseState()
+        viewModel.setAudioPlaying(false)
         if (checkPauseAudio) pauseAyaAudio()
     }
 
