@@ -27,7 +27,12 @@ private val HintGrey = Color(0xFFB9C8C3)
 
 /** White rounded search box with the grey magnifier, as on the list screens' toolbars. */
 @Composable
-fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    hintColor: Color = HintGrey,
+) {
     val textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.Black)
     BasicTextField(
         value = query,
@@ -48,7 +53,7 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifi
                 Image(painterResource(R.drawable.advanced_search_grey_ic), contentDescription = null)
                 Box(Modifier.padding(start = 16.dp).weight(1f)) {
                     if (query.isEmpty()) {
-                        Text(stringResource(R.string.search), color = HintGrey, style = textStyle)
+                        Text(stringResource(R.string.search), color = hintColor, style = textStyle)
                     }
                     innerTextField()
                 }
