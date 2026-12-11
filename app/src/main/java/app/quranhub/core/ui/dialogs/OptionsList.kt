@@ -31,6 +31,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.quranhub.R
@@ -44,6 +46,9 @@ private val ListDivider = Color(0xFFE0E0E0)
 internal fun DialogFrame(
     title: String,
     modifier: Modifier = Modifier,
+    titleFontSize: TextUnit = 16.sp,
+    titleFontWeight: FontWeight = FontWeight.Bold,
+    titleStartPadding: Dp = 19.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -57,10 +62,10 @@ internal fun DialogFrame(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(QuranhubColors.Primary)
-                .padding(horizontal = 19.dp, vertical = 10.dp),
+                .padding(start = titleStartPadding, end = 19.dp, top = 10.dp, bottom = 10.dp),
             color = Color.White,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = titleFontSize,
+            fontWeight = titleFontWeight,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -95,7 +100,7 @@ internal fun OptionsList(
 }
 
 @Composable
-private fun OptionRow(
+internal fun OptionRow(
     text: String,
     @DrawableRes thumbnail: Int?,
     selected: Boolean,
