@@ -13,6 +13,7 @@ import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.target.Target
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -93,6 +94,8 @@ class DownloadsQuranImagesViewModel @JvmOverloads constructor(
     private val _events = Channel<QuranImagesEvent>(Channel.BUFFERED)
     val events: Flow<QuranImagesEvent> = _events.receiveAsFlow()
 
+    private var completedReset: Job? = null
+
     fun onRecitationSelected(recitationId: Int) {
         _uiState.update { it.copy(recitationId = recitationId) }
     }
@@ -103,6 +106,7 @@ class DownloadsQuranImagesViewModel @JvmOverloads constructor(
             _events.trySend(QuranImagesEvent.NoInternet)
             return
         }
+        completedReset?.cancel()
         val recitationId = _uiState.value.recitationId
         _uiState.update { it.copy(downloading = true, loadedPages = 0, completed = false) }
         for (page in 1..Constants.Quran.NUM_OF_PAGES) {
@@ -115,7 +119,7 @@ class DownloadsQuranImagesViewModel @JvmOverloads constructor(
         if (state.loadedPages < Constants.Quran.NUM_OF_PAGES) return
         _uiState.update { it.copy(downloading = false, completed = true) }
         _events.trySend(QuranImagesEvent.DownloadComplete)
-        viewModelScope.launch {
+        completedReset = viewModelScope.launch {
             delay(COMPLETED_STATE_MILLIS)
             _uiState.update { it.copy(loadedPages = 0, completed = false) }
         }
