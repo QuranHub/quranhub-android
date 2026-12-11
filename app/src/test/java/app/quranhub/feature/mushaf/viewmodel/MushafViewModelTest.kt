@@ -999,6 +999,32 @@ class MushafViewModelTest {
         assertEquals(ShowcaseStep.SuraName, viewModel.uiState.value.showcase)
     }
 
+    @Test
+    fun `a finished showcase stops reading the seen flags`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+        viewModel.onShowcaseTapped()
+        viewModel.onShowcaseTapped()
+        seenShowcases.edit().clear().apply()
+
+        viewModel.onTopBarPlaced()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a showcase seen in full before stops reading the seen flags`() = runTest(mainDispatcherRule.dispatcher) {
+        markSeen(ShowcaseStep.SuraName)
+        markSeen(ShowcaseStep.Page)
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+        seenShowcases.edit().clear().apply()
+
+        viewModel.onTopBarPlaced()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
     // endregion
 
     // region seekbar
