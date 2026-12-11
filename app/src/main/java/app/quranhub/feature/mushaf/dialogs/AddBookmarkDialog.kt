@@ -37,7 +37,7 @@ class AddBookmarkDialog : DialogFragment(), ItemSelectionListener<Int> {
             requireParentFragment(),
             viewModelFactory {
                 initializer {
-                    QuranPageViewModel(requireActivity().application, createSavedStateHandle())
+                    QuranPageViewModel(requireActivity().application, savedStateHandle = createSavedStateHandle())
                 }
             }
         )[QuranPageViewModel::class.java]
