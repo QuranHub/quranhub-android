@@ -322,7 +322,10 @@ class MushafFragment : Fragment(), ReciterSelectionListener, AudioDownloadListen
             keepScreenOn(requireActivity(), false)
         }
         // A recreated view shows the popup again; leaving the reader closes it.
-        if (!requireActivity().isChangingConfigurations) dismissAudioPopup()
+        if (!requireActivity().isChangingConfigurations) {
+            dismissAudioPopup()
+            onNoteEditorClosed()
+        }
         viewModel.closeTranslation()
     }
 
