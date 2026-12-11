@@ -24,9 +24,6 @@ interface AyaDao {
     @Query("SELECT * FROM Aya WHERE page=:pageNum")
     suspend fun getAllInPage(pageNum: Int): List<Aya>
 
-    @Query("SELECT * FROM Aya WHERE page=:page AND id=:ayaId LIMIT 1")
-    fun getPageAya(page: Int, ayaId: Int): Aya?
-
     @Query("select text, tafseer, pure_text from aya WHERE sura=:suraNumber")
     fun getPageTafseers(suraNumber: Int): Flow<List<TafseerModel>>
 

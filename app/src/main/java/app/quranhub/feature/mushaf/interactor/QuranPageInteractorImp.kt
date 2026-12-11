@@ -21,13 +21,6 @@ class QuranPageInteractorImp @JvmOverloads constructor(
     private val noteDao: NoteDao = UserDatabase.getInstance(context).noteDao
 ) : QuranPageInteractor {
 
-    override suspend fun getPageAyaWithPrevious(pageNumber: Int, ayaId: Int): Pair<Aya?, Aya?> =
-        withContext(Dispatchers.IO) {
-            val currentAya = ayaDao.getPageAya(pageNumber, ayaId)
-            val previousAya = ayaDao.getPageAya(pageNumber, ayaId - 1)
-            currentAya to previousAya
-        }
-
     override suspend fun getPageAyas(page: Int): List<Aya> {
         return ayaDao.getAllInPage(page)
     }
