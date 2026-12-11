@@ -109,12 +109,10 @@ fun MushafReaderDestination(
             activity, view, viewModel, pageViewModel, recorderViewModel, noteEditor, picker,
         ) { currentNavigation }
     }
-    var argumentsHandled by rememberSaveable { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(controller) {
-        controller.onStart(initAyaId, fromNotification, handleArguments = !argumentsHandled)
-        argumentsHandled = true
+        controller.onStart(initAyaId, fromNotification, handleArguments = viewModel.takeOpeningAya())
         onDispose { controller.onStop() }
     }
     LaunchedEffect(controller, lifecycleOwner) {
@@ -184,14 +182,13 @@ private class MushafReaderController(
     private val picker: MutableState<ReaderPicker?>,
     private val navigation: () -> ReaderNavigation,
 ) {
-    val recitationId: Int = AppPreferencesManager.getRecitationSetting(activity)
+    val recitationId: Int get() = viewModel.recitationId
 
     private val currentPage: Int get() = viewModel.uiState.value.page
 
     private var active = false
     private var initAyaId = -1
     private var suraVersesNumbers: ArrayList<SuraVersesNumber>? = null
-    private var selectedAyaAudio: Aya? = null
     private var audioServiceIntent: Intent? = null
 
     fun onStart(initAyaId: Int?, fromNotification: Boolean, handleArguments: Boolean) {
@@ -239,14 +236,12 @@ private class MushafReaderController(
         when (event) {
             is MushafViewModel.MushafEvent.OpenTafseerScreen ->
                 navigation().onOpenTafseer(event.suraName, event.sura, event.bookDbName, event.bookName, event.suraAya)
-            is MushafViewModel.MushafEvent.AyaRecorderFound -> viewModel.setAudioHasRecorder(true)
-            is MushafViewModel.MushafEvent.FromAyaPageLoaded -> onGetAyaPage(event.page)
+            is MushafViewModel.MushafEvent.RepeatStartLoaded -> playRepeatStart(event.page)
             is MushafViewModel.MushafEvent.NotificationAyaLoaded -> onGetCurrentAyaFromNotification(event.aya)
             is MushafViewModel.MushafEvent.ShowMessage -> toast(event.message, Toast.LENGTH_LONG)
             is MushafViewModel.MushafEvent.PageChanged ->
                 pageViewModel.onPageChanged(event.page, audioPlaying = viewModel.uiState.value.audioPopup.followsPages)
             is MushafViewModel.MushafEvent.ShowShowcase -> setupShowcase(event.topBar)
-            is MushafViewModel.MushafEvent.StartRepeat -> onAyasRepeat(event.repeat)
         }
     }
 
@@ -377,9 +372,7 @@ private class MushafReaderController(
     }
 
     private fun checkAyaRecorderState(ayaId: Int) {
-        viewModel.recorderAyaId = ayaId
-        viewModel.checkAyaHasRecorder(ayaId)
-        viewModel.setAudioHasRecorder(false)
+        viewModel.checkAyaRecorder(ayaId)
     }
 
     private fun checkPlayPauseState() {
@@ -444,32 +437,13 @@ private class MushafReaderController(
 
     // Play the aya a repeat starts from, turning to its page first.
     private fun playRepeatStart(page: Int) {
-        pageViewModel.playRepeatStartOn(page, viewModel.repeatFromSura, viewModel.repeatFromAya)
+        val start = viewModel.repeatStart
+        pageViewModel.playRepeatStartOn(page, start.sura, start.suraAya)
         if (page != currentPage) autoSwipePage(page)
     }
 
-    // Start the selected aya's audio once its sura's audio finished downloading.
     private fun onDownloadAudioFinished() {
-        // Popup-open is restored; selectedAyaAudio is not.
-        val aya = selectedAyaAudio ?: return
-        if (!viewModel.uiState.value.audioPopup.open) return
-        viewModel.repeatFromAya = aya.suraAya
-        viewModel.repeatFromSura = aya.sura
-        Log.d(TAG, "onDownloadAudioFinished: ${aya.suraAya}, ${aya.sura}")
-        playRepeatStart(aya.page)
-    }
-
-    private fun onAyasRepeat(repeatModel: RepeatModel) {
-        SharedRepeatModel.repeatModel = repeatModel
-        SharedRepeatModel.isRepeatModelChanged = true
-        viewModel.repeatFromAya = repeatModel.fromAya
-        viewModel.repeatFromSura = repeatModel.fromSura
-        viewModel.getFromAyaPage(repeatModel.fromAyaId)
-    }
-
-    private fun onGetAyaPage(page: Int) {
-        viewModel.repeatStartPage = page
-        playRepeatStart(page)
+        playRepeatStart(viewModel.onAudioDownloadFinished() ?: return)
     }
 
     fun onReciterSelected(reciter: ReciterModel, forDownload: Boolean) {
@@ -477,7 +451,7 @@ private class MushafReaderController(
     }
 
     fun onDownloadStarted() {
-        selectedAyaAudio = pageViewModel.selectedAyaOn(currentPage)
+        viewModel.onAudioDownloadStarted(pageViewModel.selectedAyaOn(currentPage))
     }
 
     private fun onAyaAudioNotFound() {
@@ -554,7 +528,7 @@ private class MushafReaderController(
             AudioPlaybackState.PLAY_PREV -> followAudio(forward = false)
             AudioPlaybackState.STOPPED -> onClickStop()
             AudioPlaybackState.NOT_DOWNLOADED -> onAyaAudioNotFound()
-            AudioPlaybackState.GROUP_REPEAT_COMPLETED -> playRepeatStart(viewModel.repeatStartPage)
+            AudioPlaybackState.GROUP_REPEAT_COMPLETED -> playRepeatStart(viewModel.repeatStart.page)
         }
     }
 

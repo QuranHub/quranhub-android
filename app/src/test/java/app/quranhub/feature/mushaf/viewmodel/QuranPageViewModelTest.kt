@@ -1159,7 +1159,7 @@ class QuranPageViewModelTest {
  * In-memory [QuranPageInteractor]. Every operation records its input and can be overridden with
  * a hook (`onX`) to suspend or throw.
  */
-private class FakeQuranPageInteractor : QuranPageInteractor {
+internal class FakeQuranPageInteractor : QuranPageInteractor {
 
     val pageAyas = mutableMapOf<Int, List<Aya>>()
     val bookmarkTypeByAya = mutableMapOf<Int, BookmarkModel>()

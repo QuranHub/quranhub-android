@@ -10,8 +10,10 @@ import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
+import app.quranhub.feature.mushaf.audio_manager.SharedRepeatModel
 import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
+import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafEvent
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.TranslationPanel
 import app.quranhub.testutil.InMemoryPreferencesApplication
@@ -30,6 +32,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -38,6 +41,9 @@ class MushafViewModelTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
+
+    @Before
+    fun resetSharedRepeat() = SharedRepeatModel.reset()
 
     private val pageInfoFailed = "page info failed"
     private val noBooks = "no downloaded books"
@@ -1022,9 +1028,9 @@ class MushafViewModelTest {
     // region repeat dialog
 
     /** Creates the ViewModel with suras of 7 and 286 ayas loaded. */
-    private fun TestScope.createViewModelWithSuras(): MushafViewModel {
+    private fun TestScope.createViewModelWithSuras(savedState: SavedStateHandle = SavedStateHandle()): MushafViewModel {
         interactor.suraVersesNumbers = arrayListOf(SuraVersesNumber(1, 7), SuraVersesNumber(2, 286))
-        return createViewModel()
+        return createViewModel(savedState = savedState)
     }
 
     @Test
@@ -1067,17 +1073,100 @@ class MushafViewModelTest {
         assertNull(viewModel.uiState.value.repeatForm)
     }
 
+    /** Opens a valid repeat from aya 3 of sura 1 and returns the repeat it starts. */
+    private fun MushafViewModel.openValidRepeat(): RepeatModel {
+        openRepeat(aya(3))
+        return (uiState.value.repeatForm!!.validate() as AyaRepeatForm.Result.Valid).repeat
+    }
+
     @Test
-    fun `confirming a valid repeat starts it`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `confirming a valid repeat hands it to the audio service`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModelWithSuras()
-        viewModel.openRepeat(aya(3))
-        val form = viewModel.uiState.value.repeatForm!!
+        val repeat = viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+
+        assertEquals(repeat, SharedRepeatModel.repeatModel)
+    }
+
+    @Test
+    fun `confirming a valid repeat flags the repeat as changed`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+
+        assertTrue(SharedRepeatModel.isRepeatModelChanged)
+    }
+
+    @Test
+    fun `confirming a valid repeat starts it from its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+
+        assertEquals(MushafViewModel.RepeatStart(page = 0, sura = 1, suraAya = 3), viewModel.repeatStart)
+    }
+
+    @Test
+    fun `confirming a valid repeat reports the page of its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        interactor.ayaPages[viewModel.openValidRepeat().fromAyaId] = 42
 
         viewModel.events.test {
             viewModel.confirmRepeat()
+            runCurrent()
 
-            assertEquals(MushafEvent.StartRepeat((form.validate() as AyaRepeatForm.Result.Valid).repeat), awaitItem())
+            assertEquals(MushafEvent.RepeatStartLoaded(42), awaitItem())
         }
+    }
+
+    @Test
+    fun `the repeat start page is kept for the group's replay`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        interactor.ayaPages[viewModel.openValidRepeat().fromAyaId] = 42
+
+        viewModel.confirmRepeat()
+        runCurrent()
+
+        assertEquals(42, viewModel.repeatStart.page)
+    }
+
+    @Test
+    fun `the repeat start survives recreation`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel = createViewModelWithSuras(savedState)
+        interactor.ayaPages[viewModel.openValidRepeat().fromAyaId] = 42
+        viewModel.confirmRepeat()
+        runCurrent()
+
+        val recreated = createViewModelWithSuras(savedState)
+
+        assertEquals(MushafViewModel.RepeatStart(page = 42, sura = 1, suraAya = 3), recreated.repeatStart)
+    }
+
+    @Test
+    fun `a repeat whose first aya has no page reports nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `a failed repeat start page lookup is swallowed`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        interactor.onGetFromAyaPage = { throw IllegalStateException("db closed") }
+        viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+        runCurrent()
+
+        viewModel.assertNoEvents()
     }
 
     @Test
@@ -1119,41 +1208,55 @@ class MushafViewModelTest {
     // region recorder
 
     @Test
-    fun `checkAyaHasRecorder emits the recorder path when one exists`() =
+    fun `checkAyaRecorder points the recording button at the aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.checkAyaRecorder(7)
+
+        assertEquals(7, viewModel.recorderAyaId)
+    }
+
+    @Test
+    fun `checkAyaRecorder marks an aya with a recording`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        interactor.recorderPaths[7] = "/records/7.3gp"
+
+        viewModel.checkAyaRecorder(7)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.audioPopup.hasRecorder)
+    }
+
+    @Test
+    fun `checkAyaRecorder clears the mark for an aya without a recording`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
-            interactor.recorderPaths[7] = "/records/7.3gp"
+            viewModel.setAudioHasRecorder(true)
 
-            viewModel.events.test {
-                viewModel.checkAyaHasRecorder(7)
-                runCurrent()
+            viewModel.checkAyaRecorder(7)
+            runCurrent()
 
-                assertEquals(MushafEvent.AyaRecorderFound("/records/7.3gp"), awaitItem())
-            }
+            assertFalse(viewModel.uiState.value.audioPopup.hasRecorder)
         }
 
     @Test
-    fun `checkAyaHasRecorder stays silent when the aya has no recorder`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
+    fun `checkAyaRecorder failure leaves the aya unmarked`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        interactor.onCheckAyaHasRecorder = { throw IllegalStateException("db closed") }
 
-            viewModel.checkAyaHasRecorder(7)
-            runCurrent()
+        viewModel.checkAyaRecorder(7)
+        runCurrent()
 
-            viewModel.assertNoEvents()
-        }
+        assertFalse(viewModel.uiState.value.audioPopup.hasRecorder)
+    }
 
     @Test
-    fun `checkAyaHasRecorder failure is swallowed without emitting`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.onCheckAyaHasRecorder = { throw IllegalStateException("db closed") }
+    fun `the recording button's aya survives recreation`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        createViewModel(savedState = savedState).checkAyaRecorder(7)
 
-            viewModel.checkAyaHasRecorder(7)
-            runCurrent()
-
-            viewModel.assertNoEvents()
-        }
+        assertEquals(7, createViewModel(savedState = savedState).recorderAyaId)
+    }
 
     @Test
     fun `saveRecorderPath hands the path to the interactor`() = runTest(mainDispatcherRule.dispatcher) {
@@ -1205,37 +1308,71 @@ class MushafViewModelTest {
     // region page and notification lookups
 
     @Test
-    fun `getFromAyaPage emits the page of the aya`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `a finished download repeats from the aya it started for`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
-        interactor.ayaPages[7] = 42
+        viewModel.showAudioPopup()
+        viewModel.onAudioDownloadStarted(aya(3).copy(sura = 2, page = 9))
 
-        viewModel.events.test {
-            viewModel.getFromAyaPage(7)
-            runCurrent()
+        viewModel.onAudioDownloadFinished()
 
-            assertEquals(MushafEvent.FromAyaPageLoaded(42), awaitItem())
+        assertEquals(MushafViewModel.RepeatStart(page = 0, sura = 2, suraAya = 3), viewModel.repeatStart)
+    }
+
+    @Test
+    fun `a finished download returns its aya's page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.showAudioPopup()
+        viewModel.onAudioDownloadStarted(aya(3).copy(page = 9))
+
+        assertEquals(9, viewModel.onAudioDownloadFinished())
+    }
+
+    @Test
+    fun `a finished download does nothing with the audio popup closed`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onAudioDownloadStarted(aya(3))
+
+        assertNull(viewModel.onAudioDownloadFinished())
+    }
+
+    @Test
+    fun `a finished download does nothing when none was started from an aya`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.showAudioPopup()
+
+            assertNull(viewModel.onAudioDownloadFinished())
         }
+
+    @Test
+    fun `the aya a download started for survives recreation`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel = createViewModel(savedState = savedState)
+        viewModel.showAudioPopup()
+        viewModel.onAudioDownloadStarted(aya(3).copy(page = 9))
+
+        assertEquals(9, createViewModel(savedState = savedState).onAudioDownloadFinished())
     }
 
     @Test
-    fun `getFromAyaPage emits nothing for an unknown aya`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `the opening aya is taken once`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
+        viewModel.takeOpeningAya()
 
-        viewModel.getFromAyaPage(7)
-        runCurrent()
-
-        viewModel.assertNoEvents()
+        assertFalse(viewModel.takeOpeningAya())
     }
 
     @Test
-    fun `getFromAyaPage failure is swallowed without emitting`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
-        interactor.onGetFromAyaPage = { throw IllegalStateException("db closed") }
+    fun `the opening aya is first taken by a new reader`() = runTest(mainDispatcherRule.dispatcher) {
+        assertTrue(createViewModel().takeOpeningAya())
+    }
 
-        viewModel.getFromAyaPage(7)
-        runCurrent()
+    @Test
+    fun `a recreated reader does not take its opening aya again`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        createViewModel(savedState = savedState).takeOpeningAya()
 
-        viewModel.assertNoEvents()
+        assertFalse(createViewModel(savedState = savedState).takeOpeningAya())
     }
 
     @Test
@@ -1276,7 +1413,7 @@ class MushafViewModelTest {
 }
 
 /** In-memory [Mus7fInteractor]; each operation can be overridden with an `onX` hook to throw. */
-private class FakeMus7fInteractor : Mus7fInteractor {
+internal class FakeMus7fInteractor : Mus7fInteractor {
 
     var pageInfo: QuranPageInfo? = null
     val tafseers = mutableMapOf<Int, String>()
