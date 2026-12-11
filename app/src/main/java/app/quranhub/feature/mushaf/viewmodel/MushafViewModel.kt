@@ -1,11 +1,12 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.compose.ui.geometry.Rect
 import app.quranhub.R
 import app.quranhub.core.common.util.QuranPageZoom
 import app.quranhub.core.data.Constants
@@ -53,8 +54,12 @@ class MushafViewModel @JvmOverloads constructor(
         data class NotificationAyaLoaded(val aya: Aya) : MushafEvent
         data class ShowMessage(val message: String) : MushafEvent
         data class PageChanged(val page: Int) : MushafEvent
-        /** The top bar first laid out at [topBar], in window coordinates. */
-        data class ShowShowcase(val topBar: Rect) : MushafEvent
+    }
+
+    /** A first-run coach mark step, shown once; [seenKey] is its FancyShowCaseView `showOnce` id, so past viewers skip it. */
+    enum class ShowcaseStep(val seenKey: String) {
+        SuraName("sura_name_showcase"),
+        Page("aya_longclick_showcase"),
     }
 
     /** The tafsir panel at the bottom of the reader; it peeks once [text] arrives. */
@@ -98,6 +103,7 @@ class MushafViewModel @JvmOverloads constructor(
         val seekPage: Int? = null,
         val translation: TranslationPanel = TranslationPanel(),
         val audioPopup: AudioPopup = AudioPopup(),
+        val showcase: ShowcaseStep? = null,
         val repeatForm: AyaRepeatForm? = null,
     ) {
         val canZoomIn: Boolean get() = QuranPageZoom.canZoomIn(zoom)
@@ -111,6 +117,7 @@ class MushafViewModel @JvmOverloads constructor(
     }
 
     private val context: Application = application
+    private val showcaseSeen = application.getSharedPreferences(SHOWCASE_PREFS, Context.MODE_PRIVATE)
     private val defaultBookName = application.getString(R.string.translation_muyassar)
 
     private val _uiState = MutableStateFlow(
@@ -142,7 +149,6 @@ class MushafViewModel @JvmOverloads constructor(
     private var seekHideJob: Job? = null
     private var translationBook: TranslationBook? = null
     private var translationAya: Aya? = null
-    private var showcaseRequested = false
 
     // A page the pager must reach before its settled pages count as the reader's page again.
     private var pendingPage: Int? = null
@@ -277,15 +283,17 @@ class MushafViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(audioPopup = popup) }
     }
 
-    /** A new reader view is shown, so its top bar may show the showcase again. */
-    fun onReaderViewCreated() {
-        showcaseRequested = false
+    fun onTopBarPlaced() {
+        if (_uiState.value.showcase == null) showNextShowcaseStep()
     }
 
-    fun onTopBarPlaced(bounds: Rect) {
-        if (showcaseRequested) return
-        showcaseRequested = true
-        _events.trySend(MushafEvent.ShowShowcase(bounds))
+    fun onShowcaseTapped() = showNextShowcaseStep()
+
+    // A step is marked seen once shown, as FancyShowCaseView did, so the next step is the first unseen one.
+    private fun showNextShowcaseStep() {
+        val next = ShowcaseStep.entries.firstOrNull { !showcaseSeen.getBoolean(it.seenKey, false) }
+        next?.let { showcaseSeen.edit { putBoolean(it.seenKey, true) } }
+        _uiState.update { it.copy(showcase = next) }
     }
 
     /** The seekbar is dragged to [page]. */
@@ -535,6 +543,8 @@ class MushafViewModel @JvmOverloads constructor(
     companion object {
         private val TAG = MushafViewModel::class.java.simpleName
         private const val KEY_PAGE = "page"
+        // FancyShowCaseView's preferences file, so users who saw its showcase don't see the coach mark.
+        private const val SHOWCASE_PREFS = "PrefShowCaseView"
         private const val SEEK_PAGE_SHOWN_MILLIS = 1000L
         private const val KEY_AUDIO_POPUP_OPEN = "audio_popup_open"
         private const val KEY_AUDIO_PLAYING = "audio_playing"

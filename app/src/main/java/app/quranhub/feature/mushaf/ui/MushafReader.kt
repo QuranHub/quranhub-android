@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,7 +35,7 @@ fun MushafReaderRoute(
     onAyaAction: (AyaAction) -> Unit,
     onRecordingSaved: (ayaId: Int, path: String) -> Unit,
     onRecordingRemoved: (ayaId: Int) -> Unit,
-    onTopBarPlaced: (Rect) -> Unit,
+    onTopBarPlaced: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     MushafReaderScreen(
