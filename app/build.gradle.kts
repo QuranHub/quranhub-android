@@ -20,8 +20,6 @@ android {
         targetSdk = libs.versions.targetSdkVersion.get().toInt()
         versionCode = 21
         versionName = "1.10.0"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -138,5 +136,4 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.room.testing)
     testImplementation(libs.sqlite.bundled.jvm)
-    androidTestImplementation(libs.androidx.junit)
 }
