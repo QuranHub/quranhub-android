@@ -187,7 +187,7 @@ class QuranPageViewModelTest {
     fun `a long press beside the ayas clears the selection`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModelWithSelectedAya()
 
-        viewModel.onLongPress(page = 5, index = -1)
+        viewModel.onLongPress(page = 5, index = null)
 
         assertNull(viewModel.uiState.value.selection)
     }

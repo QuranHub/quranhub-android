@@ -550,7 +550,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         binding.translationBottomSheet.prevIv.setOnClickListener { stepTafseer(forward = false) }
     }
 
-    private fun onAyaLongPressed(page: Int, index: Int, menuY: Int) {
+    private fun onAyaLongPressed(page: Int, index: Int?, menuY: Int) {
         pageViewModel.onLongPress(page, index)
         if (pageViewModel.selectedAyaOn(page) == null) return
         val dialog = AyaActionsDialog()

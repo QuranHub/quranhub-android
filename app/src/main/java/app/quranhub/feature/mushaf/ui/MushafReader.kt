@@ -18,16 +18,13 @@ import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
-/**
- * The reader's pager: follows [MushafViewModel]'s page and reports settled swipes back to it.
- * [onAyaLongPressed] gets the page, the index of the pressed aya (-1 for none) and the menu y.
- */
+/** The reader's pager, kept in step with [MushafViewModel]'s page. */
 @Composable
 fun MushafReaderRoute(
     viewModel: MushafViewModel,
     pageViewModel: QuranPageViewModel,
     recitationId: Int,
-    onAyaLongPressed: (page: Int, index: Int, menuY: Int) -> Unit,
+    onAyaLongPressed: (page: Int, index: Int?, menuY: Int) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pageState by pageViewModel.uiState.collectAsStateWithLifecycle()
@@ -47,15 +44,12 @@ fun MushafReaderRoute(
     MushafPager(pagerState) { page ->
         LaunchedEffect(page) { pageViewModel.loadPage(page) }
         val ayas = pageState.pageAyas[page].orEmpty()
-        val ayaPoints = remember(ayas, recitationId) {
-            val geometry = MushafPageGeometry(page, recitationId)
-            ayas.map { geometry.ayaPoint(it.x, it.y, it.xw, it.yw) }
-        }
+        val geometry = remember(page, recitationId) { MushafPageGeometry(page, recitationId) }
+        val ayaPoints = remember(ayas, geometry) { ayas.map { geometry.ayaPoint(it.x, it.y, it.xw, it.yw) } }
         val painter = rememberAsyncImagePainter(Constants.Quran.pageImageUrl(recitationId, page))
         val painterState by painter.state.collectAsState()
         QuranPage(
-            page = page,
-            recitationId = recitationId,
+            geometry = geometry,
             painter = painter,
             status = when (painterState) {
                 is AsyncImagePainter.State.Success -> PageImageStatus.Loaded

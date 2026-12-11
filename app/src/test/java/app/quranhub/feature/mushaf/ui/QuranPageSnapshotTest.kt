@@ -39,8 +39,7 @@ class QuranPageSnapshotTest {
         paparazzi.snapshot {
             QuranhubTheme {
                 QuranPage(
-                    page = PAGE,
-                    recitationId = recitationId,
+                    geometry = geometry,
                     painter = BitmapPainter(bitmap.asImageBitmap()),
                     status = PageImageStatus.Loaded,
                     ayaPoints = points,
@@ -72,8 +71,7 @@ class QuranPageSnapshotTest {
         paparazzi.snapshot {
             QuranhubTheme {
                 QuranPage(
-                    page = PAGE,
-                    recitationId = Recitation.WARSH_ID,
+                    geometry = MushafPageGeometry(PAGE, Recitation.WARSH_ID),
                     painter = ColorPainter(Color.Transparent),
                     status = PageImageStatus.Failed,
                     ayaPoints = emptyList(),
