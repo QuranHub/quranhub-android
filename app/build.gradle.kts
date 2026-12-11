@@ -108,7 +108,6 @@ dependencies {
     implementation(libs.sdp.android)
     implementation(libs.ssp.android)
     implementation(libs.fancyshowcaseview)
-    implementation(libs.circular.progress.button)
 
     // Compose
     implementation(platform(libs.compose.bom))
