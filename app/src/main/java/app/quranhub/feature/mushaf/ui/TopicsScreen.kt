@@ -48,38 +48,34 @@ import app.quranhub.feature.mushaf.viewmodel.SubjectsViewModel
 import app.quranhub.feature.mushaf.viewmodel.SubjectsViewModel.SubjectsUiState
 import app.quranhub.feature.mushaf.viewmodel.TopicViewModel
 import app.quranhub.feature.mushaf.viewmodel.TopicViewModel.TopicAyasUiState
-import java.util.Locale
 
 @Composable
 fun TopicsRoute(
     viewModel: SubjectsViewModel,
-    query: String,
     onMenuClick: () -> Unit,
-    onQueryChange: (String) -> Unit,
     onCategoryClick: (TopicCategory) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TopicsScreen(state, query, onMenuClick, onQueryChange, onCategoryClick)
+    TopicsScreen(state, onMenuClick, viewModel::onQueryChange, onCategoryClick)
 }
 
 /** Every topic starts collapsed again whenever the query changes. */
 @Composable
 fun TopicsScreen(
     state: SubjectsUiState,
-    query: String,
     onMenuClick: () -> Unit,
     onQueryChange: (String) -> Unit,
     onCategoryClick: (TopicCategory) -> Unit,
 ) {
-    val expanded = remember(query) { mutableStateListOf<String>() }
+    val expanded = remember(state.query) { mutableStateListOf<String>() }
     Column(Modifier.fillMaxSize().background(Color.White)) {
-        TitledSearchToolbar(stringResource(R.string.topics_menu), query, onMenuClick, onQueryChange)
+        TitledSearchToolbar(stringResource(R.string.topics_menu), state.query, onMenuClick, onQueryChange)
         Box(Modifier.weight(1f).fillMaxWidth().background(QuranhubColors.LightGrey)) {
             if (state.loading) {
                 ListLoading()
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
-                    state.subjects.orEmpty().filter { it.topicName.containsIgnoringCase(query) }.forEach { topic ->
+                    state.visibleSubjects.forEach { topic ->
                         val isExpanded = topic.topicName in expanded
                         item(key = topic.topicName) {
                             TopicHeader(topic, isExpanded) {
@@ -133,32 +129,29 @@ private fun CategoryRow(category: TopicCategory, onClick: () -> Unit) {
 fun TopicAyasRoute(
     viewModel: TopicViewModel,
     title: String,
-    query: String,
     onMenuClick: () -> Unit,
-    onQueryChange: (String) -> Unit,
     onAyaClick: (SearchModel) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TopicAyasScreen(state, title, query, onMenuClick, onQueryChange, onAyaClick)
+    TopicAyasScreen(state, title, onMenuClick, viewModel::onQueryChange, onAyaClick)
 }
 
 @Composable
 fun TopicAyasScreen(
     state: TopicAyasUiState,
     title: String,
-    query: String,
     onMenuClick: () -> Unit,
     onQueryChange: (String) -> Unit,
     onAyaClick: (SearchModel) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Color.White)) {
-        TitledSearchToolbar(title, query, onMenuClick, onQueryChange, titleMaxLines = 2)
+        TitledSearchToolbar(title, state.query, onMenuClick, onQueryChange, titleMaxLines = 2)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.loading) {
                 ListLoading()
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
-                    items(state.ayahs.orEmpty().filter { it.pureText.orEmpty().containsIgnoringCase(query) }) {
+                    items(state.visibleAyahs) {
                         AyaSearchRow(it) { onAyaClick(it) }
                     }
                 }
@@ -211,6 +204,3 @@ internal fun TitledSearchToolbar(
         )
     }
 }
-
-private fun String.containsIgnoringCase(query: String) =
-    lowercase(Locale.getDefault()).contains(query.lowercase(Locale.getDefault()))
