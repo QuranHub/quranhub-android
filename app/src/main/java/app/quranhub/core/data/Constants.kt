@@ -20,6 +20,12 @@ object Constants {
         const val WARSH_PAGE_IMG_ORIGINAL_WIDTH = 620
         const val WARSH_PAGE_IMG_ORIGINAL_HEIGHT = 1005
         const val NUM_OF_VERSES = 6236
+
+        fun pageImageUrl(recitationId: Int, page: Int): String = when (recitationId) {
+            Recitation.HAFS_ID -> "$HAFS_IMG_BASE_URL$page.jpg"
+            Recitation.WARSH_ID -> "$WARSH_IMG_BASE_URL$page.png"
+            else -> error("Cannot identify recitation")
+        }
     }
 
     object BookmarkType {
