@@ -80,7 +80,7 @@ private fun Paparazzi.library(state: TranslationsUiState, rtl: Boolean = false) 
     TranslationsLibraryScreen(state, {}, {}, {}, {})
 }
 
-/** The 80% x 60% window adjustDialogSize() gives the dialog. */
+/** The 80% x 60% window StandardDialogSize gives the dialog. */
 private fun Paparazzi.dialog(state: TranslationsUiState, rtl: Boolean = false) = themed(rtl) {
     Box(Modifier.fillMaxSize().background(Color.Gray), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth(0.8f).fillMaxHeight(0.6f)) { TranslationsDialogContent(state, {}, {}) }

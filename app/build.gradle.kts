@@ -95,7 +95,6 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.material)
     implementation(libs.constraintlayout)
-    implementation(libs.materialdrawer)
     implementation(libs.cardview)
     implementation(libs.recyclerview)
     implementation(libs.legacy.support.v4)

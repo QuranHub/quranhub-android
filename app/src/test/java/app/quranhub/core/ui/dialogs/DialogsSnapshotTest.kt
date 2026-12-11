@@ -94,7 +94,7 @@ class DialogsSnapshotTest {
         QuranRecitersDialogContent(state, {}, {}, {})
     }
 
-    // Same 80% x 60% window the DialogFragments get from adjustDialogSize().
+    // Same 80% x 60% window as StandardDialogSize.
     private fun snapshot(heightRatio: Float = 0.6f, content: @Composable () -> Unit) =
         paparazzi.snapshot { DialogWindow(heightRatio, content) }
 }

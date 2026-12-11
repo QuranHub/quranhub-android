@@ -56,8 +56,6 @@ navigation3 = "1.2.2"
 
 material = "1.14.0"
 
-materialdrawer = "9.0.2"
-
 prdownloader = "1.0.2"
 
 recyclerview = "1.4.0"
@@ -116,7 +114,6 @@ coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" 
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
-materialdrawer = { module = "com.mikepenz:materialdrawer", version.ref = "materialdrawer" }
 prdownloader = { module = "com.github.amitshekhariitbhu:PRDownloader", version.ref = "prdownloader" }
 sdp-android = { module = "com.intuit.sdp:sdp-android", version.ref = "sdpAndroid" }
 ssp-android = { module = "com.intuit.ssp:ssp-android", version.ref = "sspAndroid" }
