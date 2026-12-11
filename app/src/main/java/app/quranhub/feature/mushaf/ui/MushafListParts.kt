@@ -55,7 +55,7 @@ internal val ThuluthFont = FontFamily(Font(R.font.diwany_thuluth))
 internal fun listText(fontSize: TextUnit, color: Color = QuranhubColors.Primary): TextStyle =
     MaterialTheme.typography.bodyMedium.copy(color = color, fontSize = fontSize)
 
-/** The list screens' dark top bar; its shadow falls on the list below. */
+/** zIndex keeps the shadow drawn over the list below. */
 @Composable
 internal fun ListToolbar(content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -69,10 +69,7 @@ internal fun ListToolbar(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/**
- * Bookmarks/notes top bar: title, edit and filter (greyed while the list is empty) or the finish
- * check in edit mode, and the search box.
- */
+/** Edit and filter stay tappable while greyed so the ViewModel can explain the empty list. */
 @Composable
 internal fun EditableListToolbar(
     title: String,
@@ -133,7 +130,7 @@ internal fun EditableListToolbar(
     }
 }
 
-/** A borderless toolbar image button; invisible ones keep their space. */
+/** Invisible icons keep their space, as View.INVISIBLE did. */
 @Composable
 internal fun ToolbarIcon(
     @DrawableRes icon: Int,
@@ -159,7 +156,7 @@ internal fun ToolbarIcon(
     )
 }
 
-/** Sura name between its gold ornaments, laid out left to right in both directions. */
+/** Always left to right, so the mirrored ornament stays on the left in Arabic. */
 @Composable
 internal fun OrnamentedSuraName(
     name: String,

@@ -256,10 +256,7 @@ private fun BookmarkTypeIcon(type: Int, colorIndex: Int, modifier: Modifier = Mo
     )
 }
 
-/**
- * Picks a bookmark type: as a filter ([isEdit] false, with "all bookmarks" = 0) or as a bookmark's
- * new type. Selections count types from one in list order.
- */
+/** Selections count types from one in list order; 0 is "all bookmarks" when filtering. */
 @Composable
 private fun BookmarkTypeDialog(
     types: List<BookmarkType>,
@@ -336,9 +333,9 @@ internal fun BookmarkTypeDialogContent(
                 )
             }
         }
-        Row(Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp)) {
+        Row(Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 10.dp)) {
             DialogButton(stringResource(R.string.back), enabled = true, onClick = onBackClick)
-            Spacer(Modifier.size(14.dp))
+            Spacer(Modifier.size(16.dp))
             DialogButton(
                 stringResource(if (isEdit) R.string.edit else R.string.show),
                 enabled = true,
