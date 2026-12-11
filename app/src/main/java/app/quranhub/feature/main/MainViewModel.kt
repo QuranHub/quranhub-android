@@ -1,8 +1,10 @@
 package app.quranhub.feature.main
 
 import android.app.Application
+import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
 import app.quranhub.core.data.util.SharedPrefsUtils.getInteger
@@ -10,12 +12,16 @@ import app.quranhub.feature.main.Destination.Reader
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.ui.JUZ_INDEX_TAB
 import app.quranhub.feature.mushaf.ui.SURA_INDEX_TAB
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * Owns the app's back stack and the drawer selection. Side screens replace the stack, so Back
- * from any of them opens the reader at the last read page; only a search result keeps the
- * search screen beneath its reader.
+ * from any of them opens the reader at the last read page; Back from Settings reopens the launch
+ * reader. Downloads opens over the current screen, and a reader opened from search or a topic
+ * keeps that screen beneath it.
  */
 class MainViewModel @JvmOverloads constructor(
     application: Application,
@@ -30,30 +36,48 @@ class MainViewModel @JvmOverloads constructor(
     val selectedDrawerItem: StateFlow<DrawerItem> =
         savedStateHandle.getStateFlow(KEY_DRAWER_ITEM, DrawerItem.Mushaf)
 
+    /** Whether Back stays in the app; when false the system handles it. */
+    val canGoBack: StateFlow<Boolean> = backStack.map { backAction(it) != BackAction.Exit }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val drawerAvailable: StateFlow<Boolean> = backStack.map { stack ->
+        stack.lastOrNull().let { it != null && it !in screensWithoutDrawer }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     private val top: Destination? get() = backStack.value.lastOrNull()
 
-    /** Builds the launch stack unless one is already restored. */
-    fun start(fromNotification: Boolean, reopenSettings: Boolean = false) {
+    /**
+     * Builds the launch stack unless one is already restored. [reopenSettings] asks a language
+     * restart to reopen Settings; a relaunch from Recents carries it too, so it is ignored there.
+     */
+    fun start(fromNotification: Boolean, reopenSettings: Boolean = false, intentFlags: Int = 0) {
         if (backStack.value.isNotEmpty()) return
+        val fromRecents = intentFlags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         setStack(
             when {
                 !AppPreferencesManager.isFirstTimeWizardDone(context) -> Destination.Onboarding
-                reopenSettings -> Destination.Settings
+                reopenSettings && !fromRecents -> Destination.Settings
                 else -> launchReader(fromNotification)
             }
         )
     }
 
-    /** A notification tap while running reopens the playing aya. */
-    fun onNewIntent(fromNotification: Boolean) {
+    /**
+     * A notification tap while running reopens the playing aya. Any other intent that clears the
+     * top, like a message notification's, closes Settings and Downloads as their own activities did.
+     */
+    fun onNewIntent(fromNotification: Boolean, intentFlags: Int = 0) {
         if (top == Destination.Onboarding) return
-        if (fromNotification || audioServiceRunning()) setStack(notificationReader())
+        when {
+            fromNotification || audioServiceRunning() -> setStack(notificationReader())
+            intentFlags and Intent.FLAG_ACTIVITY_CLEAR_TOP != 0 -> {
+                val stack = backStack.value.dropLastWhile { it == Destination.Settings || it == Destination.Downloads }
+                if (stack.isEmpty()) openLaunchReader() else setStack(stack)
+            }
+        }
     }
 
-    fun onOnboardingFinished() {
-        selectDrawerItem(DrawerItem.Mushaf)
-        setStack(launchReader(fromNotification = false))
-    }
+    fun onOnboardingFinished() = openLaunchReader()
 
     fun onDrawerItemClick(item: DrawerItem) {
         when (item) {
@@ -64,7 +88,7 @@ class MainViewModel @JvmOverloads constructor(
             DrawerItem.Bookmarks -> setStack(Destination.Bookmarks)
             DrawerItem.Notes -> setStack(Destination.Notes)
             DrawerItem.Settings -> setStack(Destination.Settings)
-            DrawerItem.Downloads -> setStack(Destination.Downloads)
+            DrawerItem.Downloads -> if (top != Destination.Downloads) setStack(backStack.value + Destination.Downloads)
         }
         if (item.selectable) selectDrawerItem(item)
     }
@@ -89,27 +113,38 @@ class MainViewModel @JvmOverloads constructor(
         setStack(reader(page = page))
     }
 
-    /** With [keepCurrent], Back from the reader returns to the current screen. */
-    fun goToAya(page: Int, ayaId: Int, keepCurrent: Boolean) {
+    /** Opens the reader on [ayaId]; Back from it returns to a search or topic list it came from. */
+    fun goToAya(page: Int, ayaId: Int) {
         selectDrawerItem(DrawerItem.Mushaf)
         val destination = reader(page = page, ayaId = ayaId)
+        val keepCurrent = top == Destination.Search || top is Destination.TopicAyas
         setStack(if (keepCurrent) backStack.value + destination else listOf(destination))
     }
 
-    /** Returns false when Back should leave the app. */
-    fun back(): Boolean {
-        val stack = backStack.value
-        return when {
-            stack.size > 1 -> {
-                setStack(stack.dropLast(1))
-                true
-            }
-            top is Reader || top == Destination.Onboarding || top == null -> false
-            else -> {
-                goToPage(lastReadPage())
-                true
-            }
+    fun back() {
+        when (backAction(backStack.value)) {
+            BackAction.Exit -> Unit
+            BackAction.Pop -> setStack(backStack.value.dropLast(1))
+            BackAction.LaunchReader -> openLaunchReader()
+            BackAction.LastReadPage -> goToPage(lastReadPage())
         }
+    }
+
+    private enum class BackAction { Exit, Pop, LaunchReader, LastReadPage }
+
+    private fun backAction(stack: List<Destination>): BackAction {
+        val top = stack.lastOrNull()
+        return when {
+            top == Destination.Settings -> BackAction.LaunchReader
+            stack.size > 1 -> BackAction.Pop
+            top == null || top is Reader || top == Destination.Onboarding -> BackAction.Exit
+            else -> BackAction.LastReadPage
+        }
+    }
+
+    private fun openLaunchReader() {
+        selectDrawerItem(DrawerItem.Mushaf)
+        setStack(launchReader(fromNotification = false))
     }
 
     private fun launchReader(fromNotification: Boolean): Reader = when {
@@ -145,6 +180,8 @@ class MainViewModel @JvmOverloads constructor(
     }
 
     private companion object {
+        val screensWithoutDrawer = setOf(Destination.Settings, Destination.Downloads, Destination.Onboarding)
+
         const val KEY_BACK_STACK = "back_stack"
         const val KEY_DRAWER_ITEM = "drawer_item"
         const val KEY_NEXT_VISIT = "next_visit"

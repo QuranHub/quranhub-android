@@ -33,15 +33,13 @@ class MainActivity : BaseActivity() {
         notificationPermissionDelegate = NotificationPermissionDelegate(this)
         viewModel.start(
             fromNotification = intent.fromNotification(),
-            // The extra stays on the task's root intent, so a relaunch from Recents ignores it.
-            reopenSettings = intent.getBooleanExtra(EXTRA_REOPEN_SETTINGS, false) &&
-                intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0,
+            reopenSettings = intent.getBooleanExtra(EXTRA_REOPEN_SETTINGS, false),
+            intentFlags = intent.flags,
         )
         setContent {
             QuranhubTheme {
                 MainNavHost(
                     viewModel = viewModel,
-                    onExit = ::finish,
                     onRestart = ::restartInNewLanguage,
                     onOnboardingFinished = {
                         viewModel.onOnboardingFinished()
@@ -63,7 +61,7 @@ class MainActivity : BaseActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        viewModel.onNewIntent(intent.fromNotification())
+        viewModel.onNewIntent(intent.fromNotification(), intent.flags)
     }
 
     private fun Intent.fromNotification() = getBooleanExtra(AyaAudioService.FROM_NOTIFICATION, false)
