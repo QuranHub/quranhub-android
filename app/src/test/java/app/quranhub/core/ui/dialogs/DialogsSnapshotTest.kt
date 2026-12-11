@@ -14,6 +14,10 @@ import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.core.ui.viewmodel.ReciterPickerViewModel.ReciterPickerUiState
+import app.quranhub.core.ui.viewmodel.AudioDownloadAmountViewModel.AudioDownloadAmountUiState
+import app.quranhub.core.ui.viewmodel.AudioDownloadAmountViewModel.Companion.OPTION_DOWNLOAD_ALL
+import app.quranhub.testutil.ArabicRtl
+import app.quranhub.testutil.RightToLeft
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
 import org.junit.Test
@@ -72,20 +76,78 @@ class DialogsSnapshotTest {
         ReciterPickerUiState(loading = false, showNoInternetMessage = true)
     )
 
+    @Test
+    fun `audio amount one sura`() = amountSnapshot(AudioDownloadAmountUiState(suraId = 2))
+
+    @Test
+    fun `audio amount all suras`() =
+        amountSnapshot(AudioDownloadAmountUiState(selectedOption = OPTION_DOWNLOAD_ALL))
+
+    @Test
+    fun `delete confirmation`() = paparazzi.snapshot { DeleteConfirmation() }
+
+    private fun amountSnapshot(state: AudioDownloadAmountUiState) = snapshot(heightRatio = 0.4f) {
+        AudioAmount(state)
+    }
+
     private fun recitersSnapshot(state: ReciterPickerUiState) = snapshot {
         QuranRecitersDialogContent(state, {}, {}, {})
     }
 
     // Same 80% x 60% window the DialogFragments get from adjustDialogSize().
-    private fun snapshot(content: @Composable () -> Unit) = paparazzi.snapshot {
-        QuranhubTheme {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color.Gray),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.fillMaxWidth(0.8f).fillMaxHeight(0.6f)) { content() }
+    private fun snapshot(heightRatio: Float = 0.6f, content: @Composable () -> Unit) =
+        paparazzi.snapshot { DialogWindow(heightRatio, content) }
+}
+
+class DialogsArabicSnapshotTest {
+
+    @get:Rule
+    val paparazzi = snapshotPaparazzi(ArabicRtl)
+
+    @Test
+    fun `audio amount one sura in Arabic`() = paparazzi.snapshot {
+        RightToLeft { DialogWindow(0.4f) { AudioAmount(AudioDownloadAmountUiState()) } }
+    }
+
+    @Test
+    fun `delete confirmation in Arabic`() = paparazzi.snapshot {
+        RightToLeft { DeleteConfirmation() }
+    }
+}
+
+@Composable
+private fun DialogWindow(heightRatio: Float, content: @Composable () -> Unit) {
+    QuranhubTheme {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Gray),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.fillMaxWidth(0.8f).fillMaxHeight(heightRatio)) { content() }
+        }
+    }
+}
+
+@Composable
+private fun AudioAmount(state: AudioDownloadAmountUiState) {
+    AudioDownloadAmountDialogContent(state, {}, {}, {}, {}, {})
+}
+
+// The delete dialog wraps its height, so only the width is fixed.
+@Composable
+private fun DeleteConfirmation() {
+    QuranhubTheme {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Gray),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.fillMaxWidth(0.8f)) {
+                DeleteConfirmationDialogContent(
+                    stringResource(R.string.confirm_delete_description_reciters), {}, {}
+                )
             }
         }
     }
