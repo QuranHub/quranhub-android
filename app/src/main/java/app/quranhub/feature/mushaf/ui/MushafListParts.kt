@@ -48,6 +48,11 @@ import app.quranhub.core.ui.widget.SearchField
 /** Default TextView colour under the Material3 app theme. */
 internal val DefaultText = Color(0xFF1C1B1F)
 internal val SearchHint = Color(0xFFBDBDBD)
+internal val SecondaryText = Color(0xFF49454F)
+
+/** The old layouts' `@color/colorPrimary` and `@color/colorAccent`, which came from a library, not the app theme. */
+internal val LibraryPrimary = Color(0xFF212121)
+internal val LibraryAccent = Color(0xFF80CBC4)
 internal val ThuluthFont = FontFamily(Font(R.font.diwany_thuluth))
 
 /** The theme's text with TextView metrics, unlike a bare [TextStyle]. */
@@ -199,9 +204,9 @@ internal fun ListLoading() {
 }
 
 @Composable
-internal fun EmptyListMessage(text: String, fontSize: TextUnit = 14.sp) {
+internal fun EmptyListMessage(text: String, fontSize: TextUnit = 14.sp, color: Color = QuranhubColors.Primary) {
     Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = QuranhubColors.Primary, fontSize = fontSize, textAlign = TextAlign.Center)
+        Text(text, color = color, fontSize = fontSize, textAlign = TextAlign.Center)
     }
 }
 
