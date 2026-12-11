@@ -1,40 +1,63 @@
 package app.quranhub.core.data.local
 
-import android.database.sqlite.SQLiteException
+import android.app.Instrumentation
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
-import androidx.sqlite.db.SupportSQLiteDatabase
-import androidx.test.platform.app.InstrumentationRegistry
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteException
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.local.entity.TranslationBook
-import app.quranhub.testutil.robolectricApplication
+import app.quranhub.testutil.fakeApplication
+import io.mockk.every
+import io.mockk.mockk
+import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /**
  * The user's own data lives in `UserDatabase`. These tests walk real databases through the
  * committed schemas in `app/schemas` (3.json, 4.json, 5.json) and check the user's rows survive,
  * because `fallbackToDestructiveMigration` would silently wipe them if a migration path were lost.
  */
-@RunWith(RobolectricTestRunner::class)
 class UserDatabaseMigrationTest {
+
+    private val dir = Files.createTempDirectory("user-db-migration").toFile()
+    private val dbFile = File(dir, "migration-test.db")
+
+    private val app = fakeApplication().also { app ->
+        // Gradle runs unit tests from the module directory, where the exported schemas live.
+        every { app.assets.open(any()) } answers { File("schemas", firstArg<String>()).inputStream() }
+        every { app.getDatabasePath(any()) } answers { File(firstArg<String>()) }
+    }
 
     @get:Rule
     val helper = MigrationTestHelper(
-        InstrumentationRegistry.getInstrumentation(),
-        UserDatabase::class.java,
-        listOf(UserDatabase.Migration4To5Spec())
+        instrumentation = mockk<Instrumentation> {
+            every { context } returns app
+            every { targetContext } returns app
+        },
+        file = dbFile,
+        driver = BundledSQLiteDriver(),
+        databaseClass = UserDatabase::class,
+        autoMigrationSpecs = listOf(UserDatabase.Migration4To5Spec())
     )
 
-    private fun SupportSQLiteDatabase.insertV3UserData() {
+    @After
+    fun deleteDatabaseFiles() {
+        dir.deleteRecursively()
+    }
+
+    private fun SQLiteConnection.insertV3UserData() {
         execSQL("INSERT INTO BookmarkType VALUES (1, 'Favorite', 0), (10, 'Custom', 3)")
         execSQL(
             "INSERT INTO AyaBookmark VALUES (7, 10, 7, 2, 5, 'text-7', 'pure-7', 3, 1.5, 1, 1, 2, 3, 4, 'tafseer-7')"
@@ -49,19 +72,19 @@ class UserDatabaseMigrationTest {
         execSQL("INSERT INTO Book VALUES (1, 2, 99)")
     }
 
-    private fun SupportSQLiteDatabase.count(table: String): Int =
-        query("SELECT COUNT(*) FROM $table").use { it.moveToFirst(); it.getInt(0) }
+    private fun SQLiteConnection.count(table: String): Int =
+        prepare("SELECT COUNT(*) FROM $table").use { it.step(); it.getInt(0) }
 
-    private fun SupportSQLiteDatabase.tableNames(): Set<String> =
-        query("SELECT name FROM sqlite_master WHERE type='table'").use {
-            generateSequence { if (it.moveToNext()) it.getString(0) else null }.toSet()
+    private fun SQLiteConnection.tableNames(): Set<String> =
+        prepare("SELECT name FROM sqlite_master WHERE type='table'").use {
+            generateSequence { if (it.step()) it.getText(0) else null }.toSet()
         }
 
     @Test
     fun `migrating 3 to 5 keeps every user table's rows`() {
-        helper.createDatabase(TEST_DB, 3).apply { insertV3UserData(); close() }
+        helper.createDatabase(3).apply { insertV3UserData(); close() }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 5, true)
+        val db = helper.runMigrationsAndValidate(5)
 
         val tables = listOf(
             "BookmarkType", "AyaBookmark", "Note", "TranslationBook",
@@ -76,49 +99,50 @@ class UserDatabaseMigrationTest {
             ),
             tables.associateWith { db.count(it) }
         )
+        assertFalse("Book" in db.tableNames())
     }
 
     @Test
     fun `migrating 3 to 4 keeps the bookmark with all its aya columns`() {
-        helper.createDatabase(TEST_DB, 3).apply { insertV3UserData(); close() }
+        helper.createDatabase(3).apply { insertV3UserData(); close() }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true)
+        val db = helper.runMigrationsAndValidate(4)
 
-        db.query("SELECT bookmarkId, bookmarkTypeId, id, sura, sura_aya, text, pure_text, page, amount, juz, x, y, xw, yw, tafseer FROM AyaBookmark").use {
-            assertTrue(it.moveToFirst())
+        db.prepare("SELECT bookmarkId, bookmarkTypeId, id, sura, sura_aya, text, pure_text, page, amount, juz, x, y, xw, yw, tafseer FROM AyaBookmark").use {
+            assertTrue(it.step())
             assertEquals(7, it.getInt(0))
             assertEquals(10, it.getInt(1))
             assertEquals(7, it.getInt(2))
             assertEquals(2, it.getInt(3))
             assertEquals(5, it.getInt(4))
-            assertEquals("text-7", it.getString(5))
-            assertEquals("pure-7", it.getString(6))
+            assertEquals("text-7", it.getText(5))
+            assertEquals("pure-7", it.getText(6))
             assertEquals(3, it.getInt(7))
             assertEquals(1.5, it.getDouble(8), 0.0)
             assertEquals(1, it.getInt(9))
             assertEquals(listOf(1, 2, 3, 4), (10..13).map { c -> it.getInt(c) })
-            assertEquals("tafseer-7", it.getString(14))
+            assertEquals("tafseer-7", it.getText(14))
         }
     }
 
     @Test
     fun `migrating 3 to 4 keeps the legacy Book table, which only 4 to 5 drops`() {
-        helper.createDatabase(TEST_DB, 3).apply { insertV3UserData(); close() }
+        helper.createDatabase(3).apply { insertV3UserData(); close() }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true)
+        val db = helper.runMigrationsAndValidate(4)
 
         assertEquals(1, db.count("Book"))
     }
 
     @Test
     fun `migrating 4 to 5 drops the legacy Book table and keeps the rest`() {
-        helper.createDatabase(TEST_DB, 4).apply {
+        helper.createDatabase(4).apply {
             execSQL("INSERT INTO Note VALUES (7, 1, 'remember', NULL)")
             execSQL("INSERT INTO Book VALUES (1, 2, 99)")
             close()
         }
 
-        val db = helper.runMigrationsAndValidate(TEST_DB, 5, true)
+        val db = helper.runMigrationsAndValidate(5)
 
         assertFalse("Book" in db.tableNames())
         assertEquals(1, db.count("Note"))
@@ -129,25 +153,26 @@ class UserDatabaseMigrationTest {
         // v3 declared the embedded aya columns nullable, v4 makes them NOT NULL and the
         // generated auto-migration copies rows as-is, so such a row aborts the whole migration.
         // Intended: not crashing (e.g. a hand-written migration that defaults or drops the row).
-        helper.createDatabase(TEST_DB, 3).apply {
+        helper.createDatabase(3).apply {
             execSQL("INSERT INTO BookmarkType VALUES (1, 'Favorite', 0)")
             execSQL("INSERT INTO AyaBookmark (bookmarkId, bookmarkTypeId) VALUES (7, 1)")
             close()
         }
 
-        val failure = assertThrows(SQLiteException::class.java) {
-            helper.runMigrationsAndValidate(TEST_DB, 4, true)
+        // On the JVM this is the android.jar SQLException stub, which drops the "NOT NULL" message.
+        assertThrows(SQLiteException::class.java) {
+            helper.runMigrationsAndValidate(4)
         }
-        assertTrue(failure.toString(), failure.message.orEmpty().contains("NOT NULL"))
     }
 
     @Test
     fun `the app database opens a version 3 file by migrating it and the DAOs read the user data`() = runTest {
-        helper.createDatabase(TEST_DB, 3).apply { insertV3UserData(); close() }
+        helper.createDatabase(3).apply { insertV3UserData(); close() }
 
         // No fallbackToDestructiveMigration here: if an auto-migration path were missing,
         // building would throw instead of silently wiping the data like production would.
-        val db = Room.databaseBuilder(robolectricApplication(), UserDatabase::class.java, TEST_DB)
+        val db = Room.databaseBuilder(app, UserDatabase::class.java, dbFile.path)
+            .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
             .build()
         try {
@@ -165,9 +190,5 @@ class UserDatabaseMigrationTest {
         } finally {
             db.close()
         }
-    }
-
-    private companion object {
-        const val TEST_DB = "migration-test.db"
     }
 }

@@ -1,6 +1,6 @@
 package app.quranhub.core.data.local
 
-import android.database.sqlite.SQLiteConstraintException
+import androidx.sqlite.SQLiteException
 import app.quranhub.core.data.local.entity.AyaBookmark
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.model.BookmarkModel
@@ -12,10 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-@RunWith(RobolectricTestRunner::class)
 class BookmarkDaoTest {
 
     @get:Rule
@@ -66,7 +63,7 @@ class BookmarkDaoTest {
 
     @Test
     fun `a bookmark whose type does not exist is rejected by the foreign key`() {
-        assertThrows(SQLiteConstraintException::class.java) {
+        assertThrows(SQLiteException::class.java) {
             dao.insertAyaBookmark(AyaBookmark(7, bookmarkTypeId = 99, aya = aya(7)))
         }
     }
@@ -110,7 +107,7 @@ class BookmarkDaoTest {
         dao.insertBookmarkType(favorite)
         dao.insertAyaBookmark(AyaBookmark(7, 1, aya(7)))
 
-        assertThrows(SQLiteConstraintException::class.java) {
+        assertThrows(SQLiteException::class.java) {
             dao.changeAyaBookmarkType(bookmarkId = 7, bookmarkTypeId = 99)
         }
     }

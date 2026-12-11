@@ -1,6 +1,6 @@
 package app.quranhub.core.data.local
 
-import android.database.sqlite.SQLiteConstraintException
+import androidx.sqlite.SQLiteException
 import app.quranhub.core.data.local.entity.AyaRecorder
 import app.quranhub.core.data.local.entity.QuranAudio
 import app.quranhub.core.data.local.entity.Recitation
@@ -14,10 +14,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-@RunWith(RobolectricTestRunner::class)
 class QuranAudioDaoTest {
 
     @get:Rule
@@ -168,7 +165,7 @@ class QuranAudioDaoTest {
 
     @Test
     fun `audio can not be inserted for a reciter-recitation pair that does not exist`() {
-        assertThrows(SQLiteConstraintException::class.java) {
+        assertThrows(SQLiteException::class.java) {
             dao.insert(audio(pair = 999, sura = 1, aya = 1))
         }
     }

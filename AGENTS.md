@@ -73,7 +73,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Testing
 
-JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and Robolectric + `room-testing` for the Room tests only (see Room testing below). `unitTests.isReturnDefaultValues = true`, so `android.util.Log` and other framework stubs return defaults instead of throwing.
+JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). Robolectric is still declared but no test uses it (removal tracked in #427). `unitTests.isReturnDefaultValues = true`, so `android.util.Log` and other framework stubs return defaults instead of throwing.
 
 ### Conventions
 
@@ -93,7 +93,7 @@ JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Te
 
 - `FakeBookmarkDao` / `FakeNoteDao` / `FakeAyaDao` / `FakeHizbQuarterDao` (`FakeDaos.kt`) — in-memory DAOs for interactor tests; build new fakes with `unsupported<Dao>()` delegation so unfaked methods throw.
 
-- `InMemoryUserDatabaseRule` / `DatabaseSingletonsRule` / `aya(...)` (`RoomTestSupport.kt`) — Room tests under Robolectric; see Room testing below.
+- `InMemoryUserDatabaseRule` / `aya(...)` (`RoomTestSupport.kt`) — Room DAO tests on the bundled SQLite driver; see Room testing below.
 
 ### ViewModel seam convention
 
@@ -120,12 +120,11 @@ class XViewModel @JvmOverloads constructor(
 
 ### Room testing
 
-Room tests are JVM tests run with `@RunWith(RobolectricTestRunner::class)` (SDK pinned to 34 in `app/src/test/resources/robolectric.properties`; Robolectric downloads that `android-all` jar from Maven on first run, so the first run needs network, later runs use the Gradle/Maven cache).
+Room tests run on the plain JVM (no Robolectric) against the bundled SQLite driver (`androidx.sqlite:sqlite-bundled-jvm`, whose jar ships the desktop native libraries; the Android `sqlite-bundled` variant can't load its JNI library on the JVM). The context is a MockK `fakeApplication()`.
 
-- **DAOs:** use `InMemoryUserDatabaseRule` (empty in-memory `UserDatabase`, main-thread queries allowed). It does not run the production seed callback; use `UserDatabase.getInstance(app)` for that.
-- **`getInstance` / `*InteractorImp` tests:** add `DatabaseSingletonsRule` so the static `UserDatabase`/`MushafDatabase` singletons are closed and cleared between tests. Non-`suspend` DAO calls through `getInstance` refuse the main thread; wrap them in `withContext(Dispatchers.IO)`.
-- **Migrations:** `MigrationTestHelper` reads `app/schemas/<db>/<version>.json` from assets. `app/build.gradle.kts` adds `app/schemas` to the `debug` source set's assets (Robolectric only sees the main variant's merged assets), so a new exported schema is picked up automatically. Pass `UserDatabase.Migration4To5Spec()`-style specs to the helper for auto-migrations with specs.
-- **Mushaf asset DB:** `MushafDatabase.getInstance` copies the real 5.4 MB `mushaf_metadata.db` asset. Assert invariants (6236 ayas, 114 suras, 30 juz, 240 hizb quarters, filters agreeing with each other), not exact corpora.
+- **DAOs:** use `InMemoryUserDatabaseRule` (empty in-memory `UserDatabase` on `BundledSQLiteDriver`, main-thread queries allowed because the JVM's null main-looper stub would break Room's check). It does not run the production seed callback.
+- **Exceptions:** constraint and other SQLite failures surface as `androidx.sqlite.SQLiteException`, which on Android is a typealias for the `android.database.SQLException` stub, so the message is always null; assert the type only.
+- **Migrations:** `UserDatabaseMigrationTest` uses the driver-based `MigrationTestHelper(instrumentation, file, BundledSQLiteDriver(), UserDatabase::class, autoMigrationSpecs = …)` with a mocked `Instrumentation` whose context opens `app/schemas/<db>/<version>.json` straight from the filesystem (Gradle runs unit tests from the `app/` directory) and a real temp file. New exported schemas are picked up automatically. Raw SQL goes through `SQLiteConnection` (`execSQL`, `prepare(…).use { it.step() }`).
 - Gradle does not accept `--tests` without the `:app:` prefix when more than one module has tests: `./gradlew :app:testDebugUnitTest --tests '*BookmarkDaoTest'`.
 
 ## Conventions
