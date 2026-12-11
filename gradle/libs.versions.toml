@@ -38,8 +38,6 @@ constraintlayout = "2.2.2"
 
 easypermissions = "3.0.0"
 
-expandabletextview = "1.0.5"
-
 fancyshowcaseview = "1.4.0"
 
 spectrum = "0.7.1"
@@ -105,7 +103,6 @@ room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 viewpager = { module = "androidx.viewpager:viewpager", version.ref = "viewpager" }
 easypermissions = { module = "pub.devrel:easypermissions", version.ref = "easypermissions" }
-expandabletextview = { module = "at.blogc:expandabletextview", version.ref = "expandabletextview" }
 fancyshowcaseview = { module = "com.github.faruktoptas:FancyShowCaseView", version.ref = "fancyshowcaseview" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
