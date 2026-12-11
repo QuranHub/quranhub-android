@@ -29,10 +29,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -99,10 +103,6 @@ sealed interface ReaderAction {
 }
 
 private val SecondaryFont = FontFamily(Font(R.font.diwany_thuluth))
-private val BarButtonTint = Color(0xFFDBD8D8)
-private val ShadowGrey = Color(0x40828282)
-// The footer's page number keeps easypermissions' `colorPrimary`, not the theme primary.
-private val PageNumberColor = Color(0xFF212121)
 
 /** The reader: [pager] under bars toggled by a page tap, the page seekbar, the tafsir panel and the audio popup. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -176,16 +176,19 @@ private fun TopBar(state: MushafUiState, onAction: (ReaderAction) -> Unit, modif
                 suraName, TextAlign.Start, { onAction(ReaderAction.Sura) },
                 Modifier.weight(4f).padding(horizontal = 8.dp),
             )
-            Image(
-                painterResource(if (state.pageOnLeft) R.drawable.ic_quran_page_left else R.drawable.ic_quran_page_right),
-                contentDescription = stringResource(R.string.tooltip_page_dir),
-            )
+            val pageSide = stringResource(R.string.tooltip_page_dir)
+            WithTooltip(pageSide) {
+                Image(
+                    painterResource(if (state.pageOnLeft) R.drawable.ic_quran_page_left else R.drawable.ic_quran_page_right),
+                    contentDescription = pageSide,
+                )
+            }
             BarTextButton(
                 juzName, TextAlign.End, { onAction(ReaderAction.Juz) },
                 Modifier.weight(5f).padding(start = 8.dp),
             )
         }
-        Box(Modifier.fillMaxWidth().height(4.dp).background(Brush.verticalGradient(listOf(ShadowGrey, Color.Transparent))))
+        Box(Modifier.fillMaxWidth().height(4.dp).background(Brush.verticalGradient(listOf(QuranhubColors.BarShadow, Color.Transparent))))
     }
 }
 
@@ -195,7 +198,6 @@ private fun BarTextButton(text: String, align: TextAlign, onClick: () -> Unit, m
         modifier.height(48.dp).clickable(onClick = onClick).padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        // Matches the all-caps text of the AppCompat borderless buttons the bar used.
         Text(
             text.uppercase(),
             Modifier.fillMaxWidth(),
@@ -212,24 +214,24 @@ private fun BarTextButton(text: String, align: TextAlign, onClick: () -> Unit, m
 @Composable
 private fun BottomBar(state: MushafUiState, onAction: (ReaderAction) -> Unit) {
     Column(Modifier.fillMaxWidth().background(Color.White).blockTouches().navigationBarsPadding()) {
-        Box(Modifier.fillMaxWidth().height(4.dp).background(Brush.verticalGradient(listOf(Color.Transparent, ShadowGrey))))
+        Box(Modifier.fillMaxWidth().height(4.dp).background(Brush.verticalGradient(listOf(Color.Transparent, QuranhubColors.BarShadow))))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BarIconButton(
-                R.drawable.ic_zoom_in, R.string.tooltip_zoom_in_quran_page, BarButtonTint,
+                R.drawable.ic_zoom_in, R.string.tooltip_zoom_in_quran_page, QuranhubColors.BarButton,
                 enabled = state.canZoomIn, onClick = { onAction(ReaderAction.ZoomIn) },
             )
             Spacer(Modifier.width(16.dp))
             BarIconButton(
-                R.drawable.ic_zoom_out, R.string.tooltip_zoom_out_quran_page, BarButtonTint,
+                R.drawable.ic_zoom_out, R.string.tooltip_zoom_out_quran_page, QuranhubColors.BarButton,
                 enabled = state.canZoomOut, onClick = { onAction(ReaderAction.ZoomOut) },
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
                     formatNumber(state.page),
-                    color = PageNumberColor,
+                    color = QuranhubColors.PageNumber,
                     fontSize = 18.sp,
                     fontFamily = FontFamily.SansSerif,
                 )
@@ -241,7 +243,7 @@ private fun BottomBar(state: MushafUiState, onAction: (ReaderAction) -> Unit) {
             )
             Spacer(Modifier.width(16.dp))
             BarIconButton(
-                R.drawable.advanced_search_grey_ic, R.string.tooltip_quran_search, BarButtonTint,
+                R.drawable.advanced_search_grey_ic, R.string.tooltip_quran_search, QuranhubColors.BarButton,
                 scale = ContentScale.Inside, onClick = { onAction(ReaderAction.Search) },
             )
         }
@@ -257,13 +259,27 @@ private fun BarIconButton(
     scale: ContentScale = ContentScale.Fit,
     onClick: () -> Unit,
 ) {
-    Image(
-        painterResource(icon),
-        contentDescription = stringResource(description),
-        modifier = Modifier.size(48.dp)
-            .clickable(enabled = enabled, interactionSource = null, indication = ripple(bounded = false), onClick = onClick),
-        contentScale = scale,
-        colorFilter = tint?.let { ColorFilter.tint(if (enabled) it else QuranhubColors.LightGrey) },
+    val text = stringResource(description)
+    WithTooltip(text) {
+        Image(
+            painterResource(icon),
+            contentDescription = text,
+            modifier = Modifier.size(48.dp)
+                .clickable(enabled = enabled, interactionSource = null, indication = ripple(bounded = false), onClick = onClick),
+            contentScale = scale,
+            colorFilter = tint?.let { ColorFilter.tint(if (enabled) it else QuranhubColors.LightGrey) },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WithTooltip(text: String, content: @Composable () -> Unit) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
+        tooltip = { PlainTooltip { Text(text) } },
+        state = rememberTooltipState(),
+        content = content,
     )
 }
 
@@ -341,7 +357,7 @@ internal fun TranslationPanelContent(panel: TranslationPanel, onAction: (ReaderA
                 fontSize = 14.sp,
             )
             OutlinedPanelButton(
-                panel.bookName ?: stringResource(R.string.translation_muyassar),
+                panel.bookName,
                 Modifier.padding(start = 14.dp).widthIn(max = 108.dp),
                 onClick = { onAction(ReaderAction.TranslationBook) },
             )
@@ -362,7 +378,6 @@ internal fun TranslationPanelContent(panel: TranslationPanel, onAction: (ReaderA
                 if (panel.canStep) {
                     UnmirroredIcon(R.drawable.ic_arrow_left) { onAction(ReaderAction.TranslationPrevious) }
                 }
-                // Each text starts scrolled to its top.
                 val scroll = remember(panel.text) { ScrollState(0) }
                 Text(
                     panel.text,
@@ -411,7 +426,7 @@ internal fun AyaAudioBar(popup: AudioPopup, onAction: (ReaderAction) -> Unit) {
         PlayerIcon(R.drawable.player_loop_white_ic, 30.dp, 2.dp) { onAction(ReaderAction.AudioRepeat) }
         Box(
             Modifier.padding(horizontal = 5.dp).size(width = 2.dp, height = 44.dp)
-                .background(Brush.horizontalGradient(listOf(Color(0x40333333), Color.Transparent)))
+                .background(Brush.horizontalGradient(listOf(QuranhubColors.DividerShadow, Color.Transparent)))
         )
         PlayerIcon(R.drawable.ic_reciter, 30.dp, 2.dp) { onAction(ReaderAction.AudioReciter) }
         PlayerIcon(
