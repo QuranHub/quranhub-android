@@ -3,6 +3,7 @@ package app.quranhub.feature.settings
 import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.feature.settings.SettingsViewModel.SettingsUiState
 import app.quranhub.testutil.ArabicRtl
+import app.quranhub.testutil.RightToLeft
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +42,8 @@ class SettingsScreenArabicSnapshotTest {
 
     @Test
     fun `loaded settings in Arabic`() = paparazzi.snapshot {
-        QuranhubTheme {
+        RightToLeft {
+            QuranhubTheme {
             SettingsScreen(
                 SettingsUiState(
                     appLangName = "العربية",
@@ -51,8 +53,9 @@ class SettingsScreenArabicSnapshotTest {
                     recitationName = "حفص عن عاصم",
                     reciterName = "مشاري العفاسي",
                 ),
-                {}, {}, {}, {}, {}, {}, {}, {},
-            )
+                    {}, {}, {}, {}, {}, {}, {}, {},
+                )
+            }
         }
     }
 }
