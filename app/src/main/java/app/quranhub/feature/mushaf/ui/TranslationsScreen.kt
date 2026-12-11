@@ -79,7 +79,7 @@ fun TranslationsLibraryScreen(
 ) {
     Column(Modifier.fillMaxSize().background(Color.White)) {
         TitledSearchToolbar(stringResource(R.string.library_menu), state.query, onMenuClick, onQueryChange)
-        TranslationsDataScreen(
+        TranslationsList(
             state,
             onTranslationClick,
             onActionClick,
@@ -104,7 +104,7 @@ fun TranslationsDialogContent(
 ) {
     DialogFrame(stringResource(R.string.translations_dialog_title)) {
         Spacer(Modifier.height(2.dp))
-        TranslationsDataScreen(state, onTranslationClick, onActionClick, Modifier.weight(1f))
+        TranslationsList(state, onTranslationClick, onActionClick, Modifier.weight(1f))
     }
 }
 
@@ -130,9 +130,8 @@ private fun TranslationsEvents(viewModel: TranslationsViewModel, onTranslationSe
     }
 }
 
-/** The spinner overlays the list a little below centre, as the old layout's vertical bias did. */
 @Composable
-fun TranslationsDataScreen(
+fun TranslationsList(
     state: TranslationsUiState,
     onTranslationClick: (DisplayableTranslation) -> Unit,
     onActionClick: (DisplayableTranslation) -> Unit,
