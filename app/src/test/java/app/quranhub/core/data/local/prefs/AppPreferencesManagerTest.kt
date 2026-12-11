@@ -303,7 +303,7 @@ class AppPreferencesManagerTest {
     @Test
     fun `KNOWN ISSUE persisting the book name overwrites the book db name`() {
         // persistBookDbName and persistBookName both use the key "book_db_name", so the two
-        // values cannot coexist (TranslationsDataFragment saves them back to back). The getters
+        // values cannot coexist (TranslationsViewModel saves them back to back). The getters
         // are currently unused, so the impact is latent. When the keys are split, this test should
         // be replaced by one asserting the two values are stored independently.
         AppPreferencesManager.persistBookDbName(context, "translation.db")
