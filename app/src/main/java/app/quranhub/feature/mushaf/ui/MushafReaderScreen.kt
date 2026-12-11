@@ -41,7 +41,10 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -100,6 +103,7 @@ sealed interface ReaderAction {
     data object AudioPlay : ReaderAction
     data object AudioNext : ReaderAction
     data object AudioStop : ReaderAction
+    data object ShowcaseTap : ReaderAction
 }
 
 private val SecondaryFont = FontFamily(Font(R.font.diwany_thuluth))
@@ -112,10 +116,11 @@ fun MushafReaderScreen(
     showSeekbar: Boolean,
     onAction: (ReaderAction) -> Unit,
     modifier: Modifier = Modifier,
-    onTopBarPlaced: (Rect) -> Unit = {},
+    onTopBarPlaced: () -> Unit = {},
     pager: @Composable () -> Unit,
 ) {
     val scaffoldState = rememberBottomSheetScaffoldState()
+    var suraNameBounds by remember { mutableStateOf<Rect?>(null) }
     LaunchedEffect(state.translation.open) {
         if (!state.translation.open) scaffoldState.bottomSheetState.partialExpand()
     }
@@ -138,7 +143,8 @@ fun MushafReaderScreen(
             AnimatedVisibility(state.barsVisible, Modifier.align(Alignment.TopCenter), fadeIn(), fadeOut()) {
                 TopBar(
                     state, onAction,
-                    Modifier.onGloballyPositioned { onTopBarPlaced(it.boundsInWindow()) },
+                    Modifier.onGloballyPositioned { onTopBarPlaced() },
+                    onSuraNamePlaced = { suraNameBounds = it },
                 )
             }
             AnimatedVisibility(state.barsVisible, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
@@ -153,6 +159,7 @@ fun MushafReaderScreen(
                     AyaAudioBar(state.audioPopup, onAction)
                 }
             }
+            state.showcase?.let { ReaderShowcase(it, suraNameBounds, onTap = { onAction(ReaderAction.ShowcaseTap) }) }
         }
     }
 }
@@ -161,7 +168,12 @@ fun MushafReaderScreen(
 private fun Modifier.blockTouches() = pointerInput(Unit) {}
 
 @Composable
-private fun TopBar(state: MushafUiState, onAction: (ReaderAction) -> Unit, modifier: Modifier = Modifier) {
+private fun TopBar(
+    state: MushafUiState,
+    onAction: (ReaderAction) -> Unit,
+    modifier: Modifier = Modifier,
+    onSuraNamePlaced: (Rect) -> Unit,
+) {
     val info = state.pageInfo
     val suraName = info?.let { stringArrayResource(R.array.sura_name).getOrNull(it.sura - 1) }.orEmpty()
     val juzName = info?.let { stringArrayResource(R.array.agza2_name).getOrNull(it.juz - 1) }.orEmpty()
@@ -174,7 +186,7 @@ private fun TopBar(state: MushafUiState, onAction: (ReaderAction) -> Unit, modif
             BorderlessIcon(R.drawable.ic_menu_dark_24dp, onClick = { onAction(ReaderAction.Menu) })
             BarTextButton(
                 suraName, TextAlign.Start, { onAction(ReaderAction.Sura) },
-                Modifier.weight(4f).padding(horizontal = 8.dp),
+                Modifier.weight(4f).padding(horizontal = 8.dp).onGloballyPositioned { onSuraNamePlaced(it.boundsInWindow()) },
             )
             val pageSide = stringResource(R.string.tooltip_page_dir)
             WithTooltip(pageSide) {
