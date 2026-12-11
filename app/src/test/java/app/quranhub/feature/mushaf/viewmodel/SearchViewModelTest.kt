@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.model.SearchModel
 import app.quranhub.feature.mushaf.interactor.SearchInteractor
+import app.quranhub.feature.mushaf.model.SearchFilter
 import app.quranhub.feature.mushaf.model.SearchFilters
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchEvent
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel.SearchUiState
@@ -40,6 +41,52 @@ class SearchViewModelTest {
     private val viewModel = SearchViewModel(application, savedState, interactor)
 
     private fun result(vararg ids: Int) = ids.map { SearchModel(id = it) }
+
+    @Test
+    fun `openPicker opens the picker of the filter`() {
+        viewModel.openPicker(SearchFilter.Sura)
+
+        assertEquals(SearchFilter.Sura, viewModel.picker.value)
+    }
+
+    @Test
+    fun `dismissPicker closes the picker`() {
+        viewModel.openPicker(SearchFilter.Sura)
+
+        viewModel.dismissPicker()
+
+        assertNull(viewModel.picker.value)
+    }
+
+    @Test
+    fun `picking an option of the juz picker picks that juz`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.openPicker(SearchFilter.Juz)
+
+        viewModel.onPickerOptionClick(3)
+        runCurrent()
+
+        assertEquals(3, viewModel.filters.value.juz)
+    }
+
+    @Test
+    fun `picking an option of the sura picker picks that sura`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.openPicker(SearchFilter.Sura)
+
+        viewModel.onPickerOptionClick(2)
+        runCurrent()
+
+        assertEquals(2, viewModel.filters.value.sura)
+    }
+
+    @Test
+    fun `picking an option closes the picker`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.openPicker(SearchFilter.Juz)
+
+        viewModel.onPickerOptionClick(3)
+        runCurrent()
+
+        assertNull(viewModel.picker.value)
+    }
 
     @Test
     fun `initial state is idle with no results`() {
