@@ -95,6 +95,12 @@ class QuranPageViewModelTest {
         return states
     }
 
+    /** The reader settled on [page] and its image loaded. */
+    private fun QuranPageViewModel.showPage(page: Int) {
+        onReaderPage(page, settled = true)
+        onPageImageLoaded(page, loaded = true)
+    }
+
     private suspend fun QuranPageViewModel.assertNoEvents() {
         events.test { expectNoEvents() }
     }
@@ -123,15 +129,32 @@ class QuranPageViewModelTest {
     }
 
     @Test
-    fun `loadPage drops pages far from the loaded page`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `loadPage drops pages far from the reader's page`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModelWithPage(page = 5)
         interactor.pageAyas[9] = listOf(aya(900, 9))
+        viewModel.onReaderPage(9, settled = true)
 
         viewModel.loadPage(9)
         runCurrent()
 
         assertEquals(setOf(9), viewModel.uiState.value.pageAyas.keys)
     }
+
+    @Test
+    fun `a late load of a page far from the reader keeps the reader's page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.onReaderPage(5, settled = true)
+            interactor.pageAyas[5] = listOf(aya(500))
+            interactor.pageAyas[50] = listOf(aya(5000, 50))
+            viewModel.loadPage(5)
+            runCurrent()
+
+            viewModel.loadPage(50)
+            runCurrent()
+
+            assertEquals(setOf(5, 50), viewModel.uiState.value.pageAyas.keys)
+        }
 
     @Test
     fun `loadPage keeps the page holding the selection`() = runTest(mainDispatcherRule.dispatcher) {
@@ -237,11 +260,11 @@ class QuranPageViewModelTest {
     @Test
     fun `a long press marks the aya audio as not prepared`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModelWithPage(page = 5)
-        viewModel.audioPrepared = true
+        viewModel.setAudioPrepared(true)
 
         viewModel.onLongPress(page = 5, index = 1)
 
-        assertFalse(viewModel.audioPrepared)
+        assertFalse(viewModel.uiState.value.audioPrepared)
     }
 
     @Test
@@ -274,6 +297,7 @@ class QuranPageViewModelTest {
         val viewModel = createViewModel()
 
         viewModel.highlightAyaOn(page = 5, ayaId = 7)
+        viewModel.onReaderPage(5, settled = true)
         runCurrent()
 
         assertEquals(aya(7), viewModel.uiState.value.selectedAya)
@@ -287,6 +311,7 @@ class QuranPageViewModelTest {
             val viewModel = createViewModel()
 
             viewModel.highlightAyaOn(page = 5, ayaId = 99)
+            viewModel.onReaderPage(5, settled = true)
             runCurrent()
 
             assertNull(viewModel.uiState.value.selection)
@@ -321,6 +346,7 @@ class QuranPageViewModelTest {
 
             viewModel.events.test {
                 viewModel.playFirstAyaOn(5)
+                viewModel.showPage(5)
                 runCurrent()
 
                 assertEquals(QuranPageEvent.PlayAya(aya(6)), awaitItem())
@@ -333,6 +359,7 @@ class QuranPageViewModelTest {
         val viewModel = createViewModel()
 
         viewModel.playFirstAyaOn(5)
+        viewModel.showPage(5)
         runCurrent()
 
         assertNull(viewModel.uiState.value.selection)
@@ -349,6 +376,7 @@ class QuranPageViewModelTest {
 
         viewModel.events.test {
             viewModel.playRepeatStartOn(page = 5, sura = 2, suraAya = 4)
+            viewModel.showPage(5)
             runCurrent()
 
             assertEquals(QuranPageEvent.PlayAya(start), awaitItem())
@@ -363,6 +391,7 @@ class QuranPageViewModelTest {
 
             viewModel.events.test {
                 viewModel.playRepeatStartOn(page = 5, sura = 1, suraAya = 50)
+                viewModel.showPage(5)
                 runCurrent()
 
                 assertEquals(QuranPageEvent.PlayAya(aya(8)), awaitItem())
@@ -387,6 +416,7 @@ class QuranPageViewModelTest {
 
             viewModel.events.test {
                 assertEquals(AyaStep.ToPage(6), viewModel.stepAudio(page = 5, forward = true))
+                viewModel.showPage(6)
                 runCurrent()
 
                 assertEquals(QuranPageEvent.PlayAya(aya(601, 6)), awaitItem())
@@ -402,6 +432,7 @@ class QuranPageViewModelTest {
 
             viewModel.events.test {
                 assertEquals(AyaStep.ToPage(4), viewModel.stepAudio(page = 5, forward = false))
+                viewModel.showPage(4)
                 runCurrent()
 
                 assertEquals(QuranPageEvent.PlayAya(aya(401, 4)), awaitItem())
@@ -438,11 +469,160 @@ class QuranPageViewModelTest {
     @Test
     fun `a page change marks the aya audio as not prepared`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModelWithPage(page = 5)
-        viewModel.audioPrepared = true
+        viewModel.setAudioPrepared(true)
 
-        viewModel.onPageChanged(6)
+        viewModel.onPageChanged(6, audioPlaying = false)
 
-        assertFalse(viewModel.audioPrepared)
+        assertFalse(viewModel.uiState.value.audioPrepared)
+    }
+
+    @Test
+    fun `a page change while the audio plays plays the first aya of the page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.pageAyas[6] = listOf(aya(601, 6), aya(602, 6))
+            val viewModel = createViewModel()
+
+            viewModel.events.test {
+                viewModel.onPageChanged(6, audioPlaying = true)
+                viewModel.showPage(6)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.PlayAya(aya(601, 6)), awaitItem())
+            }
+        }
+
+    @Test
+    fun `a page change while the audio is paused plays nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[6] = listOf(aya(601, 6))
+        val viewModel = createViewModel()
+
+        viewModel.onPageChanged(6, audioPlaying = false)
+        viewModel.showPage(6)
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `a page change away from a page waiting to play drops its audio`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.pageAyas[6] = listOf(aya(601, 6))
+            val viewModel = createViewModel()
+            viewModel.playFirstAyaOn(6)
+
+            viewModel.onPageChanged(7, audioPlaying = false)
+            viewModel.showPage(6)
+            runCurrent()
+
+            viewModel.assertNoEvents()
+        }
+
+    @Test
+    fun `audio waits for the page image to load`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+        viewModel.onReaderPage(5, settled = true)
+
+        viewModel.playFirstAyaOn(5)
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `audio on a page whose image failed to load never plays`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+        viewModel.onReaderPage(5, settled = true)
+        viewModel.onPageImageLoaded(5, loaded = false)
+
+        viewModel.playFirstAyaOn(5)
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `audio waits for the page turn to finish`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+        viewModel.onPageImageLoaded(5, loaded = true)
+        viewModel.onReaderPage(5, settled = false)
+
+        viewModel.playFirstAyaOn(5)
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `audio plays once the page turn finishes`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+        viewModel.onPageImageLoaded(5, loaded = true)
+        viewModel.onReaderPage(5, settled = false)
+        viewModel.playFirstAyaOn(5)
+        runCurrent()
+
+        viewModel.events.test {
+            viewModel.onReaderPage(5, settled = true)
+
+            assertEquals(QuranPageEvent.PlayAya(aya(6)), awaitItem())
+        }
+    }
+
+    @Test
+    fun `skipping the audio inside the page leaves the selection to the service`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithSelectedAya(aya(7))
+
+            assertEquals(AyaStep.ToAya(2), viewModel.skipAudio(page = 5, forward = true))
+            assertEquals(aya(7), viewModel.uiState.value.selectedAya)
+        }
+
+    @Test
+    fun `skipping the audio past the last aya plays the first aya of the next page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithPage(page = 5, count = 2)
+            viewModel.onLongPress(page = 5, index = 1)
+            interactor.pageAyas[6] = listOf(aya(601, 6), aya(602, 6))
+
+            viewModel.events.test {
+                assertEquals(AyaStep.ToPage(6), viewModel.skipAudio(page = 5, forward = true))
+                viewModel.showPage(6)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.PlayAya(aya(601, 6)), awaitItem())
+            }
+        }
+
+    @Test
+    fun `a notification aya with playing audio reports the audio once highlighted`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.pageAyas[5] = listOf(aya(6), aya(7))
+            val viewModel = createViewModel()
+
+            viewModel.events.test {
+                viewModel.showNotificationAya(page = 5, ayaId = 7, audioPlaying = true)
+                viewModel.onReaderPage(5, settled = true)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.NotificationAudioPlaying, awaitItem())
+                assertEquals(aya(7), viewModel.uiState.value.selectedAya)
+            }
+        }
+
+    @Test
+    fun `a notification aya with paused audio only highlights it`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+
+        viewModel.showNotificationAya(page = 5, ayaId = 7, audioPlaying = false)
+        viewModel.onReaderPage(5, settled = true)
+        runCurrent()
+
+        assertEquals(aya(7), viewModel.uiState.value.selectedAya)
+        viewModel.assertNoEvents()
     }
 
     // endregion
@@ -478,6 +658,22 @@ class QuranPageViewModelTest {
             runCurrent()
             assertFalse(viewModel.uiState.value.saving)
         }
+
+    @Test
+    fun `the selected aya's page is busy while its bookmark saves`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya()
+        interactor.onInsertAyaBookmark = { CompletableDeferred<Unit>().await() }
+
+        viewModel.insertAyaBookmark(1)
+        runCurrent()
+
+        assertEquals(5, viewModel.uiState.value.busyPage)
+    }
+
+    @Test
+    fun `no page is busy when nothing is saving`() = runTest(mainDispatcherRule.dispatcher) {
+        assertNull(createViewModelWithSelectedAya().uiState.value.busyPage)
+    }
 
     @Test
     fun `insertAyaBookmark failure shows the failure message and stops saving`() =
