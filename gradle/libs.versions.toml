@@ -42,8 +42,6 @@ lifecycle = "2.11.1"
 
 navigation3 = "1.2.2"
 
-material = "1.14.0"
-
 prdownloader = "1.0.2"
 
 room = "2.8.5"
@@ -85,7 +83,6 @@ firebase-perf = { module = "com.google.firebase:firebase-perf" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
-material = { module = "com.google.android.material:material", version.ref = "material" }
 prdownloader = { module = "com.github.amitshekhariitbhu:PRDownloader", version.ref = "prdownloader" }
 kotlin-parcelize-runtime = { module = "org.jetbrains.kotlin:kotlin-parcelize-runtime", version.ref = "kotlin" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

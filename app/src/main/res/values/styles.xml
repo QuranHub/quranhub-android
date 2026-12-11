@@ -1,19 +1,13 @@
 <resources>
 
-    <style name="AppTheme" parent="Theme.Material3.Light.NoActionBar">
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="colorPrimary">@color/color_primary</item>
-        <item name="colorOnPrimary">@color/white_color</item>
-        <item name="colorPrimaryContainer">@color/color_primary</item>
-        <item name="colorOnPrimaryContainer">@color/white_color</item>
         <item name="colorPrimaryDark">@color/color_primary_dark</item>
-        <item name="colorSecondary">@color/color_accent</item>
-        <item name="colorOnSecondary">@color/white_color</item>
         <item name="colorAccent">@color/color_accent</item>
         <item name="colorControlActivated">@color/color_accent</item>
         <item name="colorControlHighlight">@color/color_control_highlight</item>
         <item name="android:colorBackground">@color/white_color</item>
-        <item name="colorSurface">@color/white_color</item>
-        <item name="colorOnSurface">@color/black_color</item>
+        <item name="android:windowBackground">@color/white_color</item>
         <item name="android:statusBarColor">@color/color_primary_dark</item>
 
         <item name="android:fontFamily">@font/main_font</item>
