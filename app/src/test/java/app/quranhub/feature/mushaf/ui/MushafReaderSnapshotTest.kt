@@ -17,6 +17,7 @@ import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.AudioPopup
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafUiState
+import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.ShowcaseStep
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.TranslationPanel
 import app.quranhub.testutil.ArabicRtl
 import app.quranhub.testutil.RightToLeft
@@ -64,6 +65,12 @@ class MushafReaderSnapshotTest {
         paparazzi.reader(Reader.copy(translation = TranslationPanel(open = true, loading = true, bookName = "Al-Muyassar")))
 
     @Test
+    fun `showcase on the sura name`() = paparazzi.reader(Reader.copy(showcase = ShowcaseStep.SuraName))
+
+    @Test
+    fun `showcase on the page`() = paparazzi.reader(Reader.copy(showcase = ShowcaseStep.Page))
+
+    @Test
     fun `aya audio popup`() = paparazzi.audioPopup(AudioPopup(open = true))
 
     @Test
@@ -84,6 +91,13 @@ class MushafReaderArabicSnapshotTest {
     @Test
     fun `reader with the translation panel open in Arabic`() =
         paparazzi.reader(Reader.copy(translation = ArabicTafseer), rtl = true)
+
+    @Test
+    fun `showcase on the sura name in Arabic`() =
+        paparazzi.reader(Reader.copy(showcase = ShowcaseStep.SuraName), rtl = true)
+
+    @Test
+    fun `showcase on the page in Arabic`() = paparazzi.reader(Reader.copy(showcase = ShowcaseStep.Page), rtl = true)
 
     @Test
     fun `aya audio popup in Arabic`() = paparazzi.audioPopup(AudioPopup(open = true), rtl = true)
