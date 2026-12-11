@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -205,6 +206,7 @@ private fun DownloadRow(
         Row(
             Modifier
                 .weight(1f)
+                .heightIn(min = 48.dp)
                 .clickable(onClick = onClick)
                 .padding(end = 19.dp),
             verticalAlignment = Alignment.CenterVertically,

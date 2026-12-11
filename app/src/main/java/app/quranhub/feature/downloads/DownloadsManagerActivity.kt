@@ -78,7 +78,7 @@ class DownloadsManagerActivity : BaseActivity(), ReciterSelectionListener, Audio
 
     @Composable
     private fun AudioRoute(entry: AudioEntry, open: (AudioScreen) -> Unit) {
-        // ponytail: ViewModels of popped entries stay in the activity store until it finishes; per-entry stores if that ever matters.
+        // ViewModels of popped entries stay in the activity store until it finishes.
         val key = "downloads-${entry.id}"
         when (val screen = entry.screen) {
             AudioScreen.Recitations -> {
