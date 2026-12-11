@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -75,7 +76,6 @@ fun TafseerRoute(
     viewModel: TafseerViewModel,
     onMenuClick: () -> Unit,
     onLanguageClick: () -> Unit,
-    onSuraClick: () -> Unit,
     onBookClick: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -103,10 +103,20 @@ fun TafseerRoute(
         listState = listState,
         onMenuClick = onMenuClick,
         onLanguageClick = onLanguageClick,
-        onSuraClick = onSuraClick,
+        onSuraClick = viewModel::openSuraPicker,
         onBookClick = onBookClick,
         onQueryChange = viewModel::onQueryChange,
     )
+    if (state.suraPickerOpen) {
+        val suraNames = stringArrayResource(R.array.sura_name)
+        OptionPickerDialog(
+            title = stringResource(R.string.suras),
+            options = suraNames.toList(),
+            selected = state.suraName,
+            onPick = { viewModel.onSuraSelected(it + 1, suraNames[it]) },
+            onDismiss = viewModel::dismissSuraPicker,
+        )
+    }
 }
 
 @Composable

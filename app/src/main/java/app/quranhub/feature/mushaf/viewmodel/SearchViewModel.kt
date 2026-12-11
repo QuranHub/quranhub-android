@@ -8,6 +8,7 @@ import app.quranhub.R
 import app.quranhub.core.data.model.SearchModel
 import app.quranhub.feature.mushaf.interactor.SearchInteractor
 import app.quranhub.feature.mushaf.interactor.SearchInteractorImp
+import app.quranhub.feature.mushaf.model.SearchFilter
 import app.quranhub.feature.mushaf.model.SearchFilters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -51,6 +52,10 @@ class SearchViewModel @JvmOverloads constructor(
     private val _filtersShown = MutableStateFlow(false)
     val filtersShown: StateFlow<Boolean> = _filtersShown.asStateFlow()
 
+    private val _picker = MutableStateFlow<SearchFilter?>(null)
+    /** The filter whose option picker is open, if any. */
+    val picker: StateFlow<SearchFilter?> = _picker.asStateFlow()
+
     private val _suras = MutableStateFlow<List<Int>?>(null)
     val suras: StateFlow<List<Int>?> = _suras.asStateFlow()
 
@@ -76,6 +81,24 @@ class SearchViewModel @JvmOverloads constructor(
         setFilters(_filters.value.pickJuz(juz))
         if (juz != 0) getChapterSuras(juz)
         if (juzChanged) search()
+    }
+
+    fun openPicker(filter: SearchFilter) {
+        _picker.value = filter
+    }
+
+    fun dismissPicker() {
+        _picker.value = null
+    }
+
+    /** The open picker's option at [index] was picked. */
+    fun onPickerOptionClick(index: Int) {
+        when (_picker.value) {
+            SearchFilter.Juz -> pickJuz(index)
+            SearchFilter.Sura -> pickSura(index)
+            SearchFilter.Hizb, SearchFilter.Quarter, null -> return
+        }
+        dismissPicker()
     }
 
     fun pickSura(optionIndex: Int) {

@@ -77,6 +77,28 @@ fun SearchRoute(
         state, query, filters, filtersShown, onMenuClick, viewModel::onQueryChange, viewModel::toggleFilters,
         onFilterClick, onResultClick,
     )
+    val picker by viewModel.picker.collectAsStateWithLifecycle()
+    val suras by viewModel.suras.collectAsStateWithLifecycle()
+    val choices = when (picker) {
+        SearchFilter.Juz ->
+            filters.juzChoices(stringResource(R.string.all_guz2), stringArrayResource(R.array.agza2_name).toList())
+        SearchFilter.Sura ->
+            filters.suraChoices(
+                stringResource(R.string.all_sura),
+                stringArrayResource(R.array.sura_name).toList(),
+                suras.orEmpty(),
+            )
+        else -> null
+    }
+    if (choices != null) {
+        OptionPickerDialog(
+            title = stringResource(if (picker == SearchFilter.Juz) R.string.chapters else R.string.suras),
+            options = choices.options,
+            selected = choices.selected,
+            onPick = viewModel::onPickerOptionClick,
+            onDismiss = viewModel::dismissPicker,
+        )
+    }
 }
 
 @Composable

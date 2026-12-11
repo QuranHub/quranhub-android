@@ -77,6 +77,39 @@ class TafseerViewModelTest {
         tafseerEvents.test { expectNoEvents() }
     }
 
+    // region sura picker
+
+    @Test
+    fun `openSuraPicker opens the sura picker`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.openSuraPicker()
+
+        assertTrue(viewModel.uiState.value.suraPickerOpen)
+    }
+
+    @Test
+    fun `dismissSuraPicker closes the sura picker`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.openSuraPicker()
+
+        viewModel.dismissSuraPicker()
+
+        assertFalse(viewModel.uiState.value.suraPickerOpen)
+    }
+
+    @Test
+    fun `selecting a sura closes the sura picker`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.openSuraPicker()
+
+        viewModel.onSuraSelected(2, "Sura 2")
+
+        assertFalse(viewModel.uiState.value.suraPickerOpen)
+    }
+
+    // endregion
+
     // region initial state
 
     @Test
