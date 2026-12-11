@@ -11,6 +11,7 @@ import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
 import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
+import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafEvent
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.TranslationPanel
 import app.quranhub.testutil.InMemoryPreferencesApplication
@@ -26,6 +27,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,6 +43,7 @@ class MushafViewModelTest {
     private val noBooks = "no downloaded books"
     private val chooseBook = "choose a book"
     private val muyassar = "muyassar"
+    private val repeatInvalid = "enter a valid aya"
 
     /** Backs the app's SharedPreferences with in-memory stores so `AppPreferencesManager` works. */
     private val preferences = InMemoryPreferencesApplication()
@@ -50,6 +53,7 @@ class MushafViewModelTest {
             R.string.no_downloaded_books to noBooks,
             R.string.choose_book to chooseBook,
             R.string.translation_muyassar to muyassar,
+            R.string.enter_valid_aya to repeatInvalid,
         ),
         stringArrays = mapOf(R.array.sura_name to arrayOf("Al-Fatihah", "Al-Baqarah")),
     ).also { app ->
@@ -1011,6 +1015,103 @@ class MushafViewModelTest {
         advanceTimeBy(1000)
 
         assertEquals(310, viewModel.uiState.value.seekPage)
+    }
+
+    // endregion
+
+    // region repeat dialog
+
+    /** Creates the ViewModel with suras of 7 and 286 ayas loaded. */
+    private fun TestScope.createViewModelWithSuras(): MushafViewModel {
+        interactor.suraVersesNumbers = arrayListOf(SuraVersesNumber(1, 7), SuraVersesNumber(2, 286))
+        return createViewModel()
+    }
+
+    @Test
+    fun `openRepeat opens the repeat dialog from the aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+
+        viewModel.openRepeat(aya(3))
+
+        assertEquals(AyaRepeatForm.startingAt(listOf(7, 286), 1, 3), viewModel.uiState.value.repeatForm)
+    }
+
+    @Test
+    fun `openRepeat before the sura verse counts load leaves the dialog closed`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.onGetSuraNumofVerses = { throw IllegalStateException("db closed") }
+            val viewModel = createViewModel()
+
+            viewModel.openRepeat(aya(3))
+
+            assertNull(viewModel.uiState.value.repeatForm)
+        }
+
+    @Test
+    fun `editRepeat edits the repeat form`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+
+        viewModel.editRepeat { it.withDelay("4") }
+
+        assertEquals("4", viewModel.uiState.value.repeatForm?.delay)
+    }
+
+    @Test
+    fun `dismissRepeat closes the repeat dialog`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+
+        viewModel.dismissRepeat()
+
+        assertNull(viewModel.uiState.value.repeatForm)
+    }
+
+    @Test
+    fun `confirming a valid repeat starts it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+        val form = viewModel.uiState.value.repeatForm!!
+
+        viewModel.events.test {
+            viewModel.confirmRepeat()
+
+            assertEquals(MushafEvent.StartRepeat((form.validate() as AyaRepeatForm.Result.Valid).repeat), awaitItem())
+        }
+    }
+
+    @Test
+    fun `confirming a valid repeat closes the dialog`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+
+        viewModel.confirmRepeat()
+
+        assertNull(viewModel.uiState.value.repeatForm)
+    }
+
+    @Test
+    fun `confirming an invalid repeat shows why`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+        viewModel.editRepeat { it.withToAya("9") }
+
+        viewModel.events.test {
+            viewModel.confirmRepeat()
+
+            assertEquals(MushafEvent.ShowMessage(repeatInvalid), awaitItem())
+        }
+    }
+
+    @Test
+    fun `confirming an invalid repeat keeps the dialog open`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+        viewModel.editRepeat { it.withToAya("9") }
+
+        viewModel.confirmRepeat()
+
+        assertNotNull(viewModel.uiState.value.repeatForm)
     }
 
     // endregion

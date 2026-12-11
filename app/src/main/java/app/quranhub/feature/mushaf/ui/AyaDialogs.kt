@@ -59,6 +59,24 @@ import app.quranhub.core.ui.dialogs.DialogButton
 import app.quranhub.core.ui.dialogs.DialogFrame
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import app.quranhub.feature.mushaf.model.AyaRepeatForm
 
 enum class AyaAction { Share, Bookmark, Listen, Tafseer, Note }
 
@@ -254,4 +272,153 @@ private fun ColorPalette(selected: Int, onColorClick: (Int) -> Unit) {
             }
         }
     }
+}
+
+@Composable
+fun AyaRepeatDialog(
+    form: AyaRepeatForm,
+    onEdit: ((AyaRepeatForm) -> AyaRepeatForm) -> Unit,
+    onRepeatClick: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
+    ) {
+        Box(Modifier.fillMaxWidth(if (landscape) 0.7f else 0.8f).fillMaxHeight(if (landscape) 0.9f else 0.8f)) {
+            AyaRepeatContent(form, onEdit, onRepeatClick, onDismiss)
+        }
+    }
+}
+
+@Composable
+internal fun AyaRepeatContent(
+    form: AyaRepeatForm,
+    onEdit: ((AyaRepeatForm) -> AyaRepeatForm) -> Unit,
+    onRepeatClick: () -> Unit,
+    onBackClick: () -> Unit,
+) {
+    val suraNames = stringArrayResource(R.array.sura_name)
+    DialogFrame(stringResource(R.string.repeat), titleFontSize = 18.sp, titleStartPadding = 14.dp) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        ) {
+            RepeatRow(R.string.from_aya, Modifier.padding(top = 10.dp)) {
+                SuraDropdown(suraNames, form.fromSura) { sura -> onEdit { it.withFromSura(sura) } }
+                Spacer(Modifier.weight(1f))
+                NumberField(form.fromAya, 36.dp, RepeatFieldFontSize, form.fromAyaInvalid) { text -> onEdit { it.withFromAya(text) } }
+            }
+            RepeatRow(R.string.to_aya, Modifier.padding(top = 10.dp)) {
+                SuraDropdown(suraNames, form.toSura) { sura -> onEdit { it.withToSura(sura) } }
+                Spacer(Modifier.weight(1f))
+                NumberField(form.toAya, 36.dp, RepeatFieldFontSize, form.toAyaInvalid) { text -> onEdit { it.withToAya(text) } }
+            }
+            RepeatRow(R.string.aya_group_number_repeating, Modifier.padding(top = 19.dp), labelWeight = true) {
+                NumberField(form.groupRepeat, 30.dp, RepeatFieldFontSize) { text -> onEdit { it.withGroupRepeat(text) } }
+            }
+            RepeatRow(R.string.aya_repeat, Modifier.padding(top = 19.dp), labelWeight = true) {
+                NumberField(form.ayaRepeat, 30.dp, RepeatFieldFontSize) { text -> onEdit { it.withAyaRepeat(text) } }
+            }
+            Text(
+                stringResource(R.string.teacher_reading),
+                Modifier.align(Alignment.CenterHorizontally).padding(top = 22.dp),
+                color = DefaultText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            RepeatRow(R.string.delay_time, Modifier.padding(top = 7.dp)) {
+                Spacer(Modifier.weight(1f))
+                NumberField(form.delay, 30.dp, RepeatFieldFontSize) { text -> onEdit { it.withDelay(text) } }
+            }
+        }
+        Row(Modifier.padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 10.dp)) {
+            DialogButton(stringResource(R.string.start_repeating), enabled = true, onClick = onRepeatClick)
+            Spacer(Modifier.size(16.dp))
+            DialogButton(stringResource(R.string.back), enabled = true, onClick = onBackClick)
+        }
+    }
+}
+
+private val RepeatFieldFontSize = 16.sp
+
+@Composable
+private fun RepeatRow(
+    @StringRes label: Int,
+    modifier: Modifier = Modifier,
+    labelWeight: Boolean = false,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(label),
+            if (labelWeight) Modifier.weight(1f) else Modifier.padding(end = 8.dp),
+            color = DefaultText,
+            fontSize = 14.sp,
+        )
+        content()
+    }
+}
+
+@Composable
+private fun SuraDropdown(suraNames: Array<String>, selected: Int, onSelect: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier
+                .background(QuranhubColors.Primary, RoundedCornerShape(10.dp))
+                .clickable { expanded = true }
+                .padding(horizontal = 5.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(suraNames[selected], color = Color.White, fontSize = 14.sp)
+            Image(
+                painterResource(R.drawable.dropdown_arrow_gold_small_ic),
+                null,
+                Modifier.padding(start = 5.dp).size(14.dp),
+            )
+        }
+        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+            suraNames.forEachIndexed { index, name ->
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    onClick = {
+                        expanded = false
+                        onSelect(index)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** An underlined number field, underlined in red while [invalid]. */
+@Composable
+private fun NumberField(
+    value: String,
+    width: Dp,
+    fontSize: TextUnit,
+    invalid: Boolean = false,
+    onValueChange: (String) -> Unit,
+) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.width(width),
+        textStyle = TextStyle(color = DefaultText, fontSize = fontSize, textAlign = TextAlign.Center),
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        cursorBrush = SolidColor(QuranhubColors.Accent),
+        decorationBox = { inner ->
+            Column {
+                Box(Modifier.padding(vertical = 6.dp)) { inner() }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(if (invalid) 2.dp else 1.dp)
+                        .background(if (invalid) Color.Red else QuranhubColors.Accent)
+                )
+            }
+        },
+    )
 }

@@ -14,6 +14,8 @@ import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
 import app.quranhub.feature.mushaf.interactor.Mus7fInteractorImp
+import app.quranhub.feature.mushaf.model.AyaRepeatForm
+import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
 import kotlinx.coroutines.Job
@@ -52,6 +54,7 @@ class MushafViewModel @JvmOverloads constructor(
         data class PageChanged(val page: Int) : MushafEvent
         /** The top bar first laid out at [topBar], in window coordinates. */
         data class ShowShowcase(val topBar: Rect) : MushafEvent
+        data class StartRepeat(val repeat: RepeatModel) : MushafEvent
     }
 
     /** The tafsir panel at the bottom of the reader; it peeks once [text] arrives. */
@@ -92,6 +95,7 @@ class MushafViewModel @JvmOverloads constructor(
         val seekPage: Int? = null,
         val translation: TranslationPanel = TranslationPanel(),
         val audioPopup: AudioPopup = AudioPopup(),
+        val repeatForm: AyaRepeatForm? = null,
     ) {
         val canZoomIn: Boolean get() = QuranPageZoom.canZoomIn(zoom)
 
@@ -386,6 +390,31 @@ class MushafViewModel @JvmOverloads constructor(
     fun selectTranslationBook(book: TranslationBook) {
         interactor.initTranslationDB(book.databaseName)
         onTranslationBookLoaded(book)
+    }
+
+    /** Opens the repeat dialog from [aya], or from the first aya when none is selected. */
+    fun openRepeat(aya: Aya?) {
+        val counts = _uiState.value.suraVersesNumbers?.map { it.ayas } ?: return
+        _uiState.update { it.copy(repeatForm = AyaRepeatForm.startingAt(counts, aya?.sura, aya?.suraAya)) }
+    }
+
+    fun editRepeat(edit: (AyaRepeatForm) -> AyaRepeatForm) {
+        _uiState.update { state -> state.copy(repeatForm = state.repeatForm?.let(edit)) }
+    }
+
+    fun dismissRepeat() {
+        _uiState.update { it.copy(repeatForm = null) }
+    }
+
+    fun confirmRepeat() {
+        when (val result = _uiState.value.repeatForm?.validate() ?: return) {
+            is AyaRepeatForm.Result.Invalid ->
+                _events.trySend(MushafEvent.ShowMessage(context.getString(result.message)))
+            is AyaRepeatForm.Result.Valid -> {
+                dismissRepeat()
+                _events.trySend(MushafEvent.StartRepeat(result.repeat))
+            }
+        }
     }
 
     fun checkAyaHasRecorder(id: Int) {

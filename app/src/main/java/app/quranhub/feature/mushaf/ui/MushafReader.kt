@@ -41,6 +41,9 @@ fun MushafReaderRoute(
         ReaderPager(viewModel, pageViewModel, state, recitationId)
     }
     AyaDialogs(pageViewModel, onAyaAction)
+    state.repeatForm?.let { form ->
+        AyaRepeatDialog(form, viewModel::editRepeat, viewModel::confirmRepeat, viewModel::dismissRepeat)
+    }
 }
 
 @Composable
