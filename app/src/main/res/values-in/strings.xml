@@ -34,8 +34,6 @@
     <string name="sura_index">Daftar surat</string>
     <string name="page_num">Halaman %s</string>
     <string name="ayas_num">%s ayat</string>
-    <string name="aya_rob3">Rubu\' %s</string>
-    <string name="aya_hezb">Hizib %s</string>
     <string name="aya_goz2">Juz %s</string>
     <string name="aya_num">%s Ayat</string>
 

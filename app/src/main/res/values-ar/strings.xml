@@ -36,8 +36,6 @@
     <string name="page_num">صفحة  %s</string>
     <string name="ayas_num">عدد الآيات  %s</string>
     <string name="aya_num">الآيه %s</string>
-    <string name="aya_rob3">الربع  %s</string>
-    <string name="aya_hezb">الحزب  %s</string>
     <string name="aya_goz2">الجزء  %s</string>
     <string name="sura_index_failed">حدث فشل فى جلب فهرس السور</string>
     <string name="aya">آية</string>

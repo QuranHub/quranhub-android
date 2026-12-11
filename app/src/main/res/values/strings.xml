@@ -35,8 +35,6 @@
     <string name="page_num">Page  %s</string>
     <string name="ayas_num">%s Verses</string>
     <string name="aya_num">Verse %s</string>
-    <string name="aya_rob3">Quarter  %s</string>
-    <string name="aya_hezb">Hizb  %s</string>
     <string name="aya_goz2">Juz\'  %s</string>
     <string name="download_file">is downloading…</string>
 

@@ -1,0 +1,211 @@
+package app.quranhub.feature.mushaf.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import app.quranhub.R
+import app.quranhub.core.ui.theme.QuranhubColors
+import app.quranhub.core.ui.widget.SearchField
+
+/** Default TextView colour under the Material3 app theme. */
+internal val DefaultText = Color(0xFF1C1B1F)
+internal val SearchHint = Color(0xFFBDBDBD)
+internal val ThuluthFont = FontFamily(Font(R.font.diwany_thuluth))
+
+/** The theme's text with TextView metrics, unlike a bare [TextStyle]. */
+@Composable
+internal fun listText(fontSize: TextUnit, color: Color = QuranhubColors.Primary): TextStyle =
+    MaterialTheme.typography.bodyMedium.copy(color = color, fontSize = fontSize)
+
+/** The list screens' dark top bar; its shadow falls on the list below. */
+@Composable
+internal fun ListToolbar(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .zIndex(1f)
+            .shadow(8.dp)
+            .background(QuranhubColors.Primary)
+            .statusBarsPadding(),
+        content = content,
+    )
+}
+
+/**
+ * Bookmarks/notes top bar: title, edit and filter (greyed while the list is empty) or the finish
+ * check in edit mode, and the search box.
+ */
+@Composable
+internal fun EditableListToolbar(
+    title: String,
+    query: String,
+    isEditMode: Boolean,
+    isListEditable: Boolean,
+    actionsEndPadding: Dp,
+    finishEndPadding: Dp,
+    onMenuClick: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onEditClick: () -> Unit,
+    onFilterClick: () -> Unit,
+    onFinishEditClick: () -> Unit,
+) {
+    ListToolbar {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ToolbarIcon(R.drawable.ic_menu_white_24dp, null, onMenuClick)
+            Text(
+                title,
+                Modifier.weight(1f).padding(start = 24.dp),
+                color = Color.White,
+                fontSize = 18.sp,
+                maxLines = 1,
+            )
+            if (isEditMode) {
+                ToolbarIcon(
+                    R.drawable.check_gold_ic,
+                    stringResource(R.string.finish),
+                    onFinishEditClick,
+                    Modifier.padding(end = finishEndPadding).size(24.dp),
+                )
+            } else {
+                ToolbarIcon(
+                    R.drawable.edit_gold_ic,
+                    stringResource(R.string.edit),
+                    onEditClick,
+                    Modifier.padding(end = actionsEndPadding).size(24.dp),
+                    dimmed = !isListEditable,
+                )
+                ToolbarIcon(
+                    R.drawable.filter_more_gold_ic,
+                    stringResource(R.string.title_options_dialog_filter_guz2_index),
+                    onFilterClick,
+                    Modifier.padding(end = actionsEndPadding).size(24.dp),
+                    dimmed = !isListEditable,
+                )
+            }
+        }
+        SearchField(
+            query,
+            onQueryChange,
+            Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+            hintColor = SearchHint,
+        )
+    }
+}
+
+/** A borderless toolbar image button; invisible ones keep their space. */
+@Composable
+internal fun ToolbarIcon(
+    @DrawableRes icon: Int,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    visible: Boolean = true,
+    dimmed: Boolean = false,
+) {
+    Image(
+        painter = painterResource(icon),
+        contentDescription = contentDescription,
+        modifier = modifier
+            .alpha(if (visible) 1f else 0f)
+            .clickable(
+                interactionSource = null,
+                indication = ripple(bounded = false),
+                enabled = visible,
+                onClick = onClick,
+            ),
+        contentScale = ContentScale.None,
+        colorFilter = if (dimmed) ColorFilter.tint(QuranhubColors.DarkGrey) else null,
+    )
+}
+
+/** Sura name between its gold ornaments, laid out left to right in both directions. */
+@Composable
+internal fun OrnamentedSuraName(
+    name: String,
+    style: TextStyle,
+    ornament: Modifier,
+    modifier: Modifier = Modifier,
+    nameGap: Dp = 2.dp,
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.gold_ornament_surah_mirror_ic), null, ornament)
+            Text(name, Modifier.padding(horizontal = nameGap), style = style, maxLines = 1)
+            Image(painterResource(R.drawable.gold_ornament_surah_ic), null, ornament)
+        }
+    }
+}
+
+/** One line of Quran text, right to left and right aligned whatever the app language. */
+@Composable
+internal fun AyaText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = QuranhubColors.Primary,
+    fontSize: TextUnit = 14.sp,
+) {
+    Text(
+        text,
+        modifier,
+        style = listText(fontSize, color).copy(textAlign = TextAlign.Right, textDirection = TextDirection.Rtl),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+internal fun ListLoading() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(Modifier.size(48.dp), color = QuranhubColors.Accent)
+    }
+}
+
+@Composable
+internal fun EmptyListMessage(text: String, fontSize: TextUnit = 14.sp) {
+    Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = QuranhubColors.Primary, fontSize = fontSize, textAlign = TextAlign.Center)
+    }
+}
+
+internal fun Modifier.footerBackground() = background(QuranhubColors.LightGrey)
