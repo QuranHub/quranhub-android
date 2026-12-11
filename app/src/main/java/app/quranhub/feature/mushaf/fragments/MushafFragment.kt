@@ -63,7 +63,6 @@ import app.quranhub.core.common.util.ScreenUtils.isLandscape
 import app.quranhub.core.common.util.ScreenUtils.isPortrait
 import app.quranhub.core.common.util.ScreenUtils.keepScreenOn
 import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
-import app.quranhub.core.data.util.SharedPrefsUtils.saveInteger
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
 import me.toptas.fancyshowcase.FancyShowCaseQueue
@@ -315,7 +314,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
             ) {
                 selectNotificationAya()
             }
-            saveInteger(requireActivity(), "last_open_page", quranPageIndex)
+            AppPreferencesManager.persistLastReadPage(requireActivity(), Constants.Quran.NUM_OF_PAGES - quranPageIndex)
         }
     }
 
@@ -443,7 +442,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
     override fun onPause() {
         super.onPause()
-        saveInteger(requireActivity(), "last_open_page", quranPageIndex)
+        AppPreferencesManager.persistLastReadPage(requireActivity(), Constants.Quran.NUM_OF_PAGES - quranPageIndex)
     }
 
     override fun onDestroyView() {
