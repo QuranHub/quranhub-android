@@ -14,6 +14,7 @@ import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
+import kotlinx.coroutines.flow.drop
 
 /**
  * The reader's pager: follows [MushafViewModel]'s page and reports settled swipes back to it.
@@ -30,7 +31,8 @@ fun MushafReaderRoute(
     val pageState by pageViewModel.uiState.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = state.page - 1) { Constants.Quran.NUM_OF_PAGES }
     LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) }
+        // The first value is the start page, which may already be stale after a programmatic jump.
+        snapshotFlow { pagerState.settledPage }.drop(1).collect { viewModel.onPageSettled(it + 1) }
     }
     LaunchedEffect(state.page) {
         val index = state.page - 1
