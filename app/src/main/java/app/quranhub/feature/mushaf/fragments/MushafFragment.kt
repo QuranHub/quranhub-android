@@ -82,6 +82,8 @@ import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import me.toptas.fancyshowcase.FancyShowCaseQueue
 import me.toptas.fancyshowcase.FancyShowCaseView
@@ -143,7 +145,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     private var isAudioPlay = false
     private var notificationAudioPlaying = false
     private var noteDialogOpen = false
-    private var shownPage = 0
     private var startGroupRepeatPage = 0
     var firstAyaInRepeatGroup = 0
         private set
@@ -257,13 +258,12 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
                             suraVersesNumberArrayList = state.suraVersesNumbers
                             setAudioService()
                         }
-                        if (state.page != shownPage) {
-                            shownPage = state.page
-                            showPageNumber(state.page)
-                        }
                         binding.barsGroup.visibility =
                             if (state.barsVisible) View.VISIBLE else View.GONE
                     }
+                }
+                launch {
+                    viewModel.uiState.map { it.page }.distinctUntilChanged().collect(::showPageNumber)
                 }
                 launch {
                     viewModel.events.collect { event ->
