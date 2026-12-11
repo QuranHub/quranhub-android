@@ -1,9 +1,10 @@
 package app.quranhub.feature.mushaf.fragments
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,30 +16,54 @@ import android.view.ViewGroup
 import android.widget.SeekBar
 import android.widget.SeekBar.OnSeekBarChangeListener
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
+import androidx.core.os.BundleCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.viewpager.widget.ViewPager
 import app.quranhub.R
+import app.quranhub.core.common.flowholder.AudioPlaybackState
+import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
+import app.quranhub.core.common.flowholder.DownloadFinishedHolder
+import app.quranhub.core.common.util.InsetsUtils
+import app.quranhub.core.common.util.LocaleUtils.formatNumber
+import app.quranhub.core.common.util.ScreenUtils
+import app.quranhub.core.common.util.ScreenUtils.isLandscape
+import app.quranhub.core.common.util.ScreenUtils.isPortrait
+import app.quranhub.core.common.util.ScreenUtils.keepScreenOn
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Aya
+import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
+import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.ReciterModel
-import app.quranhub.core.common.flowholder.DownloadFinishedHolder
-import app.quranhub.databinding.FragmentMushafBinding
+import app.quranhub.core.data.model.SuraVersesNumber
+import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
+import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialogFragment
+import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialogFragment.AudioDownloadListener
 import app.quranhub.core.ui.dialogs.QuranRecitersDialogFragment
 import app.quranhub.core.ui.dialogs.QuranRecitersDialogFragment.ReciterSelectionListener
+import app.quranhub.core.ui.theme.QuranhubTheme
+import app.quranhub.databinding.FragmentMushafBinding
 import app.quranhub.feature.main.MainActivity
-import app.quranhub.feature.mushaf.adapter.QuranViewPagerAdapter
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
+import app.quranhub.feature.mushaf.audio_manager.AyaStep
 import app.quranhub.feature.mushaf.audio_manager.SharedRepeatModel
+import app.quranhub.feature.mushaf.dialogs.AddBookmarkDialog
+import app.quranhub.feature.mushaf.dialogs.AddNoteDialog
+import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.AddNoteListener
+import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog
+import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog.AyaPropertiesListener
 import app.quranhub.feature.mushaf.dialogs.AyaAudioPopup
 import app.quranhub.feature.mushaf.dialogs.AyaAudioPopup.AyaAudioListener
 import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog
@@ -50,31 +75,21 @@ import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.Companion.get
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment.Companion.newInstance
 import app.quranhub.feature.mushaf.fragments.MushafBottomBarFragment.QuranFooterCallbacks
-import app.quranhub.core.common.flowholder.AudioPlaybackState
-import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
-import app.quranhub.feature.mushaf.flowholder.QuranPageClickHolder
-import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.feature.mushaf.model.RepeatModel
-import app.quranhub.core.data.model.SuraVersesNumber
+import app.quranhub.feature.mushaf.ui.MushafReaderRoute
+import app.quranhub.feature.mushaf.util.IntentUtils
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
-import app.quranhub.core.common.util.InsetsUtils
-import app.quranhub.core.common.util.LocaleUtils.formatNumber
-import app.quranhub.core.common.util.ScreenUtils.isLandscape
-import app.quranhub.core.common.util.ScreenUtils.isPortrait
-import app.quranhub.core.common.util.ScreenUtils.keepScreenOn
-import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
+import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
+import kotlinx.coroutines.launch
 import me.toptas.fancyshowcase.FancyShowCaseQueue
 import me.toptas.fancyshowcase.FancyShowCaseView
 import me.toptas.fancyshowcase.FocusShape
-import kotlinx.coroutines.launch
-import java.util.Locale
-import androidx.activity.result.contract.ActivityResultContracts
 
 class MushafFragment : Fragment(), QuranFooterCallbacks,
     AyaAudioListener, StopRecordingListener, ReciterSelectionListener, AyaRecorderPlayerListener,
-    AyaRepeatListener {
+    AyaRepeatListener, AyaPropertiesListener, AddNoteListener, AudioDownloadListener {
 
     private var _binding: FragmentMushafBinding? = null
 
@@ -91,12 +106,25 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     private val viewModel: MushafViewModel by viewModels {
         viewModelFactory {
             initializer {
-                MushafViewModel(requireActivity().application)
+                MushafViewModel(
+                    requireActivity().application,
+                    createSavedStateHandle(),
+                    arguments?.getInt(ARG_INIT_PAGE, 1) ?: 1
+                )
             }
         }
     }
 
-    private var quranPageIndex = 0
+    private val pageViewModel: QuranPageViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                QuranPageViewModel(requireActivity().application, createSavedStateHandle())
+            }
+        }
+    }
+
+    private val currentPage: Int get() = viewModel.uiState.value.page
+
     private var initAyaId = 0
     private var ayaNumber = 0
     private var suraNumber = 0
@@ -111,33 +139,27 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         null // 2D list include suras numbers in each page
     private var surasName: Array<String> = arrayOf()
     private var ayaAudioPopup: AyaAudioPopup? = null
-    private var quranPageFragment: QuranPageFragment? = null
     private var ayaHasRecorder = false
     private var suraVersesNumberArrayList: ArrayList<SuraVersesNumber>? = null
     private var selectedAyaAudio: Aya? = null
     private var recitationId = 0
-    private var isOriented = false
     private var bookDbName = "default"
     private var bookName: String? = null
     private var sheetBehavior: BottomSheetBehavior<*>? = null
-    private var pagerAdapter: QuranViewPagerAdapter? = null
     private var footerbarFragment: MushafBottomBarFragment? = null
     private var headerbarFragment: MushafTopBarFragment? = null
     private var isBottomSheetVisible = false
     private var isAudioDialogOpen = false
     private var isAudioPlay = false
-    private var initAudioOnFirstAya = false
-    private var initAudioInRepeatGroup = false
-    private var initAyaFromNotification = false
+    private var notificationAudioPlaying = false
+    private var noteDialogOpen = false
+    private var shownPage = 0
     private var startGroupRepeatPage = 0
     var firstAyaInRepeatGroup = 0
         private set
     var fromSuraDownloaded = 0
         private set
-    private var notificationCurrentAya: Aya? = null
     private var audioServiceIntent: Intent? = null
-    private var appliedNightMode = false
-    private var appliedZoom = 1f
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -148,7 +170,8 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         outState.putInt("start_group_page", startGroupRepeatPage)
         outState.putInt("first_repeat_aya", firstAyaInRepeatGroup)
         outState.putInt("from_sura_downloaded", fromSuraDownloaded)
-        outState.putInt("page_index", quranPageIndex)
+        outState.putBoolean("open_note_dialog", noteDialogOpen)
+        outState.putParcelable("selected_note", pageViewModel.uiState.value.selectedAyaNote)
         if (sheetBehavior != null && sheetBehavior!!.state == BottomSheetBehavior.STATE_EXPANDED) {
             onCloseTranslationDiaog()
         }
@@ -167,15 +190,13 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         InsetsUtils.padBottomMarginForNavigationBar(binding.quranSeekbar)
         attachListeners()
         observeTranslationDialogResult()
-        observeViewModel()
 
-        quranPageIndex = Constants.Quran.NUM_OF_PAGES - 1
         initAyaId = -1 // No aya selected
         initFragments()
-        getFragmentArguments(savedInstanceState != null)
+        getFragmentArguments(savedInstanceState == null)
         getPrevState(savedInstanceState)
-        listenViewPagerSwipe()
-        initViewPager(savedInstanceState != null)
+        setupPager()
+        observeViewModel()
         observeOnBottomSheetChanged()
         observeOnQuranSeekbarChange()
         if (AppPreferencesManager.getScreenReadingBacklightSetting(requireContext())) {
@@ -183,17 +204,22 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
             keepScreenOn(requireActivity(), true)
         }
         checkOrientationType()
-        observeQuranPageClicks()
         observeAudioPlaybackState()
         observeDownloadFinished()
     }
 
-    // Toggle the mushaf chrome bars whenever the user taps a Quran page image
-    // (typed flow holder replacing the former QuranPageClickEvent)
-    private fun observeQuranPageClicks() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                QuranPageClickHolder.pageClicks.collect { viewModel.toggleBars() }
+    private fun setupPager() {
+        binding.quranPager.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        binding.quranPager.setContent {
+            QuranhubTheme {
+                MushafReaderRoute(
+                    viewModel = viewModel,
+                    pageViewModel = pageViewModel,
+                    recitationId = recitationId,
+                    onAyaLongPressed = ::onAyaLongPressed,
+                )
             }
         }
     }
@@ -229,7 +255,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         }
     }
 
-    // Collect the mushaf ViewModel's state and one-time events
+    // Collect the mushaf ViewModels' state and one-time events
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -241,17 +267,9 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
                             suraVersesNumberArrayList = state.suraVersesNumbers
                             setAudioService()
                         }
-                        // Only notify the adapter when night mode actually changed:
-                        // setNightMode() triggers notifyDataSetChanged() which recreates
-                        // every page fragment (POSITION_NONE), making the page image
-                        // flash at its unscaled size when the fragments rebuild
-                        if (state.zoom != appliedZoom) {
-                            appliedZoom = state.zoom
-                            pagerAdapter?.setZoomScaleFactor(state.zoom)
-                        }
-                        if (state.nightMode != appliedNightMode) {
-                            appliedNightMode = state.nightMode
-                            pagerAdapter?.setNightMode(state.nightMode)
+                        if (state.page != shownPage) {
+                            shownPage = state.page
+                            showPageNumber(state.page)
                         }
                         binding.barsGroup.visibility =
                             if (state.barsVisible) View.VISIBLE else View.GONE
@@ -267,14 +285,36 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
                             is MushafViewModel.MushafEvent.NoTranslationBooks ->
                                 onNoBooksExist()
                             is MushafViewModel.MushafEvent.AyaRecorderFound ->
-                                onGetAyaRecorder(event.recorderPath)
+                                onGetAyaRecorder()
                             is MushafViewModel.MushafEvent.FromAyaPageLoaded ->
                                 onGetAyaPage(event.page)
                             is MushafViewModel.MushafEvent.NotificationAyaLoaded ->
                                 onGetCurrentAyaFromNotification(event.aya)
                             is MushafViewModel.MushafEvent.ShowMessage ->
                                 Toast.makeText(activity, event.message, Toast.LENGTH_LONG).show()
-                            is MushafViewModel.MushafEvent.PageChanged -> Unit
+                            is MushafViewModel.MushafEvent.PageChanged ->
+                                onPageChanged(event.page)
+                        }
+                    }
+                }
+                launch {
+                    pageViewModel.events.collect { event ->
+                        when (event) {
+                            is QuranPageViewModel.QuranPageEvent.ShowBookmarkTypePicker ->
+                                showDialog(AddBookmarkDialog(), "AddBookmarkDialog")
+                            is QuranPageViewModel.QuranPageEvent.BookmarkRemoved -> {
+                                (childFragmentManager.findFragmentByTag("AyaActionsDialog") as? DialogFragment)
+                                    ?.dismiss()
+                                Toast.makeText(
+                                    activity, getString(R.string.bookmark_removed), Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                            is QuranPageViewModel.QuranPageEvent.ShowMessage ->
+                                Toast.makeText(activity, event.message, Toast.LENGTH_SHORT).show()
+                            is QuranPageViewModel.QuranPageEvent.PlayAya -> {
+                                checkAyaRecorderState(event.aya.id)
+                                playAyaAudio(event.aya.id)
+                            }
                         }
                     }
                 }
@@ -296,31 +336,29 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
     private fun getPrevState(savedInstanceState: Bundle?) {
         savedInstanceState?.let {
-            isOriented = true
             isAudioPlay = it.getBoolean("auido_playing_state")
             isAudioDialogOpen = it.getBoolean("auido_dialog_state")
             ayaHasRecorder = it.getBoolean("aya_has_recorder")
             firstAyaInRepeatGroup = it.getInt("first_repeat_aya")
             fromSuraDownloaded = it.getInt("from_sura_downloaded")
             ayaId = it.getInt("aya_id")
-            quranPageIndex = it.getInt("page_index")
             startGroupRepeatPage = it.getInt("start_group_page")
             checkAudioDialogState()
+            if (it.getBoolean("open_note_dialog")) {
+                openAddNoteDialog(BundleCompat.getParcelable(it, "selected_note", Note::class.java))
+            }
         }
     }
 
-    private fun getFragmentArguments(withPrevState: Boolean) {
+    private fun getFragmentArguments(firstCreation: Boolean) {
         surasName = resources.getStringArray(R.array.sura_name)
-        arguments?.let {
-            val selectedPage = it.getInt(ARG_INIT_PAGE, 1)
-            quranPageIndex = Constants.Quran.NUM_OF_PAGES - selectedPage
-            initAyaId = it.getInt(ARG_INIT_AYA, -1)
-            if (it.getBoolean(ARG_FROM_NOTFICATION, false) &&
-                initAyaId != -1 && !withPrevState
-            ) {
-                selectNotificationAya()
-            }
-            AppPreferencesManager.persistLastReadPage(requireActivity(), Constants.Quran.NUM_OF_PAGES - quranPageIndex)
+        val args = arguments ?: return
+        initAyaId = args.getInt(ARG_INIT_AYA, -1)
+        if (!firstCreation || initAyaId == -1) return
+        if (args.getBoolean(ARG_FROM_NOTFICATION, false)) {
+            selectNotificationAya()
+        } else {
+            pageViewModel.highlightAyaOn(currentPage, initAyaId)
         }
     }
 
@@ -353,9 +391,9 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     // openAyaAudioDialog/checkAudioDialogState lambdas firing via Handler
     // after onDestroyView nulled the binding.
     private fun showAudioPopupOnNextLayout() {
-        _binding?.quranViewpager?.post {
+        _binding?.quranPager?.post {
             if (!isAdded) return@post
-            _binding?.let { ayaAudioPopup?.showPopup(it.quranViewpager) }
+            _binding?.let { ayaAudioPopup?.showPopup(it.quranPager) }
         }
     }
 
@@ -382,8 +420,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
             }
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {
-                binding.quranViewpager.currentItem =
-                    Constants.Quran.NUM_OF_PAGES - seekBar.progress
+                viewModel.goToPage(seekBar.progress, animate = false)
                 seekbarPageHandler!!.postDelayed(seekbarPageRunnable!!, 1000)
             }
         })
@@ -428,7 +465,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
             // Showcase to notify the user about long clicking ayas in screen
             val ayaShowCaseView: FancyShowCaseView = FancyShowCaseView.Builder(requireActivity())
-                .focusOn(binding.quranViewpager)
+                .focusOn(binding.quranPager)
                 .title(getString(R.string.showcase_title_aya_longclick))
                 .focusCircleRadiusFactor(0.4)
                 .fitSystemWindows(true)
@@ -446,11 +483,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         setupMus7afShowcase()
     }
 
-    override fun onPause() {
-        super.onPause()
-        AppPreferencesManager.persistLastReadPage(requireActivity(), Constants.Quran.NUM_OF_PAGES - quranPageIndex)
-    }
-
     override fun onDestroyView() {
         // Drop pending seekbar hide callbacks first; the runnable itself is
         // _binding-safe, but there is no reason to let it outlive the view.
@@ -459,7 +491,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         seekbarPageRunnable = null
         super.onDestroyView()
         _binding = null
-        quranPageFragment = null
         if (AppPreferencesManager.getScreenReadingBacklightSetting(requireContext())) {
             // re-enable the screen timeout
             keepScreenOn(requireActivity(), false)
@@ -467,97 +498,25 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         dismissAudioPopup()
     }
 
-    private fun listenViewPagerSwipe() {
-        binding.quranViewpager.addOnPageChangeListener(object : ViewPager.OnPageChangeListener {
-            override fun onPageScrolled(
-                position: Int,
-                positionOffset: Float,
-                positionOffsetPixels: Int
-            ) {
-            }
-
-            override fun onPageSelected(position: Int) {
-                setSelectedPageViews(position)
-            }
-
-            override fun onPageScrollStateChanged(state: Int) {}
-        })
-    }
-
-    private fun setSelectedPageViews(position: Int) {
-        quranPageFragment = null
-        quranPageIndex = position
-        setPageNumber(position)
-        setSeekbarProgress(position)
-        setPageDir()
-        viewModel.goToPage(Constants.Quran.NUM_OF_PAGES - position, animate = false)
+    private fun onPageChanged(page: Int) {
+        pageViewModel.onPageChanged(page)
         onCloseTranslationDiaog()
-        if (!isOriented) {
-            checkAudioAutoPlay()
-        } else {
-            isOriented = false
+        // auto play audio when user swipe to page while the audio is playing
+        if (isAudioDialogOpen && isAudioPlay) {
+            pageViewModel.playFirstAyaOn(page)
+        }
+        if (notificationAudioPlaying) {
+            notificationAudioPlaying = false
+            isAudioPlay = true
         }
     }
 
-    private fun checkAudioAutoPlay() {
-        setCurrentQuranPageFragment()
-        // auto play audio when user swipe to page and the audio is playing OR last aya in page is finished and will start audio for first aya in new paeg
-        if (initAudioOnFirstAya || isAudioDialogOpen && isAudioPlay) {
-            quranPageFragment!!.playFirstAyaAudio()
-            initAudioOnFirstAya = false
-        }
-
-        // play audio for from-aya in repeating interval
-        if (initAudioInRepeatGroup) {
-            initAudioInRepeatGroup = false
-            quranPageFragment!!.playMiddleAyaAudio()
-        }
-
-        // set current aya with draw shadow when open mushaf from audio notification
-        if (initAyaFromNotification) {
-            initAyaFromNotification = false
-            if (getBoolean(requireActivity(), AyaAudioService.AUDIO_PLAYING, false)) {
-                isAudioPlay = true
-            }
-            quranPageFragment!!.setCurrentAyaFromNotification(notificationCurrentAya)
-        }
-    }
-
-    private fun setCurrentQuranPageFragment() {
-        val cached = quranPageFragment
-        if (cached != null && cached.isAdded && !cached.isDetached) return
-        // Cached page is stale (detached/recycled after notifyDataSetChanged with
-        // POSITION_NONE, or left over from a destroyed view) — re-resolve it.
-        // Audio state events arriving in between must not act on a detached page.
-        val binding = _binding ?: run {
-            quranPageFragment = null
-            return
-        }
-        val adapter = binding.quranViewpager.adapter ?: run {
-            quranPageFragment = null
-            return
-        }
-        quranPageFragment = adapter.instantiateItem(
-            binding.quranViewpager,
-            binding.quranViewpager.currentItem
-        ) as? QuranPageFragment
-    }
-
-    private fun setPageDir() {
-        if (quranPageIndex % 2 == 0) { // quranPageIndex is even
-            headerbarFragment!!.setPageDir(MushafTopBarFragment.PAGE_DIR_LEFT)
-        } else { // quranPageIndex is odd
-            headerbarFragment!!.setPageDir(MushafTopBarFragment.PAGE_DIR_RIGHT)
-        }
-    }
-
-    private fun setPageNumber(position: Int) {
-        val page = formatNumber(Constants.Quran.NUM_OF_PAGES - position)
-        footerbarFragment!!.setCurrentPage(page)
-    }
-
-    private fun setSeekbarProgress(position: Int) {
-        binding.quranSeekbar.progress = Constants.Quran.NUM_OF_PAGES - position
+    private fun showPageNumber(page: Int) {
+        footerbarFragment!!.setCurrentPage(formatNumber(page))
+        binding.quranSeekbar.progress = page
+        headerbarFragment!!.setPageDir(
+            if (page % 2 == 0) MushafTopBarFragment.PAGE_DIR_LEFT else MushafTopBarFragment.PAGE_DIR_RIGHT
+        )
     }
 
     private fun initFragments() {
@@ -574,42 +533,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
             fragmentManager.findFragmentById(R.id.footerbar_fragment) as MushafBottomBarFragment?
         headerbarFragment =
             fragmentManager.findFragmentById(R.id.top_bar_fragment) as MushafTopBarFragment?
-        viewModel.goToPage(Constants.Quran.NUM_OF_PAGES - quranPageIndex, animate = false)
-    }
-
-    private fun initViewPager(isInstanceSaved: Boolean) {
-        val quranImageBaseUrl: String = when (recitationId) {
-            Constants.Recitation.HAFS_ID -> Constants.Quran.HAFS_IMG_BASE_URL
-            Constants.Recitation.WARSH_ID -> Constants.Quran.WARSH_IMG_BASE_URL
-            else -> throw RuntimeException("Cannot identify recitation")
-        }
-        val quranPageImages: MutableList<String> = mutableListOf()
-        for (i in Constants.Quran.NUM_OF_PAGES downTo 1) {
-            val imageName = when (recitationId) {
-                Constants.Recitation.HAFS_ID -> String.format(Locale.US, "%d.jpg", i)
-                Constants.Recitation.WARSH_ID -> String.format(Locale.US, "%d.png", i)
-                else -> throw RuntimeException("Cannot identify recitation")
-            }
-            quranPageImages.add(quranImageBaseUrl + imageName)
-        }
-        pagerAdapter = QuranViewPagerAdapter(
-            childFragmentManager,
-            quranPageImages,
-            viewModel.uiState.value.nightMode,
-            viewModel.uiState.value.zoom,
-            initAyaId
-        )
-        binding.quranViewpager.adapter = pagerAdapter
-        appliedNightMode = viewModel.uiState.value.nightMode
-        appliedZoom = viewModel.uiState.value.zoom
-        if (!isInstanceSaved) {
-            binding.quranViewpager.currentItem = quranPageIndex
-        }
-        setSeekbarProgress(quranPageIndex)
-        // handle bug in viewpager onSelectedPage callback not called when position is 0
-        if (quranPageIndex == 0) {
-            setSelectedPageViews(0)
-        }
     }
 
     private fun showQuranPageInfo(quranPageInfo: QuranPageInfo) {
@@ -633,8 +556,72 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         binding.translationBottomSheet.closeBtn.setOnClickListener { onCloseTranslationDiaog() }
         binding.translationBottomSheet.tvBookName.setOnClickListener { onBookNameClicked() }
         binding.translationBottomSheet.moreBtn.setOnClickListener { onClickMore() }
-        binding.translationBottomSheet.nextIv.setOnClickListener { onGetNextAyaTafseer() }
-        binding.translationBottomSheet.prevIv.setOnClickListener { onClickPrevAya() }
+        binding.translationBottomSheet.nextIv.setOnClickListener { stepTafseer(forward = true) }
+        binding.translationBottomSheet.prevIv.setOnClickListener { stepTafseer(forward = false) }
+    }
+
+    private fun onAyaLongPressed(page: Int, index: Int, menuY: Int) {
+        pageViewModel.onLongPress(page, index)
+        if (pageViewModel.selectedAyaOn(page) == null) return
+        val dialog = AyaActionsDialog()
+        dialog.arguments = bundleOf(AyaActionsDialog.ARG_Y_LOCATION to menuY)
+        showDialog(dialog, "AyaActionsDialog")
+    }
+
+    override fun onShareClick() {
+        val aya = pageViewModel.selectedAyaOn(currentPage) ?: return
+        startActivity(IntentUtils.getShareIntent(aya.text, requireActivity()))
+    }
+
+    override fun onFasilClick() {
+        if (pageViewModel.uiState.value.selectedAyaBookmarkType != null) {
+            pageViewModel.removeBookmark()
+        } else {
+            pageViewModel.loadBookmarkTypes()
+        }
+    }
+
+    override fun onListenClick() {
+        openAyaAudioDialog()
+        pageViewModel.selectedAyaOn(currentPage)?.let { checkAyaRecorderState(it.id) }
+        playAudioService()
+    }
+
+    override fun onTafseerClick() {
+        pageViewModel.selectedAyaOn(currentPage)?.let { openTranslationDialog(it) }
+    }
+
+    @SuppressLint("SourceLockedOrientationActivity")
+    override fun onNoteClick() {
+        if (ScreenUtils.getOrientationState(requireActivity()) == ScreenUtils.PORTRAIT_STATE) {
+            openAddNoteDialog(pageViewModel.uiState.value.selectedAyaNote)
+        } else {
+            noteDialogOpen = true
+        }
+        requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
+
+    private fun openAddNoteDialog(note: Note?) {
+        noteDialogOpen = false
+        val dialog = if (note != null) {
+            AddNoteDialog.getInstance(note)
+        } else {
+            AddNoteDialog.getInstance(pageViewModel.uiState.value.selectedAya?.id ?: return)
+        }
+        showDialog(dialog, "AddNoteDialog")
+    }
+
+    override fun onAddNote(note: Note?, isEditable: Boolean) {
+        requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        if (note != null) {
+            pageViewModel.saveNote(note)
+        }
+        val message = if (isEditable) R.string.note_edited else R.string.note_added
+        Toast.makeText(activity, getString(message), Toast.LENGTH_LONG).show()
+    }
+
+    override fun onDismissDialog() {
+        requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
     private fun onCloseTranslationDiaog() {
@@ -701,7 +688,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     }
 
     // when selected aya has recorder
-    private fun onGetAyaRecorder(recorderPath: String) {
+    private fun onGetAyaRecorder() {
         if (ayaAudioPopup != null) {
             ayaAudioPopup!!.setRecordState(true)
             ayaHasRecorder = true
@@ -736,39 +723,20 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         currentTafseerId = translationBook.id
     }
 
-    private fun setTafseerUserAction(isClickPrev: Boolean) {
-        quranPageFragment!!.drawActionShadow(isClickPrev)
-        val selectedAya = quranPageFragment!!.currentAya
+    // show the tafseer of the next or previous aya on the page
+    private fun stepTafseer(forward: Boolean) {
+        val selectedAya = pageViewModel.stepWithinPage(currentPage, forward) ?: return
         if (book != null) {
-            viewModel.getAyaTafseer(selectedAya!!.id)
+            viewModel.getAyaTafseer(selectedAya.id)
         } else {
-            onGetAyaTafseer(selectedAya!!.tafseer)
-        }
-    }
-
-    // get next aya tafseer
-    private fun onGetNextAyaTafseer() {
-        setCurrentQuranPageFragment()
-        val selectedAyaIndex = quranPageFragment!!.currentAyaIndex
-        val numOfAyaInPage = quranPageFragment!!.numOfAyaInPage
-        if (selectedAyaIndex != numOfAyaInPage - 1) {
-            setTafseerUserAction(false)
-        }
-    }
-
-    // get prev aya tafseer
-    private fun onClickPrevAya() {
-        setCurrentQuranPageFragment()
-        val selectedAyaIndex = quranPageFragment!!.currentAyaIndex
-        if (selectedAyaIndex != 0) {
-            setTafseerUserAction(true)
+            onGetAyaTafseer(selectedAya.tafseer)
         }
     }
 
     // open audio dailog actions for selected aya
     fun openAyaAudioDialog() {
-        // Can be invoked from QuranPageFragment.onListenClick or notification
-        // paths after onDestroyView; dereferencing binding then NPEs
+        // Can be invoked from aya actions or notification paths after
+        // onDestroyView; dereferencing binding then NPEs
         // (Crashlytics 23256484d76e6392bb6e25aecd751bc6).
         val currentBinding = _binding ?: return
         if (!isAdded) return
@@ -789,67 +757,45 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     }
 
     override fun checkPlayPauseState() {
-        setCurrentQuranPageFragment()
         // if play audio with no selected aya => the audio play on first aya in page
         if (isAudioPlay) {
             togglePauseState(true)
+        } else if (pageViewModel.selectedAyaOn(currentPage) == null) {
+            pageViewModel.playFirstAyaOn(currentPage)
         } else {
-            // The audio popup is a PopupWindow and can still deliver clicks while this
-            // fragment's view is gone or the pager has no resolved page yet (e.g. right
-            // after returning from DownloadsManagerActivity). There is no page to act on.
-            val page = quranPageFragment ?: return
-            if (page.currentAya == null) page.playFirstAyaAudio() else togglePlayState(true)
+            togglePlayState(true)
         }
     }
 
     override fun onClickRepeat() {
-        setCurrentQuranPageFragment()
-        val currentAya = (quranPageFragment ?: return).currentAya
-        val repeatDialog = getInstance(suraVersesNumberArrayList, currentAya)
+        val repeatDialog = getInstance(suraVersesNumberArrayList, pageViewModel.selectedAyaOn(currentPage))
         showDialog(repeatDialog, "AyaRepeatDialog")
     }
 
-    fun playNextAyaAudio() {
-        if (quranPageFragment?.currentAya != null) {
-            if (quranPageFragment!!.currentAyaIndex != quranPageFragment!!.numOfAyaInPage - 1) {
-                audioServiceIntent!!.action = AyaAudioService.ACTION_NEXT
+    // handle user click to play next or previous aya audio
+    private fun playNeighbourAyaAudio(forward: Boolean) {
+        val currentAya = pageViewModel.selectedAyaOn(currentPage) ?: return
+        when (val step = pageViewModel.peekStep(currentPage, forward)) {
+            is AyaStep.ToAya -> {
+                audioServiceIntent!!.action =
+                    if (forward) AyaAudioService.ACTION_NEXT else AyaAudioService.ACTION_PREVIOUS
                 audioServiceIntent!!.putExtra(
                     AyaAudioService.AYA_ID_KEY,
-                    quranPageFragment!!.currentAyaId + 1
+                    if (forward) currentAya.id + 1 else currentAya.id - 1
                 )
                 startAudioService()
-            } else {
-                swipToNextQuranPage()
             }
+            is AyaStep.ToPage -> {
+                pageViewModel.playFirstAyaOn(step.page)
+                autoSwipPage(step.page)
+            }
+            AyaStep.None -> Unit
         }
     }
 
-    fun playPrevAyaAudio() {
-        if (quranPageFragment?.currentAya != null) {
-            if (quranPageFragment!!.currentAyaIndex != 0) {
-                audioServiceIntent!!.action = AyaAudioService.ACTION_PREVIOUS
-                audioServiceIntent!!.putExtra(
-                    AyaAudioService.AYA_ID_KEY,
-                    quranPageFragment!!.currentAyaId - 1
-                )
-                startAudioService()
-            } else {
-                swipToPrevQuranPage()
-            }
-        }
-    }
+    override fun onPlayNextAya() = playNeighbourAyaAudio(forward = true)
 
-    // handle user click to play next aya audio
-    override fun onPlayNextAya() {
-        setCurrentQuranPageFragment()
-        playNextAyaAudio()
-    }
-
-    // handle user click to play prev aya audio
-    override fun onPlayPrevAya() {
-        setCurrentQuranPageFragment()
-        playPrevAyaAudio()
-    }
+    override fun onPlayPrevAya() = playNeighbourAyaAudio(forward = false)
 
     override fun onPressRecord() {
         if (isAudioPlay) {
@@ -881,7 +827,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
             ayaAudioPopup?.dismissPopup()
             return
         }
-        setCurrentQuranPageFragment()
         isAudioPlay = false
         ayaHasRecorder = false
         isAudioDialogOpen = false
@@ -938,14 +883,14 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         viewModel.saveRecorderPath(ayaId, filePath!!)
         // Recorder dialog callback can land after onDestroyView; skip the
         // popup show when the view is gone but keep the state updates.
-        _binding?.quranViewpager?.let { ayaAudioPopup?.showPopup(it) }
+        _binding?.quranPager?.let { ayaAudioPopup?.showPopup(it) }
         ayaAudioPopup!!.setRecordState(true)
         ayaHasRecorder = true
         isAudioDialogOpen = true
     }
 
     override fun onClickDeleteRecorder() {
-        _binding?.quranViewpager?.let { ayaAudioPopup?.showPopup(it) }
+        _binding?.quranPager?.let { ayaAudioPopup?.showPopup(it) }
         isAudioDialogOpen = true
         ayaHasRecorder = false
         ayaAudioPopup!!.setRecordState(false)
@@ -953,11 +898,16 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     }
 
     private fun autoSwipPage(page: Int) {
-        val currentBinding = _binding ?: return
-        isOriented = false
+        if (_binding == null) return
         isAudioPlay = false
         ayaAudioPopup!!.setPauseState()
-        currentBinding.quranViewpager.setCurrentItem(page, true)
+        viewModel.goToPage(page, animate = true)
+    }
+
+    // play the aya a repeat starts from, turning to its page first
+    private fun playRepeatStart(page: Int) {
+        pageViewModel.playRepeatStartOn(page, fromSuraDownloaded, firstAyaInRepeatGroup)
+        if (page != currentPage) autoSwipPage(page)
     }
 
     // start audio of selected aya after it downloaded its sura audios
@@ -968,39 +918,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         firstAyaInRepeatGroup = aya.suraAya
         fromSuraDownloaded = aya.sura
         Log.d("ww9", "onDownloadAudioFinished: $firstAyaInRepeatGroup , $fromSuraDownloaded")
-        if (quranPageIndex != Constants.Quran.NUM_OF_PAGES - aya.page) {
-            initAudioInRepeatGroup = true
-            autoSwipPage(Constants.Quran.NUM_OF_PAGES - aya.page)
-        } else {
-            setCurrentQuranPageFragment()
-            quranPageFragment?.playMiddleAyaAudio()
-        }
-    }
-
-    // go to next quran page after last aya audio was finished in current page
-    fun swipToNextQuranPage() {
-        if (quranPageIndex != 0) {
-            initAudioOnFirstAya = true
-            autoSwipPage(quranPageIndex - 1)
-        }
-    }
-
-    fun swipToPrevQuranPage() {
-        if (quranPageIndex != Constants.Quran.NUM_OF_PAGES) {
-            initAudioOnFirstAya = true
-            autoSwipPage(quranPageIndex + 1)
-        }
-    }
-
-    // swip to from-aya interval when repeating group is finsihed
-    fun swipToFirstAyaInRepeatGroup() {
-        setCurrentQuranPageFragment()
-        if (startGroupRepeatPage != quranPageIndex) {
-            initAudioInRepeatGroup = true
-            autoSwipPage(startGroupRepeatPage)
-        } else {
-            quranPageFragment!!.playMiddleAyaAudio()
-        }
+        playRepeatStart(aya.page)
     }
 
     /**
@@ -1020,25 +938,43 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
     // swipe to page which contain from-aya interval in repeating
     private fun onGetAyaPage(page: Int) {
-        var page = page
-        setCurrentQuranPageFragment()
-        page = Constants.Quran.NUM_OF_PAGES - page
         startGroupRepeatPage = page
-        if (page != quranPageIndex) {
-            initAudioInRepeatGroup = true
-            autoSwipPage(page)
-        } else {
-            quranPageFragment!!.playMiddleAyaAudio()
-        }
-    }
-
-    fun setSelectedAyaAudio(selectedAyaAudio: Aya?) {
-        this.selectedAyaAudio = selectedAyaAudio
+        playRepeatStart(page)
     }
 
     override fun onReciterSelected(recitationId: Int, reciter: ReciterModel) {
-        setCurrentQuranPageFragment()
-        quranPageFragment?.onListenClick()
+        if (childFragmentManager.findFragmentByTag(TAG_RECITER_FOR_DOWNLOAD) != null) {
+            openDownloadAmountDialog(reciter.id)
+        } else {
+            onListenClick()
+        }
+    }
+
+    override fun onClickDownload() {
+        selectedAyaAudio = pageViewModel.selectedAyaOn(currentPage)
+    }
+
+    private fun onAyaAudioNotFound() {
+        if (!isAdded || childFragmentManager.isStateSaved) return
+        togglePauseState(false)
+        pageViewModel.audioPrepared = false
+        val reciterId = AppPreferencesManager.getReciterSheikhSetting(requireContext())
+        if (reciterId != null) {
+            openDownloadAmountDialog(reciterId)
+        } else {
+            // user didn't choose any reciter yet
+            showDialog(QuranRecitersDialogFragment.newInstance(recitationId), TAG_RECITER_FOR_DOWNLOAD)
+        }
+    }
+
+    private fun openDownloadAmountDialog(reciterId: String) {
+        val sura = pageViewModel.selectedAyaOn(currentPage)?.sura
+        val dialog = if (sura != null) {
+            AudioDownloadAmountDialogFragment.newInstance(recitationId, reciterId, sura)
+        } else {
+            AudioDownloadAmountDialogFragment.newInstance(recitationId, reciterId)
+        }
+        showDialog(dialog, "AudioDownloadAmountDialogFragment")
     }
 
     private fun setAudioService() {
@@ -1070,25 +1006,21 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     }
 
     fun playAudioService() {
-        setCurrentQuranPageFragment()
-        val page = quranPageFragment ?: return
-        if (page.currentAya != null) {
-            audioServiceIntent!!.putExtra(
-                AyaAudioService.AYA_ID_KEY,
-                page.currentAyaId
-            )
-            audioServiceIntent!!.action = AyaAudioService.ACTION_PLAY
-            startAudioService()
-        }
+        pageViewModel.selectedAyaOn(currentPage)?.let { playAyaAudio(it.id) }
+    }
+
+    private fun playAyaAudio(ayaId: Int) {
+        val intent = audioServiceIntent ?: return
+        intent.putExtra(AyaAudioService.AYA_ID_KEY, ayaId)
+        intent.action = AyaAudioService.ACTION_PLAY
+        startAudioService()
     }
 
     fun togglePlayState(checkPlayAudio: Boolean) {
-        setCurrentQuranPageFragment()
         isAudioPlay = true
         ayaAudioPopup!!.setPlayState()
         if (checkPlayAudio) {
-            val page = quranPageFragment ?: return
-            if (page.isAyaAudioDownloaded) resumeAyaAudio() else playAudioService()
+            if (pageViewModel.audioPrepared) resumeAyaAudio() else playAudioService()
         }
     }
 
@@ -1100,70 +1032,47 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
 
     // get current aya info which it playing in audio notification
     private fun onGetCurrentAyaFromNotification(aya: Aya) {
-        initAyaFromNotification = true
-        notificationCurrentAya = aya
-        // ViewModel event can be delivered during teardown; skip page jump then.
-        _binding?.quranViewpager?.currentItem = Constants.Quran.NUM_OF_PAGES - aya.page
+        val playing = getBoolean(requireActivity(), AyaAudioService.AUDIO_PLAYING, false)
+        pageViewModel.highlightAyaOn(aya.page, aya.id)
+        if (aya.page == currentPage) {
+            if (playing) isAudioPlay = true
+        } else {
+            notificationAudioPlaying = playing
+            viewModel.goToPage(aya.page, animate = false)
+        }
     }
 
     // Playback-state subscriber: reflect audio states from the foreground
     // service (delivered via AudioPlaybackStateHolder) in the page UI
     private fun onAudioStateChanged(audioState: AudioPlaybackState) {
-        setCurrentQuranPageFragment()
         when (audioState) {
             AudioPlaybackState.PAUSED -> togglePauseState(false)
             AudioPlaybackState.RESUMED, AudioPlaybackState.PLAYING -> {
-                quranPageFragment!!.isAyaAudioDownloaded = true
+                pageViewModel.audioPrepared = true
                 togglePlayState(false)
             }
-            AudioPlaybackState.PLAY_NEXT -> {
-                if (quranPageFragment!!.currentAyaIndex != quranPageFragment!!.numOfAyaInPage - 1) {
-                    quranPageFragment!!.drawActionShadow(false)
-                    quranPageFragment!!.currentAya?.let { checkAyaRecorderState(it.id) }
-                } else {
-                    swipToNextQuranPage()
-                }
-            }
-            AudioPlaybackState.PLAY_PREV -> {
-                if (quranPageFragment!!.currentAyaIndex != 0) {
-                    quranPageFragment!!.drawActionShadow(true)
-                    quranPageFragment!!.currentAya?.let { checkAyaRecorderState(it.id) }
-                } else {
-                    swipToPrevQuranPage()
-                }
-            }
+            AudioPlaybackState.PLAY_NEXT, AudioPlaybackState.COMPLETED -> followAudio(forward = true)
+            AudioPlaybackState.PLAY_PREV -> followAudio(forward = false)
             AudioPlaybackState.STOPPED -> onClickStop()
-            AudioPlaybackState.COMPLETED -> {
-                if (quranPageFragment!!.currentAyaIndex == quranPageFragment!!.numOfAyaInPage - 1) {
-                    swipToNextQuranPage()
-                } // play audio of next aya after current aya audio was finished
-                else {
-                    quranPageFragment!!.drawActionShadow(false)
-                    // Page ayas may still be unloaded, so currentAya is null (Crashlytics 5028a1f7).
-                    quranPageFragment!!.currentAya?.let { checkAyaRecorderState(it.id) }
-                }
-            }
-            AudioPlaybackState.NOT_DOWNLOADED -> {
-                // setCurrentQuranPageFragment above already drops stale refs;
-                // double-guard here — onAyaAudioNotFound needs an attached
-                // page (requireContext/dialogs), audio events can win the race
-                // with paging/recycling.
-                val pageFragment = quranPageFragment
-                if (pageFragment != null && pageFragment.isAdded && !pageFragment.isDetached) {
-                    pageFragment.onAyaAudioNotFound()
-                }
-            }
-            AudioPlaybackState.GROUP_REPEAT_COMPLETED -> swipToFirstAyaInRepeatGroup()
+            AudioPlaybackState.NOT_DOWNLOADED -> onAyaAudioNotFound()
+            AudioPlaybackState.GROUP_REPEAT_COMPLETED -> playRepeatStart(startGroupRepeatPage)
+        }
+    }
+
+    // move the highlight with the audio, turning the page past its first or last aya
+    private fun followAudio(forward: Boolean) {
+        when (val step = pageViewModel.stepAudio(currentPage, forward)) {
+            is AyaStep.ToAya -> pageViewModel.selectedAyaOn(currentPage)?.let { checkAyaRecorderState(it.id) }
+            is AyaStep.ToPage -> autoSwipPage(step.page)
+            AyaStep.None -> Unit
         }
     }
 
     companion object {
-        private val TAG = MushafFragment::class.java.simpleName
-
         private const val ARG_INIT_PAGE = "ARG_INIT_PAGE"
         private const val ARG_FROM_NOTFICATION = "ARG_FROM_NOTIFICATION"
         private const val ARG_INIT_AYA = "ARG_INIT_AYA"
-
+        private const val TAG_RECITER_FOR_DOWNLOAD = "ReciterForDownloadDialog"
 
         fun newInstance(): MushafFragment {
             return MushafFragment()

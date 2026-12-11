@@ -35,22 +35,6 @@ class QuranPageInteractorImpTest {
     }
 
     @Test
-    fun `an aya comes back with the aya before it on the same page`() = runTest {
-        val (current, previous) = interactor.getPageAyaWithPrevious(pageNumber = 1, ayaId = 2)
-
-        assertEquals(2, current?.id)
-        assertEquals(1, previous?.id)
-    }
-
-    @Test
-    fun `the first aya of a page has no previous aya on that page`() = runTest {
-        val (current, previous) = interactor.getPageAyaWithPrevious(pageNumber = 2, ayaId = 3)
-
-        assertEquals(3, current?.id)
-        assertNull(previous)
-    }
-
-    @Test
     fun `a bookmarked aya reports its bookmark type and color`() = runTest {
         interactor.insertAyaBookmark(AyaBookmark(2, Constants.BookmarkType.MEMORIZE, aya(2)))
 
