@@ -1,6 +1,7 @@
 package app.quranhub.core.data.local.prefs
 
 import android.content.Context
+import androidx.core.content.edit
 import app.quranhub.core.data.Constants
 import app.quranhub.core.common.util.LocaleUtils.appLanguage
 import app.quranhub.core.common.util.QuranPageZoom
@@ -31,6 +32,11 @@ object AppPreferencesManager {
     private const val PREF_QURAN_TRANSLATION_BOOK = "PREF_QURAN_TRANSLATION_BOOK"
     private const val PREF_RECITER_SHEIKH_SETTING = "PREF_RECITER_SHEIKH_SETTING"
     private const val PREF_IS_DB_INITIALIZED = "PREF_IS_DB_INITIALIZED"
+
+    // FancyShowCaseView's file and showOnce ids: renaming any of them shows the coach mark again to users who saw it.
+    private const val SHOWCASE_PREFS = "PrefShowCaseView"
+    const val SHOWCASE_SURA_NAME = "sura_name_showcase"
+    const val SHOWCASE_AYA_LONG_CLICK = "aya_longclick_showcase"
 
     @JvmStatic
     fun getNightModeSetting(context: Context): Boolean {
@@ -193,5 +199,12 @@ object AppPreferencesManager {
     @JvmStatic
     fun persistDbInitialized(context: Context, isInitialized: Boolean) {
         saveBoolean(context, PREF_IS_DB_INITIALIZED, isInitialized)
+    }
+
+    fun isShowcaseStepSeen(context: Context, key: String): Boolean =
+        context.getSharedPreferences(SHOWCASE_PREFS, Context.MODE_PRIVATE).getBoolean(key, false)
+
+    fun markShowcaseStepSeen(context: Context, key: String) {
+        context.getSharedPreferences(SHOWCASE_PREFS, Context.MODE_PRIVATE).edit { putBoolean(key, true) }
     }
 }
