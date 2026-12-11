@@ -3,6 +3,7 @@ package app.quranhub.feature.main
 import android.content.Intent
 import android.os.Build
 import app.cash.turbine.test
+import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.TopicCategory
@@ -33,14 +34,18 @@ class MainViewModelTest {
     @Before
     fun finishOnboarding() = AppPreferencesManager.markFirstTimeWizardDone(application)
 
+    @Before
+    fun resetAudioService() = AudioPlaybackStateHolder.reset()
+
     private fun storeLastReadPage(page: Int) =
         AppPreferencesManager.persistLastReadPage(application, page)
 
     private fun storeNotificationAya(ayaId: Int) =
         SharedPrefsUtils.saveInteger(application, AyaAudioService.AYA_ID_KEY, ayaId)
 
-    private fun storeServiceRunning(running: Boolean) =
-        SharedPrefsUtils.saveBoolean(application, AyaAudioService.SERVICE_RUNNING, running)
+    private fun setServiceRunning(running: Boolean) {
+        AudioPlaybackStateHolder.serviceRunning = running
+    }
 
     private fun setLastReadPageSetting(enabled: Boolean) =
         AppPreferencesManager.persistLastReadPageSetting(application, enabled)
@@ -97,7 +102,7 @@ class MainViewModelTest {
 
     @Test
     fun `a running audio service opens the stored aya even without a notification`() {
-        storeServiceRunning(true)
+        setServiceRunning(true)
         storeNotificationAya(77)
 
         assertEquals(notificationReader(77), launch())
@@ -105,11 +110,21 @@ class MainViewModelTest {
 
     @Test
     fun `a stopped audio service does not open the stored aya`() {
-        storeServiceRunning(false)
+        setServiceRunning(false)
         storeNotificationAya(77)
         setLastReadPageSetting(false)
 
         assertEquals(Reader(), launch())
+    }
+
+    @Test
+    fun `a service running flag left in prefs by a dead process opens the last read page`() {
+        SharedPrefsUtils.saveBoolean(application, "SERVICE_RUNNING", true)
+        storeNotificationAya(77)
+        setLastReadPageSetting(true)
+        storeLastReadPage(224)
+
+        assertEquals(Reader(page = 224), launch())
     }
 
     @Test
@@ -125,7 +140,7 @@ class MainViewModelTest {
     fun `a running audio service wins over the last read page setting`() {
         setLastReadPageSetting(true)
         storeLastReadPage(594)
-        storeServiceRunning(true)
+        setServiceRunning(true)
 
         assertEquals(notificationReader(1), launch())
     }
@@ -237,7 +252,7 @@ class MainViewModelTest {
     @Test
     fun `a new intent with the audio service running opens the playing aya`() {
         launch()
-        storeServiceRunning(true)
+        setServiceRunning(true)
         storeNotificationAya(9)
 
         viewModel.onNewIntent(fromNotification = false)
@@ -525,7 +540,7 @@ class MainViewModelTest {
     @Test
     fun `back from settings with the audio service running opens the playing aya`() {
         viewModel.onDrawerItemClick(DrawerItem.Settings)
-        storeServiceRunning(true)
+        setServiceRunning(true)
         storeNotificationAya(9)
 
         viewModel.back()
