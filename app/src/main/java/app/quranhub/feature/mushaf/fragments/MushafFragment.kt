@@ -137,6 +137,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     private var notificationCurrentAya: Aya? = null
     private var audioServiceIntent: Intent? = null
     private var appliedNightMode = false
+    private var appliedZoom = 1f
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -244,6 +245,10 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
                         // setNightMode() triggers notifyDataSetChanged() which recreates
                         // every page fragment (POSITION_NONE), making the page image
                         // flash at its unscaled size when the fragments rebuild
+                        if (state.zoom != appliedZoom) {
+                            appliedZoom = state.zoom
+                            pagerAdapter?.setZoomScaleFactor(state.zoom)
+                        }
                         if (state.nightMode != appliedNightMode) {
                             appliedNightMode = state.nightMode
                             pagerAdapter?.setNightMode(state.nightMode)
@@ -269,6 +274,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
                                 onGetCurrentAyaFromNotification(event.aya)
                             is MushafViewModel.MushafEvent.ShowMessage ->
                                 Toast.makeText(activity, event.message, Toast.LENGTH_LONG).show()
+                            is MushafViewModel.MushafEvent.PageChanged -> Unit
                         }
                     }
                 }
@@ -484,7 +490,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         setPageNumber(position)
         setSeekbarProgress(position)
         setPageDir()
-        viewModel.loadPageInfo(position)
+        viewModel.goToPage(Constants.Quran.NUM_OF_PAGES - position, animate = false)
         onCloseTranslationDiaog()
         if (!isOriented) {
             checkAudioAutoPlay()
@@ -568,7 +574,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
             fragmentManager.findFragmentById(R.id.footerbar_fragment) as MushafBottomBarFragment?
         headerbarFragment =
             fragmentManager.findFragmentById(R.id.top_bar_fragment) as MushafTopBarFragment?
-        viewModel.loadPageInfo(quranPageIndex)
+        viewModel.goToPage(Constants.Quran.NUM_OF_PAGES - quranPageIndex, animate = false)
     }
 
     private fun initViewPager(isInstanceSaved: Boolean) {
@@ -590,11 +596,12 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
             childFragmentManager,
             quranPageImages,
             viewModel.uiState.value.nightMode,
-            viewModel.quranPageZoomScaleFactor,
+            viewModel.uiState.value.zoom,
             initAyaId
         )
         binding.quranViewpager.adapter = pagerAdapter
         appliedNightMode = viewModel.uiState.value.nightMode
+        appliedZoom = viewModel.uiState.value.zoom
         if (!isInstanceSaved) {
             binding.quranViewpager.currentItem = quranPageIndex
         }
@@ -620,11 +627,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     override fun openSearchFragment() {
         val activity = activity as MainActivity?
         activity?.openSearchFragment()
-    }
-
-    override fun updateQuranPageZoomScale(zoomScaleFactor: Float) {
-        AppPreferencesManager.persistQuranPageZoomScaleSetting(requireActivity(), zoomScaleFactor)
-        pagerAdapter!!.setZoomScaleFactor(zoomScaleFactor)
     }
 
     private fun attachListeners() {
