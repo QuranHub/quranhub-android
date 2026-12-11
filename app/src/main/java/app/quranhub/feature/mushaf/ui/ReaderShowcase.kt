@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,9 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,16 +45,24 @@ private val Scrim = Color(0xCC000000)
 
 /**
  * The reader's first-run coach mark: a scrim with a cut-out around [step]'s target and its title.
- * [suraNameBounds] is in window coordinates; the page step circles the middle of the page. Any tap calls [onTap].
+ * [suraNameBounds] is in window coordinates; the page step circles the middle of the page. Any tap or back calls [onTap].
  */
 @Composable
 fun ReaderShowcase(step: ShowcaseStep, suraNameBounds: Rect?, onTap: () -> Unit, modifier: Modifier = Modifier) {
     var origin by remember { mutableStateOf(Offset.Zero) }
+    BackHandler(onBack = onTap)
     BoxWithConstraints(
         modifier
             .fillMaxSize()
             .onGloballyPositioned { origin = it.positionInWindow() }
-            .clickable(interactionSource = null, indication = null, onClick = onTap),
+            .semantics { isTraversalGroup = true }
+            .clickable(
+                interactionSource = null,
+                indication = null,
+                onClickLabel = stringResource(R.string.next),
+                role = Role.Button,
+                onClick = onTap,
+            ),
     ) {
         val circleRadius = min(maxWidth, maxHeight) * 0.3f
         Box(
