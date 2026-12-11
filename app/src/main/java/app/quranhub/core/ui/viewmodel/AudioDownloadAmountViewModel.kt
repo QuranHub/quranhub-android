@@ -78,7 +78,7 @@ class AudioDownloadAmountViewModel @JvmOverloads constructor(
     companion object {
         private val TAG = AudioDownloadAmountViewModel::class.java.simpleName
 
-        private const val OPTION_DOWNLOAD_SURA = 0
-        private const val OPTION_DOWNLOAD_ALL = 1
+        const val OPTION_DOWNLOAD_SURA = 0
+        const val OPTION_DOWNLOAD_ALL = 1
     }
 }
