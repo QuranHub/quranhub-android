@@ -24,6 +24,5 @@
     <dimen name="custom_toolbar_height">112dp</dimen>
 
     <dimen name="filter_dialog_width">320dp</dimen>
-    <dimen name="failed_img_dimens">180dp</dimen>
 
 </resources>
