@@ -177,6 +177,12 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Created here, before the bar fragments fetch it with the default factory and page 1.
+        viewModel
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
