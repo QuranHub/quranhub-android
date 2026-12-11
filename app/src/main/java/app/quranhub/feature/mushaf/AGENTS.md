@@ -32,7 +32,7 @@ The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully re
 ## Contracts & Invariants
 
 - Data access always goes through `interactor/*` interfaces; never import `core.data.local.db` DAOs into composables.
-- Cross-fragment/service communication: cross-component signaling flows through typed flow holders — `core/common/flowholder/AudioPlaybackStateHolder` (playback state), and `core/common/flowholder/DownloadFinishedHolder` (downloader-service completion; collected with repeatOnLifecycle, no register/unregister pairs). There is no greenrobot EventBus usage in this area.
+- Cross-component/service communication: cross-component signaling flows through typed flow holders — `core/common/flowholder/AudioPlaybackStateHolder` (playback state), and `core/common/flowholder/DownloadFinishedHolder` (downloader-service completion; collected with repeatOnLifecycle, no register/unregister pairs). There is no greenrobot EventBus usage in this area.
 - Async: coroutines + Flow only. RxJava and EventBus are removed from the codebase — do not reintroduce them.
 - Search/navigation depends on mushaf topology constants in `core/data/Constants` (aya counts, page mapping) — don't duplicate these.
 - Aya dialogs are Compose and render from ViewModel state (a nullable "open dialog" value); destinations only open them and handle their events. Picker dialogs (`core/ui/dialogs`, `TranslationsDialog`) open from saveable destination state and key their ViewModel per opening. The aya actions menu is a `Popup` placed at `MushafPageGeometry.actionsMenuY` in window coordinates. Recording and playback go through the `VoiceRecorder`/`RecordingPlayer` interfaces so the ViewModels stay JVM-testable.
