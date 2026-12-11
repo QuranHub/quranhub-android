@@ -22,7 +22,6 @@
     <dimen name="text_18">16sp</dimen>
     <dimen name="text_20">18sp</dimen>
 
-
     <dimen name="icon_dialog_size">14dp</dimen>
 
     <dimen name="custom_toolbar_height">100dp</dimen>
