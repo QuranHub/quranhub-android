@@ -91,8 +91,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     // UI-related
-    implementation(libs.glide)
-    ksp(libs.glide.ksp)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.material)
@@ -102,7 +100,6 @@ dependencies {
     implementation(libs.recyclerview)
     implementation(libs.legacy.support.v4)
     implementation(libs.spectrum)
-    implementation(libs.viewpager)
     implementation(libs.sdp.android)
     implementation(libs.ssp.android)
     implementation(libs.fancyshowcaseview)

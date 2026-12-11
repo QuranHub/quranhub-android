@@ -9,7 +9,6 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
-import android.widget.ImageView
 import app.quranhub.core.data.model.ScreenSize
 
 object ScreenUtils {
@@ -37,14 +36,6 @@ object ScreenUtils {
     @JvmStatic
     fun isLandscape(context: Context): Boolean {
         return getOrientationState(context) == LANDSCAPE_STATE
-    }
-
-    fun getStatusBarHeight(context: Context, quranPageIv: ImageView): Int {
-        val coordOffset = IntArray(2)
-        quranPageIv.getLocationOnScreen(coordOffset)
-        val statusBarHeight =
-            Math.ceil((25 * context.resources.displayMetrics.density).toDouble()).toInt()
-        return coordOffset[1] - statusBarHeight
     }
 
     @JvmStatic
