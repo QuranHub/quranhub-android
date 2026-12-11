@@ -3,6 +3,7 @@ package app.quranhub.core.common.flowholder
 import app.cash.turbine.test
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 
@@ -49,5 +50,16 @@ class AudioPlaybackStateHolderTest {
         AudioPlaybackStateHolder.state.test {
             assertEquals(AudioPlaybackUpdate(AudioPlaybackState.STOPPED, 0L), awaitItem())
         }
+    }
+
+    @Test
+    fun `a new process reports no audio playing whatever the last session left behind`() {
+        AudioPlaybackStateHolder.audioPlaying = true
+        AudioPlaybackStateHolder.serviceRunning = true
+
+        AudioPlaybackStateHolder.reset()
+
+        assertFalse(AudioPlaybackStateHolder.audioPlaying)
+        assertFalse(AudioPlaybackStateHolder.serviceRunning)
     }
 }
