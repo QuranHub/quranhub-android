@@ -351,6 +351,7 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
             keepScreenOn(requireActivity(), false)
         }
         dismissAudioPopup()
+        viewModel.closeTranslation()
     }
 
     private fun onPageChanged(page: Int) {
