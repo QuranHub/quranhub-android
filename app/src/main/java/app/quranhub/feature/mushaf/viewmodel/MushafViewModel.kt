@@ -28,8 +28,11 @@ class MushafViewModel @JvmOverloads constructor(
     application: Application,
     private val interactor: Mus7fInteractor = Mus7fInteractorImp(application),
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
-    initialPage: Int = 1,
 ) : AndroidViewModel(application) {
+
+    // SavedStateViewModelFactory needs this exact signature, or the bar fragments' VM starts on page 1.
+    constructor(application: Application, savedStateHandle: SavedStateHandle) :
+        this(application, Mus7fInteractorImp(application), savedStateHandle)
 
     sealed interface MushafEvent {
         data class AyaTafseerLoaded(val tafseer: String) : MushafEvent
@@ -58,7 +61,7 @@ class MushafViewModel @JvmOverloads constructor(
 
     private val _uiState = MutableStateFlow(
         MushafUiState(
-            page = savedStateHandle[KEY_PAGE] ?: initialPage,
+            page = savedStateHandle[KEY_PAGE] ?: savedStateHandle[ARG_INIT_PAGE] ?: 1,
             zoom = AppPreferencesManager.getQuranPageZoomScaleSetting(application),
             nightMode = AppPreferencesManager.getNightModeSetting(application),
         )
@@ -262,5 +265,8 @@ class MushafViewModel @JvmOverloads constructor(
     companion object {
         private val TAG = MushafViewModel::class.java.simpleName
         private const val KEY_PAGE = "page"
+
+        /** The fragment argument holding the page the reader opens on. */
+        const val ARG_INIT_PAGE = "ARG_INIT_PAGE"
     }
 }

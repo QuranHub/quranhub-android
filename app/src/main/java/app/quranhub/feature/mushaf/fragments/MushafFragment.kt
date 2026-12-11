@@ -103,17 +103,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         }
     private val binding: FragmentMushafBinding get() = _binding!!
 
-    private val viewModel: MushafViewModel by viewModels {
-        viewModelFactory {
-            initializer {
-                MushafViewModel(
-                    requireActivity().application,
-                    savedStateHandle = createSavedStateHandle(),
-                    initialPage = arguments?.getInt(ARG_INIT_PAGE, 1) ?: 1
-                )
-            }
-        }
-    }
+    private val viewModel: MushafViewModel by viewModels()
 
     private val pageViewModel: QuranPageViewModel by viewModels {
         viewModelFactory {
@@ -175,12 +165,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         if (sheetBehavior != null && sheetBehavior!!.state == BottomSheetBehavior.STATE_EXPANDED) {
             onCloseTranslationDiaog()
         }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        // Created here, before the bar fragments fetch it with the default factory and page 1.
-        viewModel
     }
 
     override fun onCreateView(
@@ -1075,7 +1059,6 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
     }
 
     companion object {
-        private const val ARG_INIT_PAGE = "ARG_INIT_PAGE"
         private const val ARG_FROM_NOTFICATION = "ARG_FROM_NOTIFICATION"
         private const val ARG_INIT_AYA = "ARG_INIT_AYA"
         private const val TAG_RECITER_FOR_DOWNLOAD = "ReciterForDownloadDialog"
@@ -1093,7 +1076,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         fun newInstance(initPageNumber: Int): MushafFragment {
             val mushafFragment = MushafFragment()
             val bundle = Bundle()
-            bundle.putInt(ARG_INIT_PAGE, initPageNumber)
+            bundle.putInt(MushafViewModel.ARG_INIT_PAGE, initPageNumber)
             mushafFragment.arguments = bundle
             return mushafFragment
         }
@@ -1108,7 +1091,7 @@ class MushafFragment : Fragment(), QuranFooterCallbacks,
         fun newInstance(initPageNumber: Int, initAyaId: Int): MushafFragment {
             val mushafFragment = MushafFragment()
             val bundle = Bundle()
-            bundle.putInt(ARG_INIT_PAGE, initPageNumber)
+            bundle.putInt(MushafViewModel.ARG_INIT_PAGE, initPageNumber)
             bundle.putInt(ARG_INIT_AYA, initAyaId)
             mushafFragment.arguments = bundle
             return mushafFragment

@@ -60,9 +60,9 @@ class MushafViewModelTest {
     /** Creates the ViewModel and lets its initial loads finish. */
     private fun TestScope.createViewModel(
         initialPage: Int = 1,
-        savedState: SavedStateHandle = SavedStateHandle(),
+        savedState: SavedStateHandle = SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to initialPage)),
     ): MushafViewModel {
-        val viewModel = MushafViewModel(application, interactor, savedState, initialPage)
+        val viewModel = MushafViewModel(application, interactor, savedState)
         runCurrent()
         return viewModel
     }
@@ -189,10 +189,20 @@ class MushafViewModelTest {
     }
 
     @Test
+    fun `the reader starts on the first page without a start page argument`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            assertEquals(1, createViewModel(savedState = SavedStateHandle()).uiState.value.page)
+        }
+
+    @Test
+    fun `the default ViewModel factory finds the constructor that reads the start page`() {
+        MushafViewModel::class.java.getConstructor(Application::class.java, SavedStateHandle::class.java)
+    }
+
+    @Test
     fun `a saved page wins over the initial page`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel(
-            initialPage = 1,
-            savedState = SavedStateHandle(mapOf("page" to 224)),
+            savedState = SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to 1, "page" to 224)),
         )
 
         assertEquals(224, viewModel.uiState.value.page)
