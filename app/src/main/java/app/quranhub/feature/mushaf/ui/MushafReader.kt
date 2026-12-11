@@ -16,6 +16,7 @@ import app.quranhub.core.data.Constants
 import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
+import app.quranhub.feature.mushaf.viewmodel.VoiceRecorderViewModel
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.flow.filterIsInstance
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 fun MushafReaderRoute(
     viewModel: MushafViewModel,
     pageViewModel: QuranPageViewModel,
+    recorderViewModel: VoiceRecorderViewModel,
     recitationId: Int,
     onAction: (ReaderAction) -> Unit,
     onAyaAction: (AyaAction) -> Unit,
@@ -43,6 +45,21 @@ fun MushafReaderRoute(
     AyaDialogs(pageViewModel, onAyaAction)
     state.repeatForm?.let { form ->
         AyaRepeatDialog(form, viewModel::editRepeat, viewModel::confirmRepeat, viewModel::dismissRepeat)
+    }
+    RecorderDialogs(recorderViewModel)
+}
+
+@Composable
+private fun RecorderDialogs(viewModel: VoiceRecorderViewModel) {
+    val recorder by viewModel.state.collectAsStateWithLifecycle()
+    val playback by viewModel.playbackState.collectAsStateWithLifecycle()
+    when (val current = recorder) {
+        is VoiceRecorderViewModel.AyaRecorder.Recording ->
+            AyaRecorderDialog(current.seconds, viewModel::stopRecording, viewModel::close)
+        is VoiceRecorderViewModel.AyaRecorder.Player -> playback?.let {
+            AyaRecorderPlayerDialog(it, viewModel::togglePlay, viewModel::seekTo, viewModel::deleteRecording, viewModel::close)
+        }
+        null -> Unit
     }
 }
 

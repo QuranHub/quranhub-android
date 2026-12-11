@@ -52,10 +52,6 @@ import app.quranhub.feature.mushaf.audio_manager.AyaStep
 import app.quranhub.feature.mushaf.audio_manager.SharedRepeatModel
 import app.quranhub.feature.mushaf.dialogs.AddNoteDialog
 import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.AddNoteListener
-import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog
-import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog.StopRecordingListener
-import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog
-import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog.AyaRecorderPlayerListener
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment.Companion.newInstance
 import app.quranhub.feature.mushaf.model.RepeatModel
@@ -65,13 +61,13 @@ import app.quranhub.feature.mushaf.ui.ReaderAction
 import app.quranhub.feature.mushaf.util.IntentUtils
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
+import app.quranhub.feature.mushaf.viewmodel.VoiceRecorderViewModel
 import kotlinx.coroutines.launch
 import me.toptas.fancyshowcase.FancyShowCaseQueue
 import me.toptas.fancyshowcase.FancyShowCaseView
 import me.toptas.fancyshowcase.FocusShape
 
-class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListener, AyaRecorderPlayerListener,
-    AddNoteListener, AudioDownloadListener {
+class MushafFragment : Fragment(), ReciterSelectionListener, AddNoteListener, AudioDownloadListener {
 
     private val requestRecordingPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -91,6 +87,8 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
             }
         }
     }
+
+    private val recorderViewModel: VoiceRecorderViewModel by viewModels()
 
     private val currentPage: Int get() = viewModel.uiState.value.page
 
@@ -130,6 +128,7 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                     MushafReaderRoute(
                         viewModel = viewModel,
                         pageViewModel = pageViewModel,
+                        recorderViewModel = recorderViewModel,
                         recitationId = recitationId,
                         onAction = ::onReaderAction,
                         onAyaAction = ::onAyaAction,
@@ -220,6 +219,18 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                                 setupMus7afShowcase(event.topBar)
                             is MushafViewModel.MushafEvent.StartRepeat ->
                                 onAyasRepeat(event.repeat)
+                        }
+                    }
+                }
+                launch {
+                    recorderViewModel.events.collect { event ->
+                        when (event) {
+                            is VoiceRecorderViewModel.RecorderEvent.RecordingSaved ->
+                                onRecordingSaved(event.ayaId, event.path)
+                            is VoiceRecorderViewModel.RecorderEvent.RecordingRemoved ->
+                                onRecordingRemoved(event.ayaId)
+                            is VoiceRecorderViewModel.RecorderEvent.ShowMessage ->
+                                Toast.makeText(activity, event.message, Toast.LENGTH_LONG).show()
                         }
                     }
                 }
@@ -533,8 +544,7 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
     }
 
     private fun openAyaRecorderPlayer() {
-        val dialog = AyaRecorderPlayerDialog.getInstance(ayaId)
-        showDialog(dialog, "AyaRecorderPlayerDialog")
+        recorderViewModel.openPlayer(ayaId)
     }
 
     private fun getRecordingPerm() {
@@ -571,17 +581,16 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
 
     // start voice recording of selected aya
     private fun startAyaRecording() {
-        val recorderDialog = AyaRecorderDialog.getInstance(ayaId)
-        showDialog(recorderDialog, "AyaRecorderDialog")
+        recorderViewModel.startRecording(ayaId)
     }
 
-    override fun onStopRecording(filePath: String?) {
-        viewModel.saveRecorderPath(ayaId, filePath!!)
+    private fun onRecordingSaved(ayaId: Int, path: String) {
+        viewModel.saveRecorderPath(ayaId, path)
         viewModel.showAudioPopup()
         viewModel.setAudioHasRecorder(true)
     }
 
-    override fun onClickDeleteRecorder() {
+    private fun onRecordingRemoved(ayaId: Int) {
         viewModel.showAudioPopup()
         viewModel.setAudioHasRecorder(false)
         viewModel.deleteAyaVoiceRecorder(ayaId)
