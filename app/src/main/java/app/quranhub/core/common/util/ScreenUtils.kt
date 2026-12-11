@@ -7,7 +7,6 @@ import android.graphics.Point
 import android.os.Build
 import android.util.Log
 import android.view.View
-import android.view.inputmethod.InputMethodManager
 import app.quranhub.core.data.model.ScreenSize
 
 object ScreenUtils {
@@ -30,13 +29,6 @@ object ScreenUtils {
     @JvmStatic
     fun isPortrait(context: Context): Boolean {
         return getOrientationState(context) == PORTRAIT_STATE
-    }
-
-    @JvmStatic
-    fun dismissKeyboard(context: Context, view: View) {
-        val inputMethodManager =
-            context.getSystemService(Activity.INPUT_METHOD_SERVICE) as InputMethodManager
-        inputMethodManager.hideSoftInputFromWindow(view.windowToken, 0)
     }
 
     /**

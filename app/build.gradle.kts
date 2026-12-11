@@ -51,7 +51,6 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
         buildConfig = true
         compose = true
     }
@@ -94,7 +93,6 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.material)
-    implementation(libs.constraintlayout)
     implementation(libs.cardview)
     implementation(libs.recyclerview)
     implementation(libs.legacy.support.v4)
