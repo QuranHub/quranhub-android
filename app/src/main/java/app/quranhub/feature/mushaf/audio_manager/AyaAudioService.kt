@@ -263,7 +263,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
         serviceJob.cancel()
         releaseAudio()
         stopAyaAudioDelay()
-        saveBoolean(this, SERVICE_RUNNING, false)
+        AudioPlaybackStateHolder.serviceRunning = false
         saveBoolean(this, AUDIO_PLAYING, false)
     }
 
@@ -330,7 +330,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
 
     // handle service actions and update audio state depend on sending action
     private fun setAudioState(action: String) {
-        saveBoolean(this, SERVICE_RUNNING, true)
+        AudioPlaybackStateHolder.serviceRunning = true
         if (action == ACTION_PLAY) {
             checkSelectedAyaInRepeat()
             checkAyaAudioDownloaded(currentAyaId)
@@ -619,8 +619,6 @@ class AyaAudioService : BaseService(), OnCompletionListener {
         const val FROM_NOTIFICATION = "FROM_NOTIFICATION"
 
         const val SURA_VERSES_KEY = "SURA_VERSES_KEY"
-
-        const val SERVICE_RUNNING = "SERVICE_RUNNING"
 
         const val AUDIO_PLAYING = "AUDIO_PLAYING"
     }
