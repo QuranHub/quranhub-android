@@ -15,12 +15,11 @@ import app.quranhub.core.data.local.prefs.AppPreferencesManager.getQuranTranslat
 import app.quranhub.core.ui.dialogs.OptionsListDialogFragment
 import app.quranhub.core.ui.interfaces.ToolbarActionsListener
 import app.quranhub.core.ui.theme.QuranhubTheme
-import app.quranhub.feature.mushaf.dialogs.OptionDialog
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
 import app.quranhub.feature.mushaf.ui.TafseerRoute
 import app.quranhub.feature.mushaf.viewmodel.TafseerViewModel
 
-class TafseerFragment : Fragment(), OptionDialog.ItemClickListener {
+class TafseerFragment : Fragment() {
 
     private var navDrawerListener: ToolbarActionsListener? = null
     private lateinit var viewModel: TafseerViewModel
@@ -51,7 +50,6 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener {
                     viewModel = viewModel,
                     onMenuClick = { navDrawerListener?.onNavDrawerClick() },
                     onLanguageClick = ::onOpenLangFilter,
-                    onSuraClick = ::onOpenSuraFilter,
                     onBookClick = ::onOpenBooksFilter,
                 )
             }
@@ -79,15 +77,6 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener {
         navDrawerListener = null
     }
 
-    private fun onOpenSuraFilter() {
-        OptionDialog.getInstance(
-            ArrayList(resources.getStringArray(R.array.sura_name).toList()),
-            viewModel.uiState.value.suraName,
-            1,
-            getString(R.string.suras)
-        ).show(childFragmentManager, "trans_sura_dialog")
-    }
-
     private fun onOpenBooksFilter() {
         TranslationsDialogFragment.newInstance(getQuranTranslationLanguage(requireContext()))
             .show(childFragmentManager, "trans_book_dialog")
@@ -102,10 +91,6 @@ class TafseerFragment : Fragment(), OptionDialog.ItemClickListener {
             REQUEST_TRANS_LANG,
             RC_TRANS_LANG_SETTING
         ).show(childFragmentManager, "trans_lang_dialog")
-    }
-
-    override fun onItemClick(optionName: String?, optionIndex: Int, requestCode: Int) {
-        viewModel.onSuraSelected(optionIndex + 1, optionName.orEmpty())
     }
 
     companion object {

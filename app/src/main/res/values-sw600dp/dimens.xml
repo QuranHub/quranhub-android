@@ -5,11 +5,6 @@
     <!-- 7 Inch screens (1.25 * standard sizes) -->
     <!---->
 
-    <dimen name="dimen_4">8dp</dimen>
-    <dimen name="dimen_6">10dp</dimen>
-    <dimen name="dimen_8">12dp</dimen>
-    <dimen name="dimen_12">16dp</dimen>
-    <dimen name="dimen_16">24dp</dimen>
     <dimen name="dimen_64">80dp</dimen>
 
     <dimen name="text_8">10sp</dimen>
@@ -20,9 +15,7 @@
     <dimen name="text_18">20sp</dimen>
     <dimen name="text_20">22sp</dimen>
 
-    <dimen name="icon_dialog_size">30dp</dimen>
 
     <dimen name="custom_toolbar_height">136dp</dimen>
-    <dimen name="filter_dialog_width">450dp</dimen>
 
 </resources>

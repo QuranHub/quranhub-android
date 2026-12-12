@@ -1,6 +1,5 @@
 package app.quranhub.feature.mushaf.ui
 
-import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,7 +35,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.integerArrayResource
 import androidx.compose.ui.res.painterResource
@@ -45,8 +42,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,6 +53,8 @@ import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.ui.dialogs.DialogButton
 import app.quranhub.core.ui.dialogs.DialogFrame
+import app.quranhub.core.ui.dialogs.DialogSize
+import app.quranhub.core.ui.dialogs.ScreenFractionDialog
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.mushaf.model.DisplayableBookmark
 import app.quranhub.feature.mushaf.viewmodel.BookmarksViewModel
@@ -236,20 +233,22 @@ private fun BookmarkRow(
 
 @Composable
 private fun BookmarkTypeIcon(type: Int, colorIndex: Int, modifier: Modifier = Modifier) {
-    val (icon, tinted) = when (type) {
-        Constants.BookmarkType.NOTE -> R.drawable.bookmark_green to false
-        Constants.BookmarkType.MEMORIZE -> R.drawable.bookmark_red to false
-        Constants.BookmarkType.RECITING -> R.drawable.bookmark_gold to false
-        Constants.BookmarkType.FAVORITE -> R.drawable.fav_added__gold_ic to false
-        else -> R.drawable.bookmark_gold to true
+    val (icon, tint) = bookmarkTypeIcon(type, colorIndex, onPrimary = false)
+    Image(painterResource(icon), contentDescription = null, modifier = modifier, colorFilter = tint)
+}
+
+/** Bookmark [type]'s icon, and the tint of a custom type's colour; [onPrimary] picks the variant for a primary background. */
+@Composable
+internal fun bookmarkTypeIcon(type: Int, colorIndex: Int, onPrimary: Boolean): Pair<Int, ColorFilter?> {
+    val icon = when (type) {
+        Constants.BookmarkType.NOTE -> if (onPrimary) R.drawable.bookmark_green_selected else R.drawable.bookmark_green
+        Constants.BookmarkType.MEMORIZE -> if (onPrimary) R.drawable.bookmark_red_selected else R.drawable.bookmark_red
+        Constants.BookmarkType.RECITING -> if (onPrimary) R.drawable.bookmark_gold_selected else R.drawable.bookmark_gold
+        Constants.BookmarkType.FAVORITE -> R.drawable.fav_added__gold_ic
+        else -> return (if (onPrimary) R.drawable.bookmark_green_selected else R.drawable.bookmark_gold) to
+            ColorFilter.tint(Color(integerArrayResource(R.array.bookmark_colors)[colorIndex]))
     }
-    val colors = integerArrayResource(R.array.bookmark_colors)
-    Image(
-        painterResource(icon),
-        contentDescription = null,
-        modifier = modifier,
-        colorFilter = if (tinted) ColorFilter.tint(Color(colors[colorIndex])) else null,
-    )
+    return icon to null
 }
 
 /** Selections count types from one in list order; 0 is "all bookmarks" when filtering. */
@@ -261,30 +260,21 @@ private fun BookmarkTypeDialog(
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit,
 ) {
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(
-            Modifier
-                .fillMaxWidth(
-                    if (landscape) DialogUtils.DIALOG_STD_WIDTH_SCREEN_RATIO_LANDSCAPE
-                    else DialogUtils.DIALOG_STD_WIDTH_SCREEN_RATIO_PORTRAIT
-                )
-                .fillMaxHeight(
-                    if (landscape) DialogUtils.DIALOG_STD_HEIGHT_SCREEN_RATIO_LANDSCAPE
-                    else DialogUtils.DIALOG_STD_HEIGHT_SCREEN_RATIO_PORTRAIT
-                )
-        ) {
-            BookmarkTypeDialogContent(
-                types = types,
-                initialSelection = initialSelection,
-                isEdit = isEdit,
-                onBackClick = onDismiss,
-                onConfirmClick = {
-                    onConfirm(it)
-                    onDismiss()
-                },
-            )
-        }
+    val size = DialogSize(
+        portraitHeight = DialogUtils.DIALOG_STD_HEIGHT_SCREEN_RATIO_PORTRAIT,
+        landscapeHeight = DialogUtils.DIALOG_STD_HEIGHT_SCREEN_RATIO_LANDSCAPE,
+    )
+    ScreenFractionDialog(onDismiss, size) {
+        BookmarkTypeDialogContent(
+            types = types,
+            initialSelection = initialSelection,
+            isEdit = isEdit,
+            onBackClick = onDismiss,
+            onConfirmClick = {
+                onConfirm(it)
+                onDismiss()
+            },
+        )
     }
 }
 
@@ -342,7 +332,7 @@ internal fun BookmarkTypeDialogContent(
 }
 
 @Composable
-private fun BookmarkTypeOption(type: BookmarkType, position: Int, selected: Boolean, onClick: () -> Unit) {
+internal fun BookmarkTypeOption(type: BookmarkType, position: Int, selected: Boolean, onClick: () -> Unit) {
     val (icon, name) = when (position) {
         0 -> R.drawable.fav_gold_sidemenu_ic to stringResource(R.string.fasil_favorite)
         1 -> R.drawable.bookmark_gold to stringResource(R.string.fasil_read)
@@ -378,7 +368,7 @@ private fun BookmarkTypeOption(type: BookmarkType, position: Int, selected: Bool
 }
 
 @Composable
-private fun CheckMark(visible: Boolean) {
+internal fun CheckMark(visible: Boolean) {
     Image(
         painterResource(R.drawable.check_gold_ic),
         contentDescription = null,

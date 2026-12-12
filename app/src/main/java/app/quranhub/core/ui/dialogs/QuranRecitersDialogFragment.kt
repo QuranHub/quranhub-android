@@ -34,6 +34,8 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
@@ -269,7 +271,14 @@ internal fun QuranRecitersDialogContent(
 }
 
 @Composable
-internal fun RowScope.DialogButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun RowScope.DialogButton(
+    text: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    fontSize: TextUnit = 14.sp,
+    fontWeight: FontWeight? = null,
+    singleLine: Boolean = false,
+) {
     Button(
         onClick = onClick,
         modifier = Modifier
@@ -285,6 +294,6 @@ internal fun RowScope.DialogButton(text: String, enabled: Boolean, onClick: () -
             disabledContentColor = androidx.compose.ui.graphics.Color.White,
         ),
     ) {
-        Text(text, fontSize = 14.sp)
+        Text(text, fontSize = fontSize, fontWeight = fontWeight, maxLines = if (singleLine) 1 else Int.MAX_VALUE)
     }
 }

@@ -77,6 +77,16 @@ fun SearchRoute(
         state, query, filters, filtersShown, onMenuClick, viewModel::onQueryChange, viewModel::toggleFilters,
         onFilterClick, onResultClick,
     )
+    val picker by viewModel.picker.collectAsStateWithLifecycle()
+    picker?.let {
+        OptionPickerDialog(
+            title = stringResource(it.title),
+            options = it.choices.options,
+            selected = it.choices.selected,
+            onPick = viewModel::onPickerOptionClick,
+            onDismiss = viewModel::dismissPicker,
+        )
+    }
 }
 
 @Composable

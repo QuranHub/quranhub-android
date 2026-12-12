@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf.ui
 
 import android.content.res.Configuration
+import android.widget.Toast
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -8,14 +9,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.quranhub.core.data.Constants
 import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
+import app.quranhub.feature.mushaf.viewmodel.VoiceRecorderViewModel
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import kotlinx.coroutines.flow.filterIsInstance
@@ -26,9 +30,12 @@ import kotlinx.coroutines.launch
 fun MushafReaderRoute(
     viewModel: MushafViewModel,
     pageViewModel: QuranPageViewModel,
+    recorderViewModel: VoiceRecorderViewModel,
     recitationId: Int,
-    onAyaLongPressed: (page: Int, index: Int?, menuY: Int) -> Unit,
     onAction: (ReaderAction) -> Unit,
+    onAyaAction: (AyaAction) -> Unit,
+    onRecordingSaved: (ayaId: Int, path: String) -> Unit,
+    onRecordingRemoved: (ayaId: Int) -> Unit,
     onTopBarPlaced: (Rect) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -38,7 +45,78 @@ fun MushafReaderRoute(
         onAction = onAction,
         onTopBarPlaced = onTopBarPlaced,
     ) {
-        ReaderPager(viewModel, pageViewModel, state, recitationId, onAyaLongPressed)
+        ReaderPager(viewModel, pageViewModel, state, recitationId)
+    }
+    AyaDialogs(pageViewModel, onAyaAction)
+    state.repeatForm?.let { form ->
+        AyaRepeatDialog(form, viewModel::editRepeat, viewModel::confirmRepeat, viewModel::dismissRepeat)
+    }
+    RecorderDialogs(recorderViewModel, onRecordingSaved, onRecordingRemoved)
+}
+
+@Composable
+private fun RecorderDialogs(
+    viewModel: VoiceRecorderViewModel,
+    onRecordingSaved: (ayaId: Int, path: String) -> Unit,
+    onRecordingRemoved: (ayaId: Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val recorder by viewModel.state.collectAsStateWithLifecycle()
+    val playback by viewModel.playback.state.collectAsStateWithLifecycle()
+    val seconds by viewModel.recordedSeconds.collectAsStateWithLifecycle()
+    val currentOnSaved by rememberUpdatedState(onRecordingSaved)
+    val currentOnRemoved by rememberUpdatedState(onRecordingRemoved)
+    val requestRecording = rememberRecordPermissionRequest(viewModel::onRecordPermissionGranted)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                VoiceRecorderViewModel.RecorderEvent.RequestRecordPermission -> requestRecording()
+                is VoiceRecorderViewModel.RecorderEvent.RecordingSaved -> currentOnSaved(event.ayaId, event.path)
+                is VoiceRecorderViewModel.RecorderEvent.RecordingRemoved -> currentOnRemoved(event.ayaId)
+                is VoiceRecorderViewModel.RecorderEvent.ShowMessage ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    when (recorder) {
+        is VoiceRecorderViewModel.AyaRecorder.Recording ->
+            AyaRecorderDialog(seconds, viewModel::stopRecording, viewModel::close)
+        is VoiceRecorderViewModel.AyaRecorder.Player -> playback?.let {
+            AyaRecorderPlayerDialog(
+                it,
+                viewModel.playback::togglePlay,
+                viewModel.playback::seekTo,
+                viewModel::deleteRecording,
+                viewModel::close,
+            )
+        }
+        null -> Unit
+    }
+}
+
+@Composable
+private fun AyaDialogs(pageViewModel: QuranPageViewModel, onAyaAction: (AyaAction) -> Unit) {
+    val pageState by pageViewModel.uiState.collectAsStateWithLifecycle()
+    pageState.actionsMenuY?.let { y ->
+        AyaActionsMenu(
+            y = y,
+            bookmark = pageState.selectedAyaBookmarkType,
+            hasNote = pageState.selectedAyaNote != null,
+            onAction = onAyaAction,
+            onDismiss = pageViewModel::dismissActionsMenu,
+        )
+    }
+    pageState.bookmarkPicker?.let { picker ->
+        AddBookmarkDialog(
+            types = pageState.bookmarkTypes,
+            picker = picker,
+            onTypeClick = pageViewModel::selectBookmarkType,
+            onCustomClick = pageViewModel::chooseCustomBookmark,
+            onTitleChange = pageViewModel::onCustomBookmarkTitleChange,
+            onColorClick = pageViewModel::selectCustomBookmarkColor,
+            onAddClick = pageViewModel::confirmBookmark,
+            onDismiss = pageViewModel::dismissBookmarkPicker,
+        )
     }
 }
 
@@ -49,7 +127,6 @@ private fun ReaderPager(
     pageViewModel: QuranPageViewModel,
     state: MushafViewModel.MushafUiState,
     recitationId: Int,
-    onAyaLongPressed: (page: Int, index: Int?, menuY: Int) -> Unit,
 ) {
     val pageState by pageViewModel.uiState.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = state.page - 1) { Constants.Quran.NUM_OF_PAGES }
@@ -89,7 +166,7 @@ private fun ReaderPager(
             zoom = state.zoom,
             busy = pageState.busyPage == page,
             onTap = viewModel::toggleBars,
-            onLongPress = { index, menuY -> onAyaLongPressed(page, index, menuY) },
+            onLongPress = { index, menuY -> pageViewModel.onLongPress(page, index, menuY) },
         )
     }
 }

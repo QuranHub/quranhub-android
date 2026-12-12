@@ -36,7 +36,8 @@ class TafseerViewModel @JvmOverloads constructor(
         val suraName: String = "",
         val ayaNumber: Int = 0,
         val appLanguage: String = Constants.Language.ARABIC_CODE,
-        val translationLanguage: String = Constants.Language.ARABIC_CODE
+        val translationLanguage: String = Constants.Language.ARABIC_CODE,
+        val suraPickerOpen: Boolean = false,
     ) {
         val languageIndex: Int get() = Constants.Language.CODES.indexOf(translationLanguage)
 
@@ -121,7 +122,19 @@ class TafseerViewModel @JvmOverloads constructor(
         loadTafseers(suraNumber)
     }
 
+    fun openSuraPicker() {
+        _uiState.update { it.copy(suraPickerOpen = true) }
+    }
+
+    fun dismissSuraPicker() {
+        _uiState.update { it.copy(suraPickerOpen = false) }
+    }
+
+    /** The sura picker's option at [index], which lists the suras in order, was picked. */
+    fun onSuraPicked(index: Int, suraName: String) = onSuraSelected(index + 1, suraName)
+
     fun onSuraSelected(suraNumber: Int, suraName: String) {
+        dismissSuraPicker()
         savedState[KEY_SURA_NUMBER] = suraNumber
         savedState[KEY_SURA_NAME] = suraName
         onQueryChange("")
