@@ -6,8 +6,8 @@ import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
 import app.quranhub.core.data.util.SharedPrefsUtils.getInteger
 import app.quranhub.feature.main.Destination.Reader
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
@@ -180,7 +180,7 @@ class MainViewModel @JvmOverloads constructor(
         return Reader(page, ayaId, fromNotification, visit)
     }
 
-    private fun audioServiceRunning() = getBoolean(context, AyaAudioService.SERVICE_RUNNING, false)
+    private fun audioServiceRunning() = AudioPlaybackStateHolder.serviceRunning
 
     private fun lastReadPage() = AppPreferencesManager.getLastReadPage(context)
 
