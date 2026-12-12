@@ -14,13 +14,10 @@ import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.core.ui.viewmodel.ReciterPickerViewModel.ReciterPickerUiState
-import app.quranhub.testutil.SnapshotTest
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
 import org.junit.Test
-import org.junit.experimental.categories.Category
 
-@Category(SnapshotTest::class)
 class DialogsSnapshotTest {
 
     @get:Rule

@@ -5,9 +5,6 @@ import app.cash.paparazzi.Paparazzi
 import app.cash.paparazzi.detectEnvironment
 import com.android.resources.LayoutDirection
 
-/** JUnit category for Paparazzi snapshot tests; they run only with `-Ppaparazzi`. */
-interface SnapshotTest
-
 val ArabicRtl: DeviceConfig =
     DeviceConfig.PIXEL_5.copy(locale = "ar", layoutDirection = LayoutDirection.RTL)
 
