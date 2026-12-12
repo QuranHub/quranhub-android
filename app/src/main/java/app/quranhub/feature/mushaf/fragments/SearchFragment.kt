@@ -16,13 +16,12 @@ import app.quranhub.core.common.util.ScreenUtils.dismissKeyboard
 import app.quranhub.core.ui.dialogs.OptionsListDialogFragment
 import app.quranhub.core.ui.interfaces.ToolbarActionsListener
 import app.quranhub.core.ui.theme.QuranhubTheme
-import app.quranhub.feature.mushaf.dialogs.OptionDialog
 import app.quranhub.feature.mushaf.listener.QuranNavigationCallbacks
 import app.quranhub.feature.mushaf.model.SearchFilter
 import app.quranhub.feature.mushaf.ui.SearchRoute
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel
 
-class SearchFragment : Fragment(), OptionDialog.ItemClickListener {
+class SearchFragment : Fragment() {
 
     private var quranNavigationCallbacks: QuranNavigationCallbacks? = null
     private var navDrawerListener: ToolbarActionsListener? = null
@@ -84,31 +83,7 @@ class SearchFragment : Fragment(), OptionDialog.ItemClickListener {
     private fun onFilterClick(filter: SearchFilter) {
         val filters = searchViewModel.filters.value
         when (filter) {
-            SearchFilter.Juz -> {
-                val choices = filters.juzChoices(
-                    getString(R.string.all_guz2),
-                    resources.getStringArray(R.array.agza2_name).toList(),
-                )
-                showFilterDialog(
-                    OptionDialog.getInstance(
-                        ArrayList(choices.options), choices.selected, JUZ_FILTER_CODE, getString(R.string.chapters)
-                    ),
-                    "JuzDialog",
-                )
-            }
-            SearchFilter.Sura -> {
-                val choices = filters.suraChoices(
-                    getString(R.string.all_sura),
-                    resources.getStringArray(R.array.sura_name).toList(),
-                    searchViewModel.suras.value.orEmpty(),
-                )
-                showFilterDialog(
-                    OptionDialog.getInstance(
-                        ArrayList(choices.options), choices.selected, SURA_FILTER_CODE, getString(R.string.suras)
-                    ),
-                    "OptionDialog",
-                )
-            }
+            SearchFilter.Juz, SearchFilter.Sura -> searchViewModel.openPicker(filter)
             SearchFilter.Hizb -> {
                 if (!filters.canPickHizb) {
                     Toast.makeText(activity, R.string.select_juz_first, Toast.LENGTH_LONG).show()
@@ -138,16 +113,7 @@ class SearchFragment : Fragment(), OptionDialog.ItemClickListener {
         }
     }
 
-    override fun onItemClick(optionName: String?, optionIndex: Int, requestCode: Int) {
-        when (requestCode) {
-            SURA_FILTER_CODE -> searchViewModel.pickSura(optionIndex)
-            JUZ_FILTER_CODE -> searchViewModel.pickJuz(optionIndex)
-        }
-    }
-
     companion object {
-        const val SURA_FILTER_CODE = 1
-        const val JUZ_FILTER_CODE = 2
         const val HEZB_FILTER_CODE = 3
         const val QUARTER_FILTER_CODE = 4
         private const val REQUEST_HEZB_FILTER = "SearchFragment:hezb_filter"

@@ -153,7 +153,7 @@ fun QuranPage(
                                     val points = currentPoints
                                     val index = geometry.hitTest(points, touch.x.toInt(), touch.y.toInt())
                                     val aya = index?.let(points::getOrNull)
-                                    currentOnLongPress(index, geometry.actionsMenuY(imageTop, density.density, aya))
+                                    currentOnLongPress(index, geometry.actionsMenuY(imageTop, aya))
                                 },
                             )
                         },
