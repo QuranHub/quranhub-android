@@ -4,7 +4,7 @@ Quran page reader — the app's core feature. Owned by this area: page rendering
 
 ## Entry Points
 
-- `fragments/MushafFragment.kt` — hosts the Compose pager (`ui/MushafReader.kt`); wires `MushafViewModel` (page, zoom, night mode), `QuranPageViewModel` (page ayas, selection, audio steps), the aya dialogs and audio, and the top/bottom bar fragments. Start here when tracing anything.
+- `fragments/MushafFragment.kt` — a ComposeView hosting the reader (`ui/MushafReader.kt` route, `ui/MushafReaderScreen.kt` chrome: bars, page seekbar, tafsir panel, aya audio popup); wires `MushafViewModel` (page, zoom, night mode, bars, seekbar, tafsir panel, audio popup state), `QuranPageViewModel` (page ayas, selection, audio steps), the aya dialogs and audio. Start here when tracing anything.
 - `ui/QuranPage.kt` — one mushaf page (image via Coil, drawn aya highlight, night inversion, zoom) and `MushafPager`, a right-to-left `HorizontalPager` where index = page - 1.
 - `geometry/MushafPageGeometry.kt` — page metrics, image scaling, aya hit-testing and highlight lines for the reader (no Android types, JVM-tested). Keep all page geometry math here.
 - `audio_manager/AyaAudioService.kt` — per-aya audio playback service; publishes playback state through `core/common/flowholder/AudioPlaybackStateHolder`.
@@ -21,8 +21,8 @@ The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully re
 
 | Package | Role |
 |---------|------|
-| `fragments/` | All screens (11): page reader, Sura/Juz index (`SuraGuz2IndexFragment`), search, tafsir, topics, bookmarks/notes lists, translations library |
-| `ui/` | Compose screens + routes the fragments host: reader pager and page, Sura/Juz index, bookmarks, notes, search, topics, topic ayas, tafsir, translations library and picker dialog (shared list parts in `MushafListParts.kt`) |
+| `fragments/` | All screens (9): page reader, Sura/Juz index (`SuraGuz2IndexFragment`), search, tafsir, topics, bookmarks/notes lists, translations library |
+| `ui/` | Compose screens + routes the fragments host: reader chrome, pager and page, Sura/Juz index, bookmarks, notes, search, topics, topic ayas, tafsir, translations library and picker dialog (shared list parts in `MushafListParts.kt`) |
 | `adapter/` | RecyclerView adapters for the bookmark-type and filter lists |
 | `viewmodel/` | MVVM layer (13 ViewModels, StateFlow-based) |
 | `interactor/` | Shared data-access interfaces + `*Imp` implementations |
