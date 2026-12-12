@@ -10,7 +10,6 @@
     <dimen name="dimen_8">6dp</dimen>
     <dimen name="dimen_12">10dp</dimen>
     <dimen name="dimen_16">12dp</dimen>
-    <dimen name="dimen_24">20dp</dimen>
     <dimen name="dimen_64">48dp</dimen>
 
     <dimen name="text_8">8sp</dimen>
