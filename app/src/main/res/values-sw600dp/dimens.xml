@@ -12,7 +12,6 @@
     <dimen name="dimen_12">16dp</dimen>
     <dimen name="dimen_16">24dp</dimen>
     <dimen name="dimen_24">28dp</dimen>
-    <dimen name="dimen_32">40dp</dimen>
     <dimen name="dimen_64">80dp</dimen>
 
     <dimen name="text_8">10sp</dimen>
@@ -23,11 +22,7 @@
     <dimen name="text_18">20sp</dimen>
     <dimen name="text_20">22sp</dimen>
 
-    <dimen name="tab_bar_width">312dp</dimen>
-    <dimen name="tab_bar_height">32dp</dimen>
-
     <dimen name="icon_dialog_size">30dp</dimen>
-    <dimen name="page_num_border_size">60dp</dimen>
 
     <dimen name="custom_toolbar_height">136dp</dimen>
     <dimen name="bookmark_item_body_height">72dp</dimen>

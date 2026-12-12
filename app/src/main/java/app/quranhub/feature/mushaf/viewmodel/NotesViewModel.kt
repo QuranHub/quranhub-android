@@ -36,7 +36,14 @@ class NotesViewModel @JvmOverloads constructor(
         val isListEditable: Boolean = false,
         val searchQuery: String = "",
         val filterType: Int = 0,
-    )
+    ) {
+        /** Notes whose aya text contains [searchQuery] and whose type is [filterType] (0 = all, else type + 1). */
+        val visibleNotes: List<DisplayedNote>
+            get() = notes.filter {
+                it.pureText.orEmpty().contains(searchQuery, ignoreCase = true) &&
+                    (filterType == 0 || it.noteType == filterType - 1)
+            }
+    }
 
     private val context: Application = application
 
