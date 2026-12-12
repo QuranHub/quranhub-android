@@ -27,10 +27,10 @@ class MainActivity : BaseActivity() {
     private lateinit var notificationPermissionDelegate: NotificationPermissionDelegate
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.AppTheme_NoActionBar)
+        setTheme(R.style.AppTheme)
         super.onCreate(savedInstanceState)
         addCrashlyticsCustomKeys(this)
-        notificationPermissionDelegate = NotificationPermissionDelegate(this)
+        notificationPermissionDelegate = NotificationPermissionDelegate(this, viewModel)
         viewModel.start(
             fromNotification = intent.fromNotification(),
             reopenSettings = intent.getBooleanExtra(EXTRA_REOPEN_SETTINGS, false),
@@ -46,6 +46,7 @@ class MainActivity : BaseActivity() {
                         notificationPermissionDelegate.askNotificationPermission()
                     },
                     onLightTopBarChanged = ::applySystemBarStyle,
+                    onOpenNotificationSettings = notificationPermissionDelegate::openNotificationSettings,
                 )
             }
         }

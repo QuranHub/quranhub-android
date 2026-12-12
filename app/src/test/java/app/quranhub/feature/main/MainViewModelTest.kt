@@ -1,6 +1,8 @@
 package app.quranhub.feature.main
 
 import android.content.Intent
+import android.os.Build
+import app.cash.turbine.test
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.TopicCategory
@@ -11,6 +13,7 @@ import app.quranhub.feature.mushaf.ui.JUZ_INDEX_TAB
 import app.quranhub.feature.mushaf.ui.SURA_INDEX_TAB
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -625,6 +628,41 @@ class MainViewModelTest {
         viewModel.goToAya(page = 50, ayaId = 300)
 
         assertEquals(listOf(Reader(page = 50, ayaId = 300)), stack())
+    }
+
+    // endregion
+
+    // region notification permission
+
+    @Test
+    fun `notification permission is requested on Android 13 when not granted`() {
+        assertTrue(viewModel.shouldRequestNotificationPermission(Build.VERSION_CODES.TIRAMISU, granted = false))
+    }
+
+    @Test
+    fun `notification permission is not requested once granted`() {
+        assertFalse(viewModel.shouldRequestNotificationPermission(Build.VERSION_CODES.TIRAMISU, granted = true))
+    }
+
+    @Test
+    fun `notification permission is not requested before Android 13`() {
+        assertFalse(viewModel.shouldRequestNotificationPermission(Build.VERSION_CODES.S_V2, granted = false))
+    }
+
+    @Test
+    fun `denied notification permission shows the settings message`() = runTest {
+        viewModel.notificationPermissionDenied.test {
+            viewModel.onNotificationPermissionResult(granted = false)
+            awaitItem()
+        }
+    }
+
+    @Test
+    fun `granted notification permission shows no message`() = runTest {
+        viewModel.notificationPermissionDenied.test {
+            viewModel.onNotificationPermissionResult(granted = true)
+            expectNoEvents()
+        }
     }
 
     // endregion
