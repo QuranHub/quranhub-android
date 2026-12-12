@@ -7,7 +7,6 @@ import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.model.BookmarkModel
 
 interface QuranPageInteractor {
-    suspend fun getPageAyaWithPrevious(pageNumber: Int, ayaId: Int): Pair<Aya?, Aya?>
     suspend fun getPageAyas(page: Int): List<Aya>
     suspend fun getBookmarkType(ayaId: Int): BookmarkModel?
     suspend fun insertAyaBookmark(ayaBookmark: AyaBookmark)

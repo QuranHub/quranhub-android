@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.Aya
@@ -57,8 +58,11 @@ class MushafViewModelTest {
     )
 
     /** Creates the ViewModel and lets its initial loads finish. */
-    private fun TestScope.createViewModel(): MushafViewModel {
-        val viewModel = MushafViewModel(application, interactor)
+    private fun TestScope.createViewModel(
+        initialPage: Int = 1,
+        savedState: SavedStateHandle = SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to initialPage)),
+    ): MushafViewModel {
+        val viewModel = MushafViewModel(application, interactor, savedState)
         runCurrent()
         return viewModel
     }
@@ -112,10 +116,10 @@ class MushafViewModelTest {
         }
 
     @Test
-    fun `zoom scale factor reads the persisted zoom setting`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `zoom starts at the persisted zoom setting`() = runTest(mainDispatcherRule.dispatcher) {
         AppPreferencesManager.persistQuranPageZoomScaleSetting(application, 1.25f)
 
-        assertEquals(1.25f, createViewModel().quranPageZoomScaleFactor, 0f)
+        assertEquals(1.25f, createViewModel().uiState.value.zoom, 0f)
     }
 
     // endregion
@@ -177,65 +181,324 @@ class MushafViewModelTest {
 
     // endregion
 
-    // region loadPageInfo
+    // region page
 
     @Test
-    fun `loadPageInfo queries the interactor with the inverted page index`() =
+    fun `the reader starts on the initial page`() = runTest(mainDispatcherRule.dispatcher) {
+        assertEquals(224, createViewModel(initialPage = 224).uiState.value.page)
+    }
+
+    @Test
+    fun `the reader starts on the first page without a start page argument`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-
-            viewModel.loadPageInfo(1)
-            viewModel.loadPageInfo(604)
-            viewModel.loadPageInfo(100)
-            runCurrent()
-
-            assertEquals(listOf(603, 0, 504), interactor.requestedPageInfos)
+            assertEquals(1, createViewModel(savedState = SavedStateHandle()).uiState.value.page)
         }
 
     @Test
-    fun `loadPageInfo updates the page info`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
+    fun `the default ViewModel factory finds the constructor that reads the start page`() {
+        MushafViewModel::class.java.getConstructor(Application::class.java, SavedStateHandle::class.java)
+    }
+
+    @Test
+    fun `a saved page wins over the initial page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(
+            savedState = SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to 1, "page" to 224)),
+        )
+
+        assertEquals(224, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `init loads the info of the starting page by its page number`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            createViewModel(initialPage = 224)
+
+            assertEquals(listOf(224), interactor.requestedPageInfos)
+        }
+
+    @Test
+    fun `init stores the starting page as the last read page`() = runTest(mainDispatcherRule.dispatcher) {
+        createViewModel(initialPage = 224)
+
+        assertEquals(224, AppPreferencesManager.getLastReadPage(application))
+    }
+
+    @Test
+    fun `goToPage moves to the page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(11, animate = true)
+
+        assertEquals(11, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `goToPage keeps whether the move is animated`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(11, animate = true)
+
+        assertTrue(viewModel.uiState.value.animatePageChange)
+    }
+
+    @Test
+    fun `goToPage below page one goes to page one`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(0, animate = false)
+
+        assertEquals(1, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `goToPage loads the page info of the new page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
         interactor.pageInfo = QuranPageInfo(juz = 3, sura = 2)
 
-        viewModel.loadPageInfo(50)
+        viewModel.goToPage(50, animate = false)
+        runCurrent()
+
+        assertEquals(listOf(10, 50), interactor.requestedPageInfos)
+        assertEquals(QuranPageInfo(juz = 3, sura = 2), viewModel.uiState.value.pageInfo)
+    }
+
+    @Test
+    fun `goToPage stores the page as the last read page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(50, animate = false)
+
+        assertEquals(50, AppPreferencesManager.getLastReadPage(application))
+    }
+
+    @Test
+    fun `goToPage saves the page for a recreated reader`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel = createViewModel(initialPage = 10, savedState = savedState)
+
+        viewModel.goToPage(50, animate = false)
+
+        assertEquals(50, createViewModel(initialPage = 10, savedState = savedState).uiState.value.page)
+    }
+
+    @Test
+    fun `goToPage announces the page change`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.events.test {
+            viewModel.goToPage(50, animate = false)
+
+            assertEquals(MushafEvent.PageChanged(50), awaitItem())
+        }
+    }
+
+    @Test
+    fun `goToPage to the current page changes nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(10, animate = true)
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.animatePageChange)
+        assertEquals(listOf(10), interactor.requestedPageInfos)
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `a settled swipe moves to the page without animating`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(11, animate = true)
+        viewModel.onPageSettled(11)
+
+        viewModel.onPageSettled(12)
+
+        assertEquals(12, viewModel.uiState.value.page)
+        assertFalse(viewModel.uiState.value.animatePageChange)
+    }
+
+    @Test
+    fun `a jump leaves the page unsettled until the pager reaches it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.onPageSettled(10)
+
+        viewModel.goToPage(50, animate = false)
+
+        assertFalse(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `the pager reaching a jump's page settles it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(50, animate = false)
+
+        viewModel.onPageSettled(50)
+
+        assertTrue(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `a settled page short of a jump's page is ignored`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(50, animate = false)
+
+        viewModel.onPageSettled(10)
+
+        assertEquals(50, viewModel.uiState.value.page)
+        assertFalse(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `a jump before the pager's first settle is not undone by its start page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel(initialPage = 1)
+            viewModel.onPagerAttached()
+            viewModel.goToPage(224, animate = false)
+
+            viewModel.onPageSettled(1)
+
+            assertEquals(224, viewModel.uiState.value.page)
+        }
+
+    @Test
+    fun `a recreated pager starting on another page keeps the reader's page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel(initialPage = 224)
+            viewModel.onPageSettled(224)
+
+            viewModel.onPagerAttached()
+            viewModel.onPageSettled(1)
+
+            assertEquals(224, viewModel.uiState.value.page)
+        }
+
+    @Test
+    fun `a recreated pager on the reader's page settles it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 224)
+
+        viewModel.onPagerAttached()
+        viewModel.onPageSettled(224)
+
+        assertTrue(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `a drag during a jump lets the pager settle on another page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(11, animate = true)
+
+        viewModel.onPagerDragged()
+        viewModel.onPageSettled(9)
+
+        assertEquals(9, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `no pager scroll is needed when the pager shows the reader's page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            assertNull(createViewModel(initialPage = 10).pagerScroll(10))
+        }
+
+    @Test
+    fun `a seekbar jump scrolls the pager without animating`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(300, animate = false)
+
+        assertEquals(MushafViewModel.PagerScroll(300, animate = false), viewModel.pagerScroll(10))
+    }
+
+    @Test
+    fun `an audio page turn animates the pager`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(11, animate = true)
+
+        assertEquals(MushafViewModel.PagerScroll(11, animate = true), viewModel.pagerScroll(10))
+    }
+
+    @Test
+    fun `a settled swipe on the current page changes nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.onPageSettled(10)
+        runCurrent()
+
+        assertEquals(listOf(10), interactor.requestedPageInfos)
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `page info not found keeps the previous page info`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageInfo = QuranPageInfo(juz = 3, sura = 2)
+        val viewModel = createViewModel(initialPage = 10)
+        interactor.pageInfo = null
+
+        viewModel.goToPage(11, animate = false)
         runCurrent()
 
         assertEquals(QuranPageInfo(juz = 3, sura = 2), viewModel.uiState.value.pageInfo)
     }
 
     @Test
-    fun `loadPageInfo keeps the previous page info when none is found`() =
+    fun `page info failure shows the page info message and keeps the previous info`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
             interactor.pageInfo = QuranPageInfo(juz = 3, sura = 2)
-            viewModel.loadPageInfo(50)
-            runCurrent()
-            interactor.pageInfo = null
-
-            viewModel.loadPageInfo(51)
-            runCurrent()
-
-            assertEquals(QuranPageInfo(juz = 3, sura = 2), viewModel.uiState.value.pageInfo)
-            viewModel.assertNoEvents()
-        }
-
-    @Test
-    fun `loadPageInfo failure shows the page info message and keeps the previous info`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.pageInfo = QuranPageInfo(juz = 3, sura = 2)
-            viewModel.loadPageInfo(50)
-            runCurrent()
+            val viewModel = createViewModel(initialPage = 10)
             interactor.onGetPageInfo = { throw IllegalStateException("db closed") }
 
             viewModel.events.test {
-                viewModel.loadPageInfo(51)
+                viewModel.goToPage(11, animate = false)
                 runCurrent()
 
+                assertEquals(MushafEvent.PageChanged(11), awaitItem())
                 assertEquals(MushafEvent.ShowMessage(pageInfoFailed), awaitItem())
                 assertEquals(QuranPageInfo(juz = 3, sura = 2), viewModel.uiState.value.pageInfo)
             }
         }
+
+    // endregion
+
+    // region zoom
+
+    @Test
+    fun `zoomIn enlarges the page by one step and persists it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.zoomIn()
+
+        assertEquals(1.05f, viewModel.uiState.value.zoom, 0f)
+        assertEquals(1.05f, AppPreferencesManager.getQuranPageZoomScaleSetting(application), 0f)
+    }
+
+    @Test
+    fun `zoomOut shrinks the page by one step and persists it`() = runTest(mainDispatcherRule.dispatcher) {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, 1.25f)
+        val viewModel = createViewModel()
+
+        viewModel.zoomOut()
+
+        assertEquals(1.2f, viewModel.uiState.value.zoom, 0f)
+        assertEquals(1.2f, AppPreferencesManager.getQuranPageZoomScaleSetting(application), 0f)
+    }
+
+    @Test
+    fun `zoomOut stops at the normal size`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.zoomOut()
+
+        assertEquals(1f, viewModel.uiState.value.zoom, 0f)
+    }
+
+    @Test
+    fun `zoomIn stops at the largest size`() = runTest(mainDispatcherRule.dispatcher) {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, 1.5f)
+        val viewModel = createViewModel()
+
+        viewModel.zoomIn()
+
+        assertEquals(1.5f, viewModel.uiState.value.zoom, 0f)
+    }
 
     // endregion
 

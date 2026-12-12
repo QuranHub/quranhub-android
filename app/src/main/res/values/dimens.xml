@@ -25,7 +25,6 @@
     <dimen name="custom_toolbar_height">100dp</dimen>
 
     <dimen name="filter_dialog_width">290dp</dimen>
-    <dimen name="failed_img_dimens">180dp</dimen>
 
     <!-- Action Bar Dimensions (DO NOT PROVIDE ALTERNATIVE RESOURCES) -->
     <dimen name="app_bar_icon_dimen">@dimen/_20sdp</dimen>

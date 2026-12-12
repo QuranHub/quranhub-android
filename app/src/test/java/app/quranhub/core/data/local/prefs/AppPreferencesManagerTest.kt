@@ -2,6 +2,7 @@ package app.quranhub.core.data.local.prefs
 
 import app.quranhub.core.common.util.QuranPageZoom
 import app.quranhub.core.data.Constants
+import app.quranhub.core.data.util.SharedPrefsUtils
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -311,6 +312,73 @@ class AppPreferencesManagerTest {
 
         assertEquals("Book Name", AppPreferencesManager.getQuranBookDbName(context))
         assertEquals("Book Name", AppPreferencesManager.getQuranBookName(context))
+    }
+
+    // endregion
+
+    // region last read page number
+
+    private fun storeLegacyLastOpenIndex(index: Int) =
+        SharedPrefsUtils.saveInteger(context, "last_open_page", index)
+
+    @Test
+    fun `last read page is page one when nothing was stored`() {
+        assertEquals(1, AppPreferencesManager.getLastReadPage(context))
+    }
+
+    @Test
+    fun `a persisted last read page is read back`() {
+        AppPreferencesManager.persistLastReadPage(context, 224)
+
+        assertEquals(224, AppPreferencesManager.getLastReadPage(context))
+    }
+
+    @Test
+    fun `a legacy inverted pager index converts to its page number`() {
+        storeLegacyLastOpenIndex(380)
+
+        assertEquals(224, AppPreferencesManager.getLastReadPage(context))
+    }
+
+    @Test
+    fun `the legacy index is converted only once`() {
+        storeLegacyLastOpenIndex(380)
+        AppPreferencesManager.getLastReadPage(context)
+        storeLegacyLastOpenIndex(0)
+
+        assertEquals(224, AppPreferencesManager.getLastReadPage(context))
+    }
+
+    @Test
+    fun `a page persisted after the conversion is not overwritten by the legacy index`() {
+        storeLegacyLastOpenIndex(380)
+        AppPreferencesManager.getLastReadPage(context)
+        AppPreferencesManager.persistLastReadPage(context, 10)
+
+        assertEquals(10, AppPreferencesManager.getLastReadPage(context))
+    }
+
+    @Test
+    fun `the conversion removes the legacy key`() {
+        storeLegacyLastOpenIndex(380)
+
+        AppPreferencesManager.getLastReadPage(context)
+
+        assertFalse(context.preferences("mushaf_prefs").contains("last_open_page"))
+    }
+
+    @Test
+    fun `legacy index 0 converts to the last page`() {
+        storeLegacyLastOpenIndex(0)
+
+        assertEquals(Constants.Quran.NUM_OF_PAGES, AppPreferencesManager.getLastReadPage(context))
+    }
+
+    @Test
+    fun `an out of range legacy index converts to the nearest valid page`() {
+        storeLegacyLastOpenIndex(Constants.Quran.NUM_OF_PAGES)
+
+        assertEquals(1, AppPreferencesManager.getLastReadPage(context))
     }
 
     // endregion

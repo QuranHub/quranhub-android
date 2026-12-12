@@ -3,7 +3,6 @@ package app.quranhub.feature.main
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
@@ -36,9 +35,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
 
                     AppPreferencesManager.getLastReadPageSetting(context) -> LaunchDestination.LastReadPage(
-                        Constants.Quran.NUM_OF_PAGES - getInteger(
-                            context, "last_open_page", Constants.Quran.NUM_OF_PAGES - 1
-                        )
+                        AppPreferencesManager.getLastReadPage(context)
                     )
 
                     else -> LaunchDestination.Mushaf

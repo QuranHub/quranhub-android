@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.Aya
@@ -7,6 +8,7 @@ import app.quranhub.core.data.local.entity.AyaBookmark
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.model.BookmarkModel
+import app.quranhub.feature.mushaf.audio_manager.AyaStep
 import app.quranhub.feature.mushaf.interactor.QuranPageInteractor
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.QuranPageEvent
 import app.quranhub.testutil.MainDispatcherRule
@@ -36,12 +38,14 @@ class QuranPageViewModelTest {
     private val bookmarkSaved = "bookmark saved"
     private val bookmarkFailed = "bookmark failed"
     private val bookmarkRemoveFailed = "bookmark remove failed"
+    private val selectAyaFailed = "select aya failed"
     private val application = fakeApplication(
         strings = mapOf(
             R.string.page_info_failed to pageInfoFailed,
             R.string.success_insert_bookmark to bookmarkSaved,
             R.string.insert_bookmark_failed to bookmarkFailed,
             R.string.bookmark_failed_removed to bookmarkRemoveFailed,
+            R.string.select_aya_fail to selectAyaFailed,
         )
     )
     private val interactor = FakeQuranPageInteractor()
@@ -51,17 +55,31 @@ class QuranPageViewModelTest {
         amount = 0.0, juz = 1, x = 0, y = 0, xw = 0, yw = 0, tafseer = ""
     )
 
-    /** Creates the ViewModel for [page] and lets its initial load finish. */
-    private fun TestScope.createViewModel(page: Int = 5): QuranPageViewModel {
-        val viewModel = QuranPageViewModel(application, page, interactor)
+    private fun TestScope.createViewModel(
+        savedState: SavedStateHandle = SavedStateHandle(),
+    ): QuranPageViewModel {
+        val viewModel = QuranPageViewModel(application, interactor, savedState)
         runCurrent()
         return viewModel
     }
 
-    /** Creates a ViewModel with [selected] as its selected aya. */
+    /** Creates a ViewModel with page 5 loaded and [selected] chosen by a long press. */
     private fun TestScope.createViewModelWithSelectedAya(selected: Aya = aya(7)): QuranPageViewModel {
+        interactor.pageAyas[5] = listOf(aya(6), selected, aya(8))
         val viewModel = createViewModel()
-        viewModel.selectAya(selected)
+        viewModel.loadPage(5)
+        runCurrent()
+        viewModel.onLongPress(page = 5, index = 1)
+        runCurrent()
+        return viewModel
+    }
+
+    /** Creates a ViewModel with page [page] holding [count] ayas, loaded and with nothing selected. */
+    private fun TestScope.createViewModelWithPage(page: Int = 5, count: Int = 4): QuranPageViewModel {
+        interactor.pageAyas[page] = (1..count).map { aya(page * 100 + it, page) }
+        val viewModel = createViewModel()
+        viewModel.loadPage(page)
+        runCurrent()
         return viewModel
     }
 
@@ -77,23 +95,77 @@ class QuranPageViewModelTest {
         return states
     }
 
+    /** The reader settled on [page] and its image loaded. */
+    private fun QuranPageViewModel.showPage(page: Int) {
+        onReaderPage(page, settled = true)
+        onPageImageLoaded(page, loaded = true)
+    }
+
     private suspend fun QuranPageViewModel.assertNoEvents() {
         events.test { expectNoEvents() }
     }
 
-    // region init
+    // region loading pages
 
     @Test
-    fun `init loads the ayas of the page the ViewModel was created for`() =
+    fun `loadPage loads the ayas of the page`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(1), aya(2))
+        val viewModel = createViewModel()
+
+        viewModel.loadPage(5)
+        runCurrent()
+
+        assertEquals(listOf(aya(1), aya(2)), viewModel.uiState.value.pageAyas[5])
+    }
+
+    @Test
+    fun `loadPage does not reload a loaded page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithPage(page = 5)
+
+        viewModel.loadPage(5)
+        runCurrent()
+
+        assertEquals(listOf(5), interactor.requestedPages)
+    }
+
+    @Test
+    fun `loadPage drops pages far from the reader's page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithPage(page = 5)
+        interactor.pageAyas[9] = listOf(aya(900, 9))
+        viewModel.onReaderPage(9, settled = true)
+
+        viewModel.loadPage(9)
+        runCurrent()
+
+        assertEquals(setOf(9), viewModel.uiState.value.pageAyas.keys)
+    }
+
+    @Test
+    fun `a late load of a page far from the reader keeps the reader's page`() =
         runTest(mainDispatcherRule.dispatcher) {
-            interactor.pageAyas[5] = listOf(aya(1), aya(2))
-            interactor.pageAyas[6] = listOf(aya(3))
+            val viewModel = createViewModel()
+            viewModel.onReaderPage(5, settled = true)
+            interactor.pageAyas[5] = listOf(aya(500))
+            interactor.pageAyas[50] = listOf(aya(5000, 50))
+            viewModel.loadPage(5)
+            runCurrent()
 
-            val viewModel = createViewModel(page = 5)
+            viewModel.loadPage(50)
+            runCurrent()
 
-            assertEquals(listOf(5), interactor.requestedPages)
-            assertEquals(listOf(aya(1), aya(2)), viewModel.uiState.value.pageAyas)
+            assertEquals(setOf(5, 50), viewModel.uiState.value.pageAyas.keys)
         }
+
+    @Test
+    fun `loadPage keeps the page holding the selection`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya()
+        interactor.pageAyas[9] = listOf(aya(900, 9))
+
+        viewModel.loadPage(9)
+        runCurrent()
+
+        assertEquals(setOf(5, 9), viewModel.uiState.value.pageAyas.keys)
+    }
 
     @Test
     fun `initial state has no selection and is not saving`() = runTest(mainDispatcherRule.dispatcher) {
@@ -107,182 +179,449 @@ class QuranPageViewModelTest {
     }
 
     @Test
-    fun `init failure shows the page info message and leaves the page empty`() =
+    fun `a failed page load shows the page info message and leaves the page unloaded`() =
         runTest(mainDispatcherRule.dispatcher) {
             interactor.onGetPageAyas = { throw IllegalStateException("db closed") }
-            val viewModel = QuranPageViewModel(application, 5, interactor)
+            val viewModel = createViewModel()
 
             viewModel.events.test {
+                viewModel.loadPage(5)
                 runCurrent()
 
                 assertEquals(QuranPageEvent.ShowMessage(pageInfoFailed), awaitItem())
-                assertEquals(emptyList<Aya>(), viewModel.uiState.value.pageAyas)
+                assertNull(viewModel.uiState.value.pageAyas[5])
             }
         }
 
     // endregion
 
-    // region loadInitAya
+    // region selection
 
     @Test
-    fun `loadInitAya selects the aya and emits InitAyaLoaded with the previous aya`() =
+    fun `a long press on an aya selects it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithPage(page = 5)
+
+        viewModel.onLongPress(page = 5, index = 2)
+
+        assertEquals(aya(503), viewModel.uiState.value.selectedAya)
+    }
+
+    @Test
+    fun `a long press beside the ayas clears the selection`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya()
+
+        viewModel.onLongPress(page = 5, index = null)
+
+        assertNull(viewModel.uiState.value.selection)
+    }
+
+    @Test
+    fun `a long press on a page whose ayas are not loaded shows the selection failure`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
-            interactor.ayaWithPrevious = aya(10) to aya(9)
 
             viewModel.events.test {
-                viewModel.loadInitAya(pageNumber = 5, ayaId = 10)
-                runCurrent()
+                viewModel.onLongPress(page = 5, index = 0)
 
-                assertEquals(QuranPageEvent.InitAyaLoaded(aya(10), aya(9)), awaitItem())
-                assertEquals(aya(10), viewModel.uiState.value.selectedAya)
+                assertEquals(QuranPageEvent.ShowMessage(selectAyaFailed), awaitItem())
             }
         }
 
     @Test
-    fun `loadInitAya emits InitAyaLoaded with no previous aya for the first aya`() =
+    fun `a long press loads the bookmark type and note of the aya`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.ayaWithPrevious = aya(1) to null
+            val viewModel = createViewModelWithPage(page = 5)
+            interactor.bookmarkTypeByAya[503] = BookmarkModel(bookmarkTypeId = 2, colorIndex = 3)
+            interactor.notes[503] = note(503)
 
-            viewModel.events.test {
-                viewModel.loadInitAya(pageNumber = 1, ayaId = 1)
-                runCurrent()
-
-                assertEquals(QuranPageEvent.InitAyaLoaded(aya(1), null), awaitItem())
-            }
-        }
-
-    @Test
-    fun `loadInitAya queries the interactor with the page and aya it was given`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel(page = 5)
-
-            viewModel.loadInitAya(pageNumber = 8, ayaId = 42)
-            runCurrent()
-
-            assertEquals(listOf(8 to 42), interactor.requestedInitAyas)
-        }
-
-    @Test
-    fun `loadInitAya does nothing when the aya is not found`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
-        interactor.ayaWithPrevious = null to aya(9)
-
-        viewModel.loadInitAya(pageNumber = 5, ayaId = 10)
-        runCurrent()
-
-        assertNull(viewModel.uiState.value.selectedAya)
-        viewModel.assertNoEvents()
-    }
-
-    @Test
-    fun `loadInitAya failure is swallowed without selecting or emitting`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.onGetPageAyaWithPrevious = { _, _ -> throw IllegalStateException("db closed") }
-
-            viewModel.loadInitAya(pageNumber = 5, ayaId = 10)
-            runCurrent()
-
-            assertNull(viewModel.uiState.value.selectedAya)
-            viewModel.assertNoEvents()
-        }
-
-    // endregion
-
-    // region selectAya / loadAyaState
-
-    @Test
-    fun `selectAya selects the aya`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
-
-        viewModel.selectAya(aya(7))
-
-        assertEquals(aya(7), viewModel.uiState.value.selectedAya)
-    }
-
-    @Test
-    fun `selectAya resets the previous aya's bookmark type and note`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.bookmarkTypeByAya[7] = BookmarkModel(bookmarkTypeId = 2, colorIndex = 3)
-            interactor.notes[7] = note(7)
-            viewModel.selectAya(aya(7))
-            viewModel.loadAyaState(7)
-            runCurrent()
-
-            viewModel.selectAya(aya(8))
-
-            val state = viewModel.uiState.value
-            assertEquals(aya(8), state.selectedAya)
-            assertNull(state.selectedAyaBookmarkType)
-            assertNull(state.selectedAyaNote)
-        }
-
-    @Test
-    fun `loadAyaState loads the bookmark type and note of the aya`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.bookmarkTypeByAya[7] = BookmarkModel(bookmarkTypeId = 2, colorIndex = 3)
-            interactor.notes[7] = note(7)
-
-            viewModel.loadAyaState(7)
+            viewModel.onLongPress(page = 5, index = 2)
             runCurrent()
 
             val state = viewModel.uiState.value
             assertEquals(BookmarkModel(bookmarkTypeId = 2, colorIndex = 3), state.selectedAyaBookmarkType)
-            assertEquals(note(7), state.selectedAyaNote)
+            assertEquals(note(503), state.selectedAyaNote)
         }
 
     @Test
-    fun `loadAyaState leaves both null for an aya without bookmark or note`() =
+    fun `a long press resets the previous aya's bookmark type and note`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-
-            viewModel.loadAyaState(7)
+            val viewModel = createViewModelWithPage(page = 5)
+            interactor.bookmarkTypeByAya[501] = BookmarkModel(bookmarkTypeId = 2, colorIndex = 3)
+            interactor.notes[501] = note(501)
+            viewModel.onLongPress(page = 5, index = 0)
             runCurrent()
+
+            viewModel.onLongPress(page = 5, index = 1)
 
             assertNull(viewModel.uiState.value.selectedAyaBookmarkType)
             assertNull(viewModel.uiState.value.selectedAyaNote)
         }
 
     @Test
-    fun `loadAyaState clears the previous aya's state before the new one is loaded`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.bookmarkTypeByAya[7] = BookmarkModel(1, 1)
-            interactor.notes[7] = note(7)
-            viewModel.loadAyaState(7)
-            runCurrent()
-            val pending = CompletableDeferred<Unit>()
-            interactor.onGetBookmarkType = {
-                pending.await()
-                null
-            }
+    fun `a long press marks the aya audio as not prepared`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithPage(page = 5)
+        viewModel.setAudioPrepared(true)
 
-            viewModel.loadAyaState(8)
-            runCurrent()
+        viewModel.onLongPress(page = 5, index = 1)
 
-            assertNull(viewModel.uiState.value.selectedAyaBookmarkType)
-            assertNull(viewModel.uiState.value.selectedAyaNote)
-            pending.complete(Unit)
-        }
+        assertFalse(viewModel.uiState.value.audioPrepared)
+    }
 
     @Test
-    fun `loadAyaState failure keeps the cleared state`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `the selected aya is only reported for its own page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya(aya(7))
+
+        assertEquals(aya(7), viewModel.selectedAyaOn(5))
+        assertNull(viewModel.selectedAyaOn(6))
+    }
+
+    @Test
+    fun `the selection survives a recreated ViewModel`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel(savedState)
+        viewModel.loadPage(5)
+        runCurrent()
+        viewModel.onLongPress(page = 5, index = 1)
+
+        val recreated = createViewModel(savedState)
+        recreated.loadPage(5)
+        runCurrent()
+
+        assertEquals(aya(7), recreated.uiState.value.selectedAya)
+    }
+
+    @Test
+    fun `highlightAyaOn selects the aya once its page loads`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
         val viewModel = createViewModel()
-        interactor.bookmarkTypeByAya[7] = BookmarkModel(1, 1)
-        interactor.notes[7] = note(7)
-        viewModel.loadAyaState(7)
-        runCurrent()
-        interactor.onGetBookmarkType = { throw IllegalStateException("db closed") }
 
-        viewModel.loadAyaState(8)
+        viewModel.highlightAyaOn(page = 5, ayaId = 7)
+        viewModel.onReaderPage(5, settled = true)
         runCurrent()
 
-        assertNull(viewModel.uiState.value.selectedAyaBookmarkType)
-        assertNull(viewModel.uiState.value.selectedAyaNote)
+        assertEquals(aya(7), viewModel.uiState.value.selectedAya)
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `highlightAyaOn an aya missing from the page selects nothing`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.pageAyas[5] = listOf(aya(6), aya(7))
+            val viewModel = createViewModel()
+
+            viewModel.highlightAyaOn(page = 5, ayaId = 99)
+            viewModel.onReaderPage(5, settled = true)
+            runCurrent()
+
+            assertNull(viewModel.uiState.value.selection)
+        }
+
+    @Test
+    fun `stepWithinPage moves the selection to the next aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya(aya(7))
+
+        assertEquals(aya(8), viewModel.stepWithinPage(page = 5, forward = true))
+        assertEquals(aya(8), viewModel.uiState.value.selectedAya)
+    }
+
+    @Test
+    fun `stepWithinPage keeps the selection at the page edge`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithPage(page = 5, count = 3)
+        viewModel.onLongPress(page = 5, index = 2)
+
+        assertNull(viewModel.stepWithinPage(page = 5, forward = true))
+        assertEquals(aya(503), viewModel.uiState.value.selectedAya)
+    }
+
+    // endregion
+
+    // region audio
+
+    @Test
+    fun `playFirstAyaOn selects the first aya of the page and plays it`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.pageAyas[5] = listOf(aya(6), aya(7))
+            val viewModel = createViewModel()
+
+            viewModel.events.test {
+                viewModel.playFirstAyaOn(5)
+                viewModel.showPage(5)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.PlayAya(aya(6)), awaitItem())
+                assertEquals(aya(6), viewModel.uiState.value.selectedAya)
+            }
+        }
+
+    @Test
+    fun `playFirstAyaOn a page without ayas plays nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.playFirstAyaOn(5)
+        viewModel.showPage(5)
+        runCurrent()
+
+        assertNull(viewModel.uiState.value.selection)
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `playRepeatStartOn plays the aya the repeat starts from`() = runTest(mainDispatcherRule.dispatcher) {
+        val start = aya(id = 40, page = 5).copy(sura = 2, suraAya = 4)
+        interactor.pageAyas[5] = listOf(
+            aya(38, 5).copy(sura = 1, suraAya = 7), aya(39, 5).copy(sura = 2, suraAya = 3), start
+        )
+        val viewModel = createViewModel()
+
+        viewModel.events.test {
+            viewModel.playRepeatStartOn(page = 5, sura = 2, suraAya = 4)
+            viewModel.showPage(5)
+            runCurrent()
+
+            assertEquals(QuranPageEvent.PlayAya(start), awaitItem())
+        }
+    }
+
+    @Test
+    fun `playRepeatStartOn falls back to the nearest aya when the start is not on the page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.pageAyas[5] = listOf(aya(6), aya(7), aya(8))
+            val viewModel = createViewModel()
+
+            viewModel.events.test {
+                viewModel.playRepeatStartOn(page = 5, sura = 1, suraAya = 50)
+                viewModel.showPage(5)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.PlayAya(aya(8)), awaitItem())
+            }
+        }
+
+    @Test
+    fun `an audio step inside the page moves the selection to the next aya`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithSelectedAya(aya(7))
+
+            assertEquals(AyaStep.ToAya(2), viewModel.stepAudio(page = 5, forward = true))
+            assertEquals(aya(8), viewModel.uiState.value.selectedAya)
+        }
+
+    @Test
+    fun `an audio step past the last aya plays the first aya of the next page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithPage(page = 5, count = 2)
+            viewModel.onLongPress(page = 5, index = 1)
+            interactor.pageAyas[6] = listOf(aya(601, 6), aya(602, 6))
+
+            viewModel.events.test {
+                assertEquals(AyaStep.ToPage(6), viewModel.stepAudio(page = 5, forward = true))
+                viewModel.showPage(6)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.PlayAya(aya(601, 6)), awaitItem())
+            }
+        }
+
+    @Test
+    fun `an audio step before the first aya plays the first aya of the previous page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithPage(page = 5, count = 2)
+            viewModel.onLongPress(page = 5, index = 0)
+            interactor.pageAyas[4] = listOf(aya(401, 4), aya(402, 4))
+
+            viewModel.events.test {
+                assertEquals(AyaStep.ToPage(4), viewModel.stepAudio(page = 5, forward = false))
+                viewModel.showPage(4)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.PlayAya(aya(401, 4)), awaitItem())
+            }
+        }
+
+    @Test
+    fun `an audio step before the first aya of page one stays put`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithPage(page = 1, count = 2)
+            viewModel.onLongPress(page = 1, index = 0)
+
+            assertEquals(AyaStep.None, viewModel.stepAudio(page = 1, forward = false))
+            assertEquals(aya(101, 1), viewModel.uiState.value.selectedAya)
+        }
+
+    @Test
+    fun `an audio step without a selection on the page stays put`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithPage(page = 5)
+
+            assertEquals(AyaStep.None, viewModel.stepAudio(page = 5, forward = true))
+        }
+
+    @Test
+    fun `peekStep reports the next aya without moving the selection`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithSelectedAya(aya(7))
+
+            assertEquals(AyaStep.ToAya(2), viewModel.peekStep(page = 5, forward = true))
+            assertEquals(aya(7), viewModel.uiState.value.selectedAya)
+        }
+
+    @Test
+    fun `a page change marks the aya audio as not prepared`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithPage(page = 5)
+        viewModel.setAudioPrepared(true)
+
+        viewModel.onPageChanged(6, audioPlaying = false)
+
+        assertFalse(viewModel.uiState.value.audioPrepared)
+    }
+
+    @Test
+    fun `a page change while the audio plays plays the first aya of the page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.pageAyas[6] = listOf(aya(601, 6), aya(602, 6))
+            val viewModel = createViewModel()
+
+            viewModel.events.test {
+                viewModel.onPageChanged(6, audioPlaying = true)
+                viewModel.showPage(6)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.PlayAya(aya(601, 6)), awaitItem())
+            }
+        }
+
+    @Test
+    fun `a page change while the audio is paused plays nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[6] = listOf(aya(601, 6))
+        val viewModel = createViewModel()
+
+        viewModel.onPageChanged(6, audioPlaying = false)
+        viewModel.showPage(6)
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `a page change away from a page waiting to play drops its audio`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.pageAyas[6] = listOf(aya(601, 6))
+            val viewModel = createViewModel()
+            viewModel.playFirstAyaOn(6)
+
+            viewModel.onPageChanged(7, audioPlaying = false)
+            viewModel.showPage(6)
+            runCurrent()
+
+            viewModel.assertNoEvents()
+        }
+
+    @Test
+    fun `audio waits for the page image to load`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+        viewModel.onReaderPage(5, settled = true)
+
+        viewModel.playFirstAyaOn(5)
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `audio on a page whose image failed to load never plays`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+        viewModel.onReaderPage(5, settled = true)
+        viewModel.onPageImageLoaded(5, loaded = false)
+
+        viewModel.playFirstAyaOn(5)
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `audio waits for the page turn to finish`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+        viewModel.onPageImageLoaded(5, loaded = true)
+        viewModel.onReaderPage(5, settled = false)
+
+        viewModel.playFirstAyaOn(5)
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `audio plays once the page turn finishes`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+        viewModel.onPageImageLoaded(5, loaded = true)
+        viewModel.onReaderPage(5, settled = false)
+        viewModel.playFirstAyaOn(5)
+        runCurrent()
+
+        viewModel.events.test {
+            viewModel.onReaderPage(5, settled = true)
+
+            assertEquals(QuranPageEvent.PlayAya(aya(6)), awaitItem())
+        }
+    }
+
+    @Test
+    fun `skipping the audio inside the page leaves the selection to the service`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithSelectedAya(aya(7))
+
+            assertEquals(AyaStep.ToAya(2), viewModel.skipAudio(page = 5, forward = true))
+            assertEquals(aya(7), viewModel.uiState.value.selectedAya)
+        }
+
+    @Test
+    fun `skipping the audio past the last aya plays the first aya of the next page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModelWithPage(page = 5, count = 2)
+            viewModel.onLongPress(page = 5, index = 1)
+            interactor.pageAyas[6] = listOf(aya(601, 6), aya(602, 6))
+
+            viewModel.events.test {
+                assertEquals(AyaStep.ToPage(6), viewModel.skipAudio(page = 5, forward = true))
+                viewModel.showPage(6)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.PlayAya(aya(601, 6)), awaitItem())
+            }
+        }
+
+    @Test
+    fun `a notification aya with playing audio reports the audio once highlighted`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.pageAyas[5] = listOf(aya(6), aya(7))
+            val viewModel = createViewModel()
+
+            viewModel.events.test {
+                viewModel.showNotificationAya(page = 5, ayaId = 7, audioPlaying = true)
+                viewModel.onReaderPage(5, settled = true)
+                runCurrent()
+
+                assertEquals(QuranPageEvent.NotificationAudioPlaying, awaitItem())
+                assertEquals(aya(7), viewModel.uiState.value.selectedAya)
+            }
+        }
+
+    @Test
+    fun `a notification aya with paused audio only highlights it`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageAyas[5] = listOf(aya(6), aya(7))
+        val viewModel = createViewModel()
+
+        viewModel.showNotificationAya(page = 5, ayaId = 7, audioPlaying = false)
+        viewModel.onReaderPage(5, settled = true)
+        runCurrent()
+
+        assertEquals(aya(7), viewModel.uiState.value.selectedAya)
         viewModel.assertNoEvents()
     }
 
@@ -319,6 +658,22 @@ class QuranPageViewModelTest {
             runCurrent()
             assertFalse(viewModel.uiState.value.saving)
         }
+
+    @Test
+    fun `the selected aya's page is busy while its bookmark saves`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya()
+        interactor.onInsertAyaBookmark = { CompletableDeferred<Unit>().await() }
+
+        viewModel.insertAyaBookmark(1)
+        runCurrent()
+
+        assertEquals(5, viewModel.uiState.value.busyPage)
+    }
+
+    @Test
+    fun `no page is busy when nothing is saving`() = runTest(mainDispatcherRule.dispatcher) {
+        assertNull(createViewModelWithSelectedAya().uiState.value.busyPage)
+    }
 
     @Test
     fun `insertAyaBookmark failure shows the failure message and stops saving`() =
@@ -637,31 +992,23 @@ class QuranPageViewModelTest {
 private class FakeQuranPageInteractor : QuranPageInteractor {
 
     val pageAyas = mutableMapOf<Int, List<Aya>>()
-    var ayaWithPrevious: Pair<Aya?, Aya?> = null to null
     val bookmarkTypeByAya = mutableMapOf<Int, BookmarkModel>()
     val notes = mutableMapOf<Int, Note>()
     var bookmarkTypes: List<BookmarkType> = emptyList()
 
     val requestedPages = mutableListOf<Int>()
-    val requestedInitAyas = mutableListOf<Pair<Int, Int>>()
     val insertedBookmarks = mutableListOf<AyaBookmark>()
     val insertedCustomBookmarks = mutableListOf<Pair<Aya, BookmarkType>>()
     val removedBookmarkAyaIds = mutableListOf<Int>()
     val addedNotes = mutableListOf<Note>()
 
     var onGetPageAyas: suspend (Int) -> List<Aya> = { pageAyas[it].orEmpty() }
-    var onGetPageAyaWithPrevious: suspend (Int, Int) -> Pair<Aya?, Aya?> = { _, _ -> ayaWithPrevious }
     var onGetBookmarkType: suspend (Int) -> BookmarkModel? = { bookmarkTypeByAya[it] }
     var onInsertAyaBookmark: suspend (AyaBookmark) -> Unit = {}
     var onRemoveBookmark: suspend (Int) -> Unit = {}
     var onAddNote: suspend (Note) -> Unit = {}
     var onGetBookmarkTypes: suspend () -> List<BookmarkType> = { bookmarkTypes }
     var onInsertCustomBookmark: suspend (Aya, BookmarkType) -> Unit = { _, _ -> }
-
-    override suspend fun getPageAyaWithPrevious(pageNumber: Int, ayaId: Int): Pair<Aya?, Aya?> {
-        requestedInitAyas += pageNumber to ayaId
-        return onGetPageAyaWithPrevious(pageNumber, ayaId)
-    }
 
     override suspend fun getPageAyas(page: Int): List<Aya> {
         requestedPages += page
