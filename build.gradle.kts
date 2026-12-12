@@ -13,4 +13,6 @@ plugins {
     alias(libs.plugins.crashlytics) apply false
     alias(libs.plugins.firebase.perf) apply false
     alias(libs.plugins.room) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.paparazzi) apply false
 }

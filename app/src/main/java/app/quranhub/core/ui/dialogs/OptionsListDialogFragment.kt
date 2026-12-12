@@ -9,13 +9,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.DialogFragment
-import androidx.recyclerview.widget.DividerItemDecoration
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import app.quranhub.core.ui.adapter.OptionsListAdapter
-import app.quranhub.databinding.DialogOptionsListBinding
 import app.quranhub.core.common.util.DialogUtils.adjustDialogSize
+import app.quranhub.core.ui.theme.QuranhubTheme
 
 /**
  * Display options as a list (single selection)
@@ -38,7 +37,7 @@ import app.quranhub.core.common.util.DialogUtils.adjustDialogSize
  * FragmentManager") when the dialog outlives its target (replace/navigation,
  * process-death restore). See Crashlytics f7817e39e76b1c0284cfbeee6eb4548a.
  */
-class OptionsListDialogFragment : DialogFragment(), OptionsListAdapter.ItemClickListener {
+class OptionsListDialogFragment : DialogFragment() {
 
     private var dialogTitle: String? = null
     private var options: List<String>? = null
@@ -46,8 +45,6 @@ class OptionsListDialogFragment : DialogFragment(), OptionsListAdapter.ItemClick
     private var selectedOptionIndex = 0
     private var requestKey: String? = null
     private var requestCode = 0
-    private var _binding: DialogOptionsListBinding? = null
-    private val binding get() = _binding!!
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,27 +67,19 @@ class OptionsListDialogFragment : DialogFragment(), OptionsListAdapter.ItemClick
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
-    ): View {
-        _binding = DialogOptionsListBinding.inflate(inflater, container, false)
-        initDialogView()
-        return binding.root
-    }
-
-    private fun initDialogView() {
-        binding.tvTitle.text = dialogTitle
-        binding.rvOptions.setHasFixedSize(true)
-        binding.rvOptions.layoutManager = LinearLayoutManager(
-            context, RecyclerView.VERTICAL, false
-        )
-        binding.rvOptions.addItemDecoration(
-            DividerItemDecoration(
-                context, DividerItemDecoration.VERTICAL
-            )
-        )
-        val adapter = OptionsListAdapter(
-            options!!, optionsThumbnailsDrawableIds, selectedOptionIndex, this
-        )
-        binding.rvOptions.adapter = adapter
+    ): View = ComposeView(requireContext()).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        setContent {
+            QuranhubTheme {
+                OptionsListDialogContent(
+                    title = dialogTitle.orEmpty(),
+                    options = options.orEmpty(),
+                    thumbnails = optionsThumbnailsDrawableIds,
+                    selectedIndex = selectedOptionIndex,
+                    onOptionClick = ::onItemClick,
+                )
+            }
+        }
     }
 
     override fun onResume() {
@@ -98,12 +87,7 @@ class OptionsListDialogFragment : DialogFragment(), OptionsListAdapter.ItemClick
         adjustDialogSize(this)
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
-    }
-
-    override fun onItemClick(clickedItemIndex: Int) {
+    private fun onItemClick(clickedItemIndex: Int) {
         requestKey?.let { key ->
             parentFragmentManager.setFragmentResult(
                 key,
@@ -218,5 +202,18 @@ class OptionsListDialogFragment : DialogFragment(), OptionsListAdapter.ItemClick
             fragment.arguments = args
             return fragment
         }
+    }
+}
+
+@Composable
+internal fun OptionsListDialogContent(
+    title: String,
+    options: List<String>,
+    thumbnails: IntArray?,
+    selectedIndex: Int,
+    onOptionClick: (Int) -> Unit,
+) {
+    DialogFrame(title) {
+        OptionsList(options, thumbnails, selectedIndex, onOptionClick)
     }
 }

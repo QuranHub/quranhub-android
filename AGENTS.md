@@ -46,7 +46,8 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ### Global Invariants
 
-- XML Views only (ViewBinding/DataBinding) — no Jetpack Compose; no DI framework.
+- Compose for all new UI; XML is being removed; no new XML layouts. No DI framework.
+- **Thin Android shells (hard rule):** Activities, Fragments, Services, BroadcastReceivers and composables stay thin — they wire inputs and render state. All logic lives in plain Kotlin classes without Android framework types, tested on the plain JVM. Robolectric is not used: if a test seems to need it, the code under test has an Android dependency that belongs behind an interface.
 - Presentation layer is MVVM: every screen's state lives in a ViewModel exposed as StateFlow, one-time events through Channels; coroutines + Flows are the only async idiom (RxJava, EventBus, and MVP presenters/view-interfaces are fully removed — do not reintroduce them).
 - Asset-backed DBs (`MushafDatabase`, `TranslationDatabase`) keep `@Database(version) = 2`; migrate via the `RoomAsset.databaseBuilder` version argument only.
 - `UserDatabase` schema is exported to committed `app/schemas/` — bump version + export schema on any change.
@@ -65,7 +66,9 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Architecture notes (not obvious from filenames)
 
-- Classic XML Views only (ViewBinding + DataBinding enabled) — no Jetpack Compose. Kotlin-only sources.
+- Compose for all new UI; XML is being removed; no new XML layouts (remaining screens still use ViewBinding/DataBinding until migrated). Kotlin-only sources.
+- Compose screens: a stateless `XxxScreen(state, onEvent…)` composable plus a thin `XxxRoute(viewModel, …)` that collects the ViewModel's `StateFlow` with `collectAsStateWithLifecycle` and handles one-time Channel events in a `LaunchedEffect` (see `feature/settings/SettingsScreen.kt`). While the host is still a View Activity/Fragment, it returns a `ComposeView`; dialogs stay `DialogFragment`s hosting Compose content (`core/ui/dialogs`).
+- Compose theme: `core/ui/theme/QuranhubTheme.kt` — hand-written Material3 light scheme from the XML colours and the `main_font` (Droid Kufi) typography, light only. Use plain dp/sp, never `dimensionResource(R.dimen._Nsdp)`: sdp is scaled from sw300, so convert at sw360 as `_Nsdp` ≈ `(N × 1.2).dp` rounded (`_16sdp` → `19.dp`), and take text sizes from `values-sw360dp/dimens.xml` (`text_14` → `14.sp`).
 - No DI framework; wiring is manual (ViewModels via `viewModelScope` + factory DSL). Cross-component communication uses explicit, typed flow holders (e.g. `core/common/flowholder/AudioPlaybackStateHolder`, `core/common/flowholder/DownloadFinishedHolder`) — not events or implicit channels. Async uses coroutines + Flows only.
 - `feature/` is feature-organized (`main` shell, `mushaf`, `settings`, `downloads`, `onboarding`); `core/data` splits into `local` (Room), `remote` (api.quranhub.app REST), `repository`, `service` (FCM, audio downloader).
 - Entry point `QuranhubApplication` is a `MultiDexApplication`. It re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic.
@@ -84,6 +87,13 @@ JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build`). Te
 - **Not worth testing:** trivial getters/setters and data-class plumbing, Android framework wiring (Activities, Fragments, Services, `onCreate` lifecycles), view/adapter binding code, third-party library behavior. Extract logic out of those into plain classes and test that instead.
 - **Characterize bugs before fixing:** when a test exposes a real bug, pin current behavior in a test whose name starts with `KNOWN ISSUE` (e.g. ``fun `KNOWN ISSUE superseded load emits a spurious failure`()``) and fix the bug in a separate PR, which flips the test to the correct behavior. (Alternatively `@Ignore("#issue")` the desired behavior.)
 - **Mutation-check new tests:** after writing tests for a piece of logic, temporarily break the production code (flip a condition, drop a branch) and confirm at least one test fails; then revert. A test that still passes proves nothing.
+
+### Snapshot tests (Paparazzi)
+
+- Compose screens and dialogs get Paparazzi snapshot tests annotated `@Category(SnapshotTest::class)`, using `snapshotPaparazzi()` / `snapshotPaparazzi(ArabicRtl)` from `testutil/SnapshotTest.kt` (pinned to render at SDK 36 through Paparazzi's environment, since AGP rejects `testOptions.targetSdk` on app modules). Snapshot the stateless `XxxScreen`/content composable, not the route.
+- Paparazzi's layoutlib replaces the stub `android.jar` and clashes with Robolectric in one JVM, so the category only runs with `-Ppaparazzi`: plain `testDebugUnitTest` excludes it (and drops layoutlib from the test runtime), `./gradlew :app:testDebugUnitTest -Ppaparazzi` runs only snapshot tests.
+- Goldens live in `app/src/test/snapshots/` and are tracked with Git LFS (`.gitattributes`). Record them locally with `./gradlew recordPaparazziDebug -Ppaparazzi` and commit them with the change; CI only verifies. macOS and Linux renders differ by at most one colour level on some edge pixels, within Paparazzi's tolerance, so recording rewrites PNGs whose screen did not change: commit only the goldens of screens you changed or added.
+- CI (`android.yml`) runs `verifyPaparazziDebug -Ppaparazzi` after `build` once goldens exist.
 
 ### Helpers (`app/src/test/java/app/quranhub/testutil/`)
 
