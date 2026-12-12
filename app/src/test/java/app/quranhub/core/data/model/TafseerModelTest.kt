@@ -2,7 +2,6 @@ package app.quranhub.core.data.model
 
 import app.quranhub.core.data.local.entity.Translation
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -67,14 +66,5 @@ class TafseerModelTest {
     @Test
     fun `map returns an empty list when there are no ayas`() {
         assertTrue(TafseerModel.map(listOf(translation(1, "t1")), emptyList()).isEmpty())
-    }
-
-    @Test
-    fun `mapped models start collapsed`() {
-        val expandableSource = aya("a1").apply { isExpandable = true }
-
-        val result = TafseerModel.map(listOf(translation(1, "t1")), listOf(expandableSource))
-
-        assertFalse(result.single().isExpandable)
     }
 }

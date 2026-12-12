@@ -5,7 +5,6 @@
     <!-- 7 Inch screens (1.25 * standard sizes) -->
     <!---->
 
-    <dimen name="dimen_2">4dp</dimen>
     <dimen name="dimen_4">8dp</dimen>
     <dimen name="dimen_6">10dp</dimen>
     <dimen name="dimen_8">12dp</dimen>
@@ -25,7 +24,6 @@
     <dimen name="icon_dialog_size">30dp</dimen>
 
     <dimen name="custom_toolbar_height">136dp</dimen>
-    <dimen name="bookmark_item_body_height">72dp</dimen>
     <dimen name="filter_dialog_width">450dp</dimen>
     <dimen name="failed_img_dimens">200dp</dimen>
 
