@@ -73,6 +73,8 @@ fun NoteEditorRoute(
             when (event) {
                 NoteEditorEvent.RequestRecordPermission -> requestRecording()
                 is NoteEditorEvent.Saved -> {
+                    val message = if (event.edited) R.string.note_edited else R.string.note_added
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                     currentOnSaved(event.note, event.edited)
                     currentOnClosed()
                 }

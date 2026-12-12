@@ -84,7 +84,6 @@
     <string name="warsh_recitation">warsy dari nafi</string>
     <string name="app_lang_setting_dialog_title">pilih bahasa program</string>
     <string name="recitation_setting_dialog_title">pilih riwayat Al Qur\'an</string>
-    <string name="title_activity_first_time_wizard">pengaturan awal</string>
     <string name="first_wizard_title_app_language_step">pilih bahasa pengguna</string>
     <string name="first_wizard_title_recitations_step">pilih riwayat Al Qur\'an</string>
     <string name="first_wizard_hint_recitations">Anda bisa merubah periwayatan memalui pengaturan</string>

@@ -79,24 +79,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".feature.onboarding.FirstTimeWizardActivity"
-            android:label="@string/title_activity_first_time_wizard"
-            android:theme="@style/AppTheme.NoActionBar"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".feature.settings.SettingsActivity"
-            android:label="@string/title_activity_settings"
-            android:parentActivityName=".feature.main.MainActivity"
-            android:theme="@style/AppTheme.NoActionBar" />
-
-        <activity
-            android:name=".feature.downloads.DownloadsManagerActivity"
-            android:label="@string/title_activity_downloads_manager"
-            android:parentActivityName=".feature.main.MainActivity"
-            android:theme="@style/AppTheme.NoActionBar" />
     </application>
 
 </manifest>
