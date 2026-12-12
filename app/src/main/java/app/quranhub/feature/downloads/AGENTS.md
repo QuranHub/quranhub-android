@@ -1,7 +1,8 @@
 # Downloads feature
 
-Tafsir/translation/audio download lists + manager activity (`DownloadsManagerActivity` with recitations/reciters/suras tabs + Quran-images download).
+Quran page images + Quran audio downloads manager (`DownloadsManagerActivity`, all Compose): an images tab and an audio tab whose recitations → reciters → suras lists form a back stack.
 
-- Owned: download list screens, `viewmodel/*` list logic, `model/DisplayableDownload`, `adapters/DownloadsAdapter`.
-- Not owned: the shared picker dialogs (`QuranRecitersDialogFragment`, `AudioDownloadAmountDialogFragment`, `DeleteConfirmationDialogFragment` + picker ViewModels) — those live in `core/ui` and are reused by mushaf/settings. Download execution + completion signal live in `core/data/service` + `core/common/flowholder/DownloadFinishedHolder`.
+- Owned: `DownloadsScreens.kt` (stateless screens), `DownloadsNavState` (tabs + audio back stack, per-entry edit mode), routes in `DownloadsManagerActivity`, `viewmodel/*` (list logic + `DownloadsQuranImagesViewModel`), `model/DisplayableDownload`.
+- Each audio back-stack entry has a unique id that keys its ViewModel in the activity store, so a new visit reloads and Back returns to the retained list.
+- Not owned: the shared picker dialogs (`QuranRecitersDialogFragment`, `AudioDownloadAmountDialogFragment` + picker ViewModels) and `DeleteConfirmationDialog` — those live in `core/ui` and the pickers are reused by mushaf/settings. Download execution + completion signal live in `core/data/service` + `core/common/flowholder/DownloadFinishedHolder`.
 - Never import from another `feature/*` package except `Activity` classes for navigation `Intent`s.
