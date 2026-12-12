@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.compose.ui.geometry.Rect
 import app.quranhub.R
 import app.quranhub.core.common.util.QuranPageZoom
 import app.quranhub.core.data.Constants
@@ -15,7 +16,9 @@ import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
 import app.quranhub.feature.mushaf.interactor.Mus7fInteractorImp
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,19 +33,44 @@ class MushafViewModel @JvmOverloads constructor(
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : AndroidViewModel(application) {
 
-    // SavedStateViewModelFactory needs this exact signature, or the bar fragments' VM starts on page 1.
+    // SavedStateViewModelFactory needs this exact signature, or a VM made by it starts on page 1.
     constructor(application: Application, savedStateHandle: SavedStateHandle) :
         this(application, Mus7fInteractorImp(application), savedStateHandle)
 
     sealed interface MushafEvent {
-        data class AyaTafseerLoaded(val tafseer: String) : MushafEvent
-        data class TranslationBookLoaded(val book: TranslationBook) : MushafEvent
-        data object NoTranslationBooks : MushafEvent
+        data class OpenTafseerScreen(
+            val suraName: String?,
+            val sura: Int,
+            val bookDbName: String,
+            val bookName: String,
+            val suraAya: Int,
+        ) : MushafEvent
         data class AyaRecorderFound(val recorderPath: String) : MushafEvent
         data class FromAyaPageLoaded(val page: Int) : MushafEvent
         data class NotificationAyaLoaded(val aya: Aya) : MushafEvent
         data class ShowMessage(val message: String) : MushafEvent
         data class PageChanged(val page: Int) : MushafEvent
+        /** The top bar first laid out at [topBar], in window coordinates. */
+        data class ShowShowcase(val topBar: Rect) : MushafEvent
+    }
+
+    /** The tafsir panel at the bottom of the reader; it peeks once [text] arrives. */
+    data class TranslationPanel(
+        val open: Boolean = false,
+        val loading: Boolean = false,
+        val text: String = "",
+        val bookName: String = "",
+        /** Whether the panel can step to the neighbouring ayas. */
+        val canStep: Boolean = false,
+    )
+
+    data class AudioPopup(
+        val open: Boolean = false,
+        val playing: Boolean = false,
+        val hasRecorder: Boolean = false,
+    ) {
+        /** Whether the audio plays on into the pages the reader turns to. */
+        val followsPages: Boolean get() = open && playing
     }
 
     /** Where the pager should scroll to catch up with the reader's page. */
@@ -60,15 +88,35 @@ class MushafViewModel @JvmOverloads constructor(
         val suraVersesNumbers: ArrayList<SuraVersesNumber>? = null,
         val nightMode: Boolean,
         val barsVisible: Boolean = true,
-    )
+        /** The page the seekbar is dragged to, shown above it until a second after the drag ends. */
+        val seekPage: Int? = null,
+        val translation: TranslationPanel = TranslationPanel(),
+        val audioPopup: AudioPopup = AudioPopup(),
+    ) {
+        val canZoomIn: Boolean get() = QuranPageZoom.canZoomIn(zoom)
+
+        val canZoomOut: Boolean get() = QuranPageZoom.canZoomOut(zoom)
+
+        /** Even pages lie on the left of the open mushaf. */
+        val pageOnLeft: Boolean get() = page % 2 == 0
+
+        val seekSuras: List<Int> get() = seekPage?.let { pageSuras?.getOrNull(it) }.orEmpty()
+    }
 
     private val context: Application = application
+    private val defaultBookName = application.getString(R.string.translation_muyassar)
 
     private val _uiState = MutableStateFlow(
         MushafUiState(
             page = savedStateHandle[KEY_PAGE] ?: savedStateHandle[ARG_INIT_PAGE] ?: 1,
             zoom = AppPreferencesManager.getQuranPageZoomScaleSetting(application),
             nightMode = AppPreferencesManager.getNightModeSetting(application),
+            translation = TranslationPanel(bookName = defaultBookName),
+            audioPopup = AudioPopup(
+                open = savedStateHandle[KEY_AUDIO_POPUP_OPEN] ?: false,
+                playing = savedStateHandle[KEY_AUDIO_PLAYING] ?: false,
+                hasRecorder = savedStateHandle[KEY_AUDIO_HAS_RECORDER] ?: false,
+            ),
         )
     )
     val uiState: StateFlow<MushafUiState> = _uiState.asStateFlow()
@@ -81,6 +129,11 @@ class MushafViewModel @JvmOverloads constructor(
         loadPageSuras()
         loadSuraNumofVerses()
     }
+
+    private var seekHideJob: Job? = null
+    private var translationBook: TranslationBook? = null
+    private var translationAya: Aya? = null
+    private var showcaseRequested = false
 
     // A page the pager must reach before its settled pages count as the reader's page again.
     private var pendingPage: Int? = null
@@ -123,7 +176,9 @@ class MushafViewModel @JvmOverloads constructor(
 
     private fun changePage(page: Int, animate: Boolean) {
         if (page == _uiState.value.page) return
-        _uiState.update { it.copy(page = page, animatePageChange = animate) }
+        _uiState.update {
+            it.copy(page = page, animatePageChange = animate, translation = it.translation.copy(open = false))
+        }
         _events.trySend(MushafEvent.PageChanged(page))
         onPageShown(page)
     }
@@ -191,12 +246,116 @@ class MushafViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(barsVisible = !it.barsVisible) }
     }
 
-    fun getAyaTafseer(ayaId: Int) {
+    fun showAudioPopup() {
+        updateAudioPopup { it.copy(open = true) }
+        _uiState.update { it.copy(barsVisible = false) }
+    }
+
+    fun dismissAudioPopup() = updateAudioPopup { it.copy(open = false) }
+
+    fun setAudioPlaying(playing: Boolean) = updateAudioPopup { it.copy(playing = playing) }
+
+    fun setAudioHasRecorder(hasRecorder: Boolean) = updateAudioPopup { it.copy(hasRecorder = hasRecorder) }
+
+    /** The audio stopped: the popup closes and forgets its aya's playback and recording. */
+    fun stopAudio() = updateAudioPopup { AudioPopup() }
+
+    private fun updateAudioPopup(update: (AudioPopup) -> AudioPopup) {
+        val popup = update(_uiState.value.audioPopup)
+        savedStateHandle[KEY_AUDIO_POPUP_OPEN] = popup.open
+        savedStateHandle[KEY_AUDIO_PLAYING] = popup.playing
+        savedStateHandle[KEY_AUDIO_HAS_RECORDER] = popup.hasRecorder
+        _uiState.update { it.copy(audioPopup = popup) }
+    }
+
+    /** A new reader view is shown, so its top bar may show the showcase again. */
+    fun onReaderViewCreated() {
+        showcaseRequested = false
+    }
+
+    fun onTopBarPlaced(bounds: Rect) {
+        if (showcaseRequested) return
+        showcaseRequested = true
+        _events.trySend(MushafEvent.ShowShowcase(bounds))
+    }
+
+    /** The seekbar is dragged to [page]. */
+    fun onSeek(page: Int) {
+        seekHideJob?.cancel()
+        _uiState.update { it.copy(seekPage = page) }
+    }
+
+    fun onSeekFinished() {
+        val page = _uiState.value.seekPage ?: return
+        goToPage(page, animate = false)
+        seekHideJob = viewModelScope.launch {
+            delay(SEEK_PAGE_SHOWN_MILLIS)
+            _uiState.update { it.copy(seekPage = null) }
+        }
+    }
+
+    /** Opens the tafsir panel on [aya], from the picked book or the aya's own default tafsir. */
+    fun openTranslation(aya: Aya) {
+        translationAya = aya
+        updateTranslation { it.copy(loading = true) }
+        val bookId = AppPreferencesManager.getQuranTranslationBook(context)
+        val language = AppPreferencesManager.getQuranTranslationLanguage(context)
+        when {
+            bookId == null && language == Constants.Language.ARABIC_CODE -> {
+                showTafseer(aya.tafseer)
+                updateTranslation { it.copy(canStep = true) }
+            }
+            translationBook != null -> getAyaTafseer(aya.id)
+            bookId == null -> showNoBooks()
+            else -> loadTafseerBook(bookId)
+        }
+    }
+
+    /** Shows the tafsir of [aya], a neighbour of the panel's aya. */
+    fun stepTranslation(aya: Aya) {
+        translationAya = aya
+        if (translationBook != null) getAyaTafseer(aya.id) else showTafseer(aya.tafseer)
+    }
+
+    fun closeTranslation() = updateTranslation { it.copy(open = false) }
+
+    fun onTranslationMore() {
+        val aya = translationAya ?: return
+        val book = translationBook
+        _events.trySend(
+            MushafEvent.OpenTafseerScreen(
+                suraName = context.resources.getStringArray(R.array.sura_name).getOrNull(aya.sura - 1),
+                sura = aya.sura,
+                bookDbName = book?.databaseName ?: DEFAULT_BOOK_DB_NAME,
+                bookName = book?.name ?: defaultBookName,
+                suraAya = aya.suraAya,
+            )
+        )
+    }
+
+    private fun updateTranslation(update: (TranslationPanel) -> TranslationPanel) {
+        _uiState.update { it.copy(translation = update(it.translation)) }
+    }
+
+    private fun showTafseer(text: String) = updateTranslation { it.copy(open = true, loading = false, text = text) }
+
+    private fun showNoBooks() {
+        showTafseer(context.getString(R.string.no_downloaded_books))
+        updateTranslation { it.copy(bookName = context.getString(R.string.choose_book)) }
+    }
+
+    private fun onTranslationBookLoaded(book: TranslationBook) {
+        translationBook = book
+        updateTranslation { it.copy(bookName = book.name, canStep = true) }
+        translationAya?.let { getAyaTafseer(it.id) }
+    }
+
+    private fun getAyaTafseer(ayaId: Int) {
         viewModelScope.launch {
             try {
                 val tafseer = interactor.getAyaTafseer(ayaId)
                 if (tafseer != null) {
-                    _events.send(MushafEvent.AyaTafseerLoaded(tafseer))
+                    showTafseer(tafseer)
                 } else {
                     Log.d(TAG, "getAyaTafseer: Tafseer not found")
                 }
@@ -207,28 +366,26 @@ class MushafViewModel @JvmOverloads constructor(
         }
     }
 
-    fun loadTafseerBook(currentTafsserId: String) {
+    private fun loadTafseerBook(currentTafsserId: String) {
         viewModelScope.launch {
             try {
                 val book = interactor.getTafseerBook(currentTafsserId)
                 if (book != null) {
                     interactor.initTranslationDB(book.databaseName)
-                    _events.send(MushafEvent.TranslationBookLoaded(book))
+                    onTranslationBookLoaded(book)
                 } else {
-                    _events.send(MushafEvent.NoTranslationBooks)
+                    showNoBooks()
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "loadTafseerBook error", e)
-                _events.send(MushafEvent.NoTranslationBooks)
+                showNoBooks()
             }
         }
     }
 
     fun selectTranslationBook(book: TranslationBook) {
         interactor.initTranslationDB(book.databaseName)
-        viewModelScope.launch {
-            _events.send(MushafEvent.TranslationBookLoaded(book))
-        }
+        onTranslationBookLoaded(book)
     }
 
     fun checkAyaHasRecorder(id: Int) {
@@ -299,6 +456,11 @@ class MushafViewModel @JvmOverloads constructor(
     companion object {
         private val TAG = MushafViewModel::class.java.simpleName
         private const val KEY_PAGE = "page"
+        private const val SEEK_PAGE_SHOWN_MILLIS = 1000L
+        private const val KEY_AUDIO_POPUP_OPEN = "audio_popup_open"
+        private const val KEY_AUDIO_PLAYING = "audio_playing"
+        private const val KEY_AUDIO_HAS_RECORDER = "audio_has_recorder"
+        private const val DEFAULT_BOOK_DB_NAME = "default"
 
         /** The fragment argument holding the page the reader opens on. */
         const val ARG_INIT_PAGE = "ARG_INIT_PAGE"

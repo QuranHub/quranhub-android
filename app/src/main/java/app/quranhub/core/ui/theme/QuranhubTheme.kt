@@ -20,6 +20,10 @@ object QuranhubColors {
     val Accent = Color(0xFF328CAE)
     val LightGrey = Color(0xFFF0F0F0)
     val DarkGrey = Color(0xDAA5A5A5)
+    val BarButton = Color(0xFFDBD8D8)
+    val BarShadow = Color(0x40828282)
+    val DividerShadow = Color(0x40333333)
+    val PageNumber = Color(0xFF212121)
 }
 
 private val MainFont = FontFamily(Font(R.font.droid_arabic_kufi))

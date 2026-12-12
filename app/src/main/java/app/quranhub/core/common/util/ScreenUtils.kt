@@ -34,11 +34,6 @@ object ScreenUtils {
     }
 
     @JvmStatic
-    fun isLandscape(context: Context): Boolean {
-        return getOrientationState(context) == LANDSCAPE_STATE
-    }
-
-    @JvmStatic
     fun dismissKeyboard(context: Context, view: View) {
         val inputMethodManager =
             context.getSystemService(Activity.INPUT_METHOD_SERVICE) as InputMethodManager
