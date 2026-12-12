@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.compose.ui.geometry.Rect
 import app.quranhub.R
 import app.quranhub.core.common.util.QuranPageZoom
 import app.quranhub.core.data.Constants
@@ -53,8 +52,12 @@ class MushafViewModel @JvmOverloads constructor(
         data class NotificationAyaLoaded(val aya: Aya) : MushafEvent
         data class ShowMessage(val message: String) : MushafEvent
         data class PageChanged(val page: Int) : MushafEvent
-        /** The top bar first laid out at [topBar], in window coordinates. */
-        data class ShowShowcase(val topBar: Rect) : MushafEvent
+    }
+
+    /** A first-run coach mark step, shown once; [seenKey] records that it was. */
+    enum class ShowcaseStep(val seenKey: String) {
+        SuraName(AppPreferencesManager.SHOWCASE_SURA_NAME),
+        Page(AppPreferencesManager.SHOWCASE_AYA_LONG_CLICK),
     }
 
     /** The tafsir panel at the bottom of the reader; it peeks once [text] arrives. */
@@ -98,6 +101,7 @@ class MushafViewModel @JvmOverloads constructor(
         val seekPage: Int? = null,
         val translation: TranslationPanel = TranslationPanel(),
         val audioPopup: AudioPopup = AudioPopup(),
+        val showcase: ShowcaseStep? = null,
         val repeatForm: AyaRepeatForm? = null,
     ) {
         val canZoomIn: Boolean get() = QuranPageZoom.canZoomIn(zoom)
@@ -142,7 +146,7 @@ class MushafViewModel @JvmOverloads constructor(
     private var seekHideJob: Job? = null
     private var translationBook: TranslationBook? = null
     private var translationAya: Aya? = null
-    private var showcaseRequested = false
+    private var showcaseDone = false
 
     // A page the pager must reach before its settled pages count as the reader's page again.
     private var pendingPage: Int? = null
@@ -277,15 +281,17 @@ class MushafViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(audioPopup = popup) }
     }
 
-    /** A new reader view is shown, so its top bar may show the showcase again. */
-    fun onReaderViewCreated() {
-        showcaseRequested = false
+    fun onTopBarPlaced() {
+        if (!showcaseDone && _uiState.value.showcase == null) showNextShowcaseStep()
     }
 
-    fun onTopBarPlaced(bounds: Rect) {
-        if (showcaseRequested) return
-        showcaseRequested = true
-        _events.trySend(MushafEvent.ShowShowcase(bounds))
+    fun onShowcaseTapped() = showNextShowcaseStep()
+
+    // A step is marked seen as it appears, so the next step is the first unseen one.
+    private fun showNextShowcaseStep() {
+        val next = ShowcaseStep.entries.firstOrNull { !AppPreferencesManager.isShowcaseStepSeen(context, it.seenKey) }
+        if (next == null) showcaseDone = true else AppPreferencesManager.markShowcaseStepSeen(context, next.seenKey)
+        _uiState.update { it.copy(showcase = next) }
     }
 
     /** The seekbar is dragged to [page]. */

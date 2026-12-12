@@ -135,8 +135,8 @@ fun SettingsTopBar(onNavigateUp: () -> Unit) {
     ) {
         IconButton(onClick = onNavigateUp) {
             Icon(
-                painterResource(androidx.appcompat.R.drawable.abc_ic_ab_back_material),
-                contentDescription = stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
+                painterResource(R.drawable.ic_arrow_back),
+                contentDescription = stringResource(R.string.back),
                 tint = Color.White,
             )
         }

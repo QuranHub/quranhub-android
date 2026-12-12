@@ -33,7 +33,6 @@ android {
 
 dependencies {
     implementation(libs.core.ktx)
-    implementation(libs.appcompat)
 
     api(libs.prdownloader)
 }

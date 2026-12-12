@@ -1,10 +1,8 @@
 package app.quranhub.feature.mushaf.ui
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Parcelable
-import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -19,9 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.keepScreenOn
-import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.createSavedStateHandle
@@ -29,7 +25,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.quranhub.R
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.flowholder.DownloadFinishedHolder
-import app.quranhub.core.common.util.ScreenUtils.isPortrait
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.SuraVersesNumber
 import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialog
@@ -51,9 +46,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
-import me.toptas.fancyshowcase.FancyShowCaseQueue
-import me.toptas.fancyshowcase.FancyShowCaseView
-import me.toptas.fancyshowcase.FocusShape
 
 /** Where the reader leaves to. */
 class ReaderNavigation(
@@ -90,7 +82,6 @@ fun MushafReaderDestination(
     navigation: ReaderNavigation,
 ) {
     val activity = LocalActivity.current as ComponentActivity
-    val view = LocalView.current
     val viewModel = appViewModel {
         val savedState = createSavedStateHandle()
         if (initPage != null) savedState[MushafViewModel.ARG_INIT_PAGE] = initPage
@@ -118,7 +109,6 @@ fun MushafReaderDestination(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(audio) {
-        viewModel.onReaderViewCreated()
         audio.start(initAyaId, fromNotification)
         onDispose {
             audio.stop(activity.isChangingConfigurations)
@@ -140,7 +130,6 @@ fun MushafReaderDestination(
                         is MushafEvent.NotificationAyaLoaded -> audio.onNotificationAya(event.aya)
                         is MushafEvent.ShowMessage -> Toast.makeText(activity, event.message, Toast.LENGTH_LONG).show()
                         is MushafEvent.PageChanged -> audio.onPageChanged(event.page)
-                        is MushafEvent.ShowShowcase -> showShowcase(activity, view, event.topBar)
                     }
                 }
             }
@@ -187,6 +176,7 @@ fun MushafReaderDestination(
                 ReaderAction.AudioPlay -> audio.playOrPause()
                 ReaderAction.AudioNext -> audio.skip(forward = true)
                 ReaderAction.AudioStop -> audio.stopAudio()
+                ReaderAction.ShowcaseTap -> viewModel.onShowcaseTapped()
                 ReaderAction.ZoomIn -> viewModel.zoomIn()
                 ReaderAction.ZoomOut -> viewModel.zoomOut()
                 ReaderAction.NightMode -> viewModel.toggleNightMode()
@@ -253,31 +243,6 @@ fun MushafReaderDestination(
 
 private fun stepTafseer(viewModel: MushafViewModel, pageViewModel: QuranPageViewModel, forward: Boolean) {
     pageViewModel.stepWithinPage(viewModel.uiState.value.page, forward)?.let(viewModel::stepTranslation)
-}
-
-private fun showShowcase(activity: Activity, view: View, topBar: Rect) {
-    if (!isPortrait(activity)) return // FancyShowCaseView works very badly in landscape
-    val suraNameShowCaseView = FancyShowCaseView.Builder(activity)
-        .focusRectAtPosition(
-            topBar.center.x.toInt(), topBar.center.y.toInt(),
-            topBar.width.toInt(), topBar.height.toInt()
-        )
-        .title(activity.getString(R.string.showcase_title_sura_index))
-        .enableAutoTextPosition()
-        .focusShape(FocusShape.ROUNDED_RECTANGLE)
-        .roundRectRadius(90)
-        .fitSystemWindows(true)
-        .delay(300)
-        .showOnce("sura_name_showcase")
-        .build()
-    val ayaShowCaseView = FancyShowCaseView.Builder(activity)
-        .focusOn(view)
-        .title(activity.getString(R.string.showcase_title_aya_longclick))
-        .focusCircleRadiusFactor(0.4)
-        .fitSystemWindows(true)
-        .showOnce("aya_longclick_showcase")
-        .build()
-    FancyShowCaseQueue().add(suraNameShowCaseView).add(ayaShowCaseView).show()
 }
 
 /** [AyaAudioService] commands; the service reads the aya and sura extras left by earlier commands. */

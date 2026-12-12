@@ -1,7 +1,6 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
-import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.R
@@ -15,6 +14,7 @@ import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafEvent
+import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.ShowcaseStep
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.TranslationPanel
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
@@ -904,44 +904,125 @@ class MushafViewModelTest {
 
     // region showcase
 
-    private val topBar = Rect(0f, 0f, 400f, 60f)
+    private val seenShowcases get() = preferences.preferences("PrefShowCaseView")
+
+    private fun markSeen(step: ShowcaseStep) = seenShowcases.edit().putBoolean(step.seenKey, true).apply()
 
     @Test
-    fun `the top bar's first placement shows the showcase`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `the top bar's first placement shows the sura name step`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
 
-        viewModel.events.test {
-            viewModel.onTopBarPlaced(topBar)
+        viewModel.onTopBarPlaced()
 
-            assertEquals(MushafEvent.ShowShowcase(topBar), awaitItem())
-        }
+        assertEquals(ShowcaseStep.SuraName, viewModel.uiState.value.showcase)
     }
 
     @Test
-    fun `a later placement of the top bar shows no showcase`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `showing a step marks it seen under the old showcase key`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
-        viewModel.events.test {
-            viewModel.onTopBarPlaced(topBar)
-            awaitItem()
 
-            viewModel.onTopBarPlaced(topBar)
+        viewModel.onTopBarPlaced()
 
-            expectNoEvents()
-        }
+        assertTrue(seenShowcases.getBoolean("sura_name_showcase", false))
     }
 
     @Test
-    fun `a new reader view shows the showcase again`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `tapping the sura name step shows the page step`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
-        viewModel.events.test {
-            viewModel.onTopBarPlaced(topBar)
-            awaitItem()
+        viewModel.onTopBarPlaced()
 
-            viewModel.onReaderViewCreated()
-            viewModel.onTopBarPlaced(topBar)
+        viewModel.onShowcaseTapped()
 
-            assertEquals(MushafEvent.ShowShowcase(topBar), awaitItem())
-        }
+        assertEquals(ShowcaseStep.Page, viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `the page step is marked seen under the old showcase key`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+
+        viewModel.onShowcaseTapped()
+
+        assertTrue(seenShowcases.getBoolean("aya_longclick_showcase", false))
+    }
+
+    @Test
+    fun `tapping the page step ends the showcase`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+        viewModel.onShowcaseTapped()
+
+        viewModel.onShowcaseTapped()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a seen sura name step is skipped`() = runTest(mainDispatcherRule.dispatcher) {
+        markSeen(ShowcaseStep.SuraName)
+        val viewModel = createViewModel()
+
+        viewModel.onTopBarPlaced()
+
+        assertEquals(ShowcaseStep.Page, viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a seen page step is skipped after the sura name step`() = runTest(mainDispatcherRule.dispatcher) {
+        markSeen(ShowcaseStep.Page)
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+
+        viewModel.onShowcaseTapped()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `nothing is shown once both steps were seen`() = runTest(mainDispatcherRule.dispatcher) {
+        markSeen(ShowcaseStep.SuraName)
+        markSeen(ShowcaseStep.Page)
+        val viewModel = createViewModel()
+
+        viewModel.onTopBarPlaced()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a later placement of the top bar keeps the step on screen`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+
+        viewModel.onTopBarPlaced()
+
+        assertEquals(ShowcaseStep.SuraName, viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a finished showcase stops reading the seen flags`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+        viewModel.onShowcaseTapped()
+        viewModel.onShowcaseTapped()
+        seenShowcases.edit().clear().apply()
+
+        viewModel.onTopBarPlaced()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a showcase seen in full before stops reading the seen flags`() = runTest(mainDispatcherRule.dispatcher) {
+        markSeen(ShowcaseStep.SuraName)
+        markSeen(ShowcaseStep.Page)
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+        seenShowcases.edit().clear().apply()
+
+        viewModel.onTopBarPlaced()
+
+        assertNull(viewModel.uiState.value.showcase)
     }
 
     // endregion
