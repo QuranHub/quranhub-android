@@ -1,14 +1,6 @@
 package app.quranhub.core.ui.dialogs
 
-import android.app.Dialog
-import android.content.Context
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.view.Window
+import android.app.Application
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,156 +19,51 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.quranhub.R
-import app.quranhub.core.common.util.DialogUtils.adjustDialogSize
 import app.quranhub.core.data.model.ReciterModel
-import app.quranhub.core.ui.dialogs.QuranRecitersDialogFragment.ReciterSelectionListener
 import app.quranhub.core.ui.theme.QuranhubColors
-import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.core.ui.viewmodel.ReciterPickerViewModel
 import app.quranhub.core.ui.viewmodel.ReciterPickerViewModel.ReciterPickerEvent
 import app.quranhub.core.ui.viewmodel.ReciterPickerViewModel.ReciterPickerUiState
+import java.util.UUID
 
-/**
- * A `DialogFragment` that displays the available Quran reciters for the user to choose from.
- *
- *
- * Activities or parent fragments that shows this DialogFragment must implement the
- * [ReciterSelectionListener] interface to handle interaction events.
- * Use the [QuranRecitersDialogFragment.newInstance] factory method to
- * create an instance of this fragment.
- */
-class QuranRecitersDialogFragment : DialogFragment() {
-
-    private var recitationId = 0
-    private var selectedReciterId: String? = null
-    private var reciterSelectionListener: ReciterSelectionListener? = null
-
-    private val viewModel: ReciterPickerViewModel by viewModels {
-        viewModelFactory {
-            initializer {
-                ReciterPickerViewModel(
-                    requireActivity().application, recitationId, selectedReciterId
-                )
-            }
-        }
+/** Lists the reciters of [recitationId]; [onReciterSelected] fires on Select, then the dialog should close. */
+@Composable
+fun QuranRecitersDialog(
+    recitationId: Int,
+    onReciterSelected: (recitationId: Int, reciter: ReciterModel) -> Unit,
+    onDismiss: () -> Unit,
+    selectedReciterId: String? = null,
+) {
+    val application = LocalContext.current.applicationContext as Application
+    val context = LocalContext.current
+    // Keyed per opening: each opening starts fresh, and rotation keeps it.
+    val opening = rememberSaveable { UUID.randomUUID().toString() }
+    val viewModel = viewModel(key = "QuranRecitersDialog:$opening") {
+        ReciterPickerViewModel(application, recitationId, selectedReciterId)
     }
-
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-        reciterSelectionListener = if (context is ReciterSelectionListener) {
-            context
-        } else if (parentFragment is ReciterSelectionListener) {
-            parentFragment as ReciterSelectionListener?
-        } else {
-            throw RuntimeException(
-                "Activities or parent fragments that shows this DialogFragment"
-                        + " must implement ReciterSelectionListener"
-            )
-        }
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        arguments?.let {
-            recitationId = it.getInt(ARG_RECITATION_ID)
-            selectedReciterId = it.getString(ARG_SELECTED_RECITER_ID)
-        }
-    }
-
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val dialog = super.onCreateDialog(savedInstanceState)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        dialog.window!!.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        return dialog
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View = ComposeView(requireContext()).apply {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        setContent {
-            QuranhubTheme {
-                QuranRecitersDialogRoute(
-                    viewModel = viewModel,
-                    onNoReciters = {
-                        Toast.makeText(requireContext(), R.string.no_reciters, Toast.LENGTH_SHORT)
-                            .show()
-                    },
-                    onReciterSelected = { recitationId, reciter ->
-                        reciterSelectionListener!!.onReciterSelected(recitationId, reciter)
-                        dismiss()
-                    },
-                    onBackClick = ::dismiss,
-                )
-            }
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        adjustDialogSize(this)
-    }
-
-    override fun onDetach() {
-        super.onDetach()
-        reciterSelectionListener = null
-    }
-
-    /**
-     * This interface must be implemented by activities or parent fragments that contain this
-     * dialog fragment to allow an interaction in this fragment to be communicated
-     * to the activity or parent fragment.
-     */
-    interface ReciterSelectionListener {
-        fun onReciterSelected(recitationId: Int, reciterModel: ReciterModel)
-    }
-
-    companion object {
-
-        private const val ARG_RECITATION_ID = "ARG_RECITATION_ID"
-        private const val ARG_SELECTED_RECITER_ID = "ARG_SELECTED_RECITER_ID"
-
-        /**
-         * Use this factory method to create a new instance of
-         * this fragment using the provided parameters.
-         *
-         * @param recitationId      A recitation ID as in [Constants.Recitation].
-         * @param selectedReciterId The current selected reciter ID.
-         * @return A new instance of fragment QuranRecitersDialogFragment.
-         */
-        @JvmStatic
-        @JvmOverloads
-        fun newInstance(
-            recitationId: Int,
-            selectedReciterId: String? = null
-        ): QuranRecitersDialogFragment {
-            val recitersDialogFragment = QuranRecitersDialogFragment()
-            val args = Bundle()
-            args.putInt(ARG_RECITATION_ID, recitationId)
-            args.putString(ARG_SELECTED_RECITER_ID, selectedReciterId)
-            recitersDialogFragment.arguments = args
-            return recitersDialogFragment
-        }
+    ScreenFractionDialog(onDismiss, StandardDialogSize) {
+        QuranRecitersDialogRoute(
+            viewModel = viewModel,
+            onNoReciters = { Toast.makeText(context, R.string.no_reciters, Toast.LENGTH_SHORT).show() },
+            onReciterSelected = onReciterSelected,
+            onBackClick = onDismiss,
+        )
     }
 }
 
@@ -190,7 +77,6 @@ private fun QuranRecitersDialogRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
-        // STARTED only, so results and dismiss() never land after onSaveInstanceState.
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.events.collect { event ->
                 when (event) {

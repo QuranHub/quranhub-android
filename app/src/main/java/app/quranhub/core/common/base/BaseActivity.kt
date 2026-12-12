@@ -3,7 +3,6 @@ package app.quranhub.core.common.base
 import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -22,18 +21,5 @@ abstract class BaseActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(initAppLanguage(newBase))
-    }
-
-    fun restart() {
-        if (intent != null) {
-            startActivity(intent)
-            finish()
-        } else {
-            Log.e(TAG, "Couldn't restart the activity!")
-        }
-    }
-
-    companion object {
-        private val TAG = BaseActivity::class.java.simpleName
     }
 }
