@@ -6,6 +6,7 @@ Quran page reader — the app's core feature. Owned by this area: page rendering
 
 - `fragments/MushafFragment.kt` — hosts the `QuranViewPagerAdapter` of `QuranPageFragment`s; wires `MushafViewModel` and the top/bottom bar fragments. Start here when tracing anything.
 - `fragments/QuranPageFragment.kt` — one mushaf page.
+- `geometry/MushafPageGeometry.kt` — page metrics, image scaling, aya hit-testing and highlight lines for the reader (no Android types, JVM-tested). Keep all page geometry math here.
 - `audio_manager/AyaAudioService.kt` — per-aya audio playback service; publishes playback state through `core/common/flowholder/AudioPlaybackStateHolder`.
 
 ## Architecture: MVVM (migration complete)
