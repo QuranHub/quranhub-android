@@ -101,9 +101,9 @@ class MushafPageGeometryTest {
     }
 
     @Test
-    fun `KNOWN ISSUE portrait page taller than its container collapses the image width to 0`() {
+    fun `portrait page taller than its container shrinks its width by the same ratio`() {
         val size = geometry(HAFS_ID, 3).measure(1614, 1205, isPortrait = true)
-        assertEquals(0, size!!.width)
+        assertEquals(ImageSize(807, 1205), size)
     }
 
     @Test
