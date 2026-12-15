@@ -22,7 +22,7 @@ The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully re
 | Package | Role |
 |---------|------|
 | `fragments/` | All screens (13): page reader, Sura/Juz index (`SuraGuz2IndexFragment`), search, tafsir, topics, bookmarks/notes lists, translations library |
-| `ui/` | Compose screens + routes the fragments host: Sura/Juz index, bookmarks, notes (shared list parts in `MushafListParts.kt`) |
+| `ui/` | Compose screens + routes the fragments host: Sura/Juz index, bookmarks, notes, search, topics, topic ayas, tafsir (shared list parts in `MushafListParts.kt`) |
 | `adapter/` | RecyclerView adapters incl. `QuranViewPagerAdapter` |
 | `viewmodel/` | MVVM layer (13 ViewModels, StateFlow-based) |
 | `interactor/` | Shared data-access interfaces + `*Imp` implementations |
@@ -37,7 +37,7 @@ The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully re
 - Cross-fragment/service communication: cross-component signaling flows through typed flow holders — `flowholder/QuranPageClickHolder` (page taps, owned here), `core/common/flowholder/AudioPlaybackStateHolder` (playback state), and `core/common/flowholder/DownloadFinishedHolder` (downloader-service completion; collected with repeatOnLifecycle, no register/unregister pairs). There is no greenrobot EventBus usage in this area.
 - Async: coroutines + Flow only. RxJava and EventBus are removed from the codebase — do not reintroduce them.
 - Search/navigation depends on mushaf topology constants in `core/data/Constants` (aya counts, page mapping) — don't duplicate these.
-- Compose for all new UI; XML is being removed; no new XML layouts (the index, bookmarks and notes screens are Compose in `ui/`; the rest is still XML + ViewBinding until migrated).
+- Compose for all new UI; XML is being removed; no new XML layouts (the index, bookmarks, notes, search, topics and tafsir screens are Compose in `ui/`; the rest is still XML + ViewBinding until migrated).
 - Never import from another `feature/*` package except `Activity` classes for navigation `Intent`s; the host (`feature/main`) alone may reference feature fragments. Shared UI goes in `core/ui`.
 
 ## Anti-patterns

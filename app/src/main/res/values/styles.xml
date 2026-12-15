@@ -60,11 +60,6 @@
 
     <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.Light" />
 
-    <style name="StandardListItemTextAppearance" parent="TextAppearance.AppCompat">
-        <item name="android:textColor">@color/color_primary</item>
-        <item name="android:textSize">@dimen/text_12</item>
-    </style>
-
     <style name="ActionBarTitleTextAppearance">
         <item name="android:textSize">20sp</item>
     </style>
