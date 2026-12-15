@@ -66,7 +66,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Architecture notes (not obvious from filenames)
 
-- Compose for all new UI; XML is being removed; no new XML layouts (remaining screens still use ViewBinding/DataBinding until migrated). Kotlin-only sources.
+- Compose for all new UI; XML is being removed; no new XML layouts (remaining screens still use ViewBinding until migrated; DataBinding is off). Kotlin-only sources.
 - Compose screens: a stateless `XxxScreen(state, onEvent…)` composable plus a thin `XxxRoute(viewModel, …)` that collects the ViewModel's `StateFlow` with `collectAsStateWithLifecycle` and handles one-time Channel events in a `LaunchedEffect` (see `feature/settings/SettingsScreen.kt`). While the host is still a View Activity/Fragment, it returns a `ComposeView`; dialogs stay `DialogFragment`s hosting Compose content (`core/ui/dialogs`).
 - Compose theme: `core/ui/theme/QuranhubTheme.kt` — hand-written Material3 light scheme from the XML colours and the `main_font` (Droid Kufi) typography, light only. Use plain dp/sp, never `dimensionResource(R.dimen._Nsdp)`: sdp is scaled from sw300, so convert at sw360 as `_Nsdp` ≈ `(N × 1.2).dp` rounded (`_16sdp` → `19.dp`), and take text sizes from `values-sw360dp/dimens.xml` (`text_14` → `14.sp`).
 - No DI framework; wiring is manual (ViewModels via `viewModelScope` + factory DSL). Cross-component communication uses explicit, typed flow holders (e.g. `core/common/flowholder/AudioPlaybackStateHolder`, `core/common/flowholder/DownloadFinishedHolder`) — not events or implicit channels. Async uses coroutines + Flows only.

@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.AyaBookmark
 import app.quranhub.core.data.local.entity.BookmarkType
-import app.quranhub.feature.mushaf.dialogs.BookmarkEditDialog
 import app.quranhub.feature.mushaf.interactor.BookmarksInteractor
 import app.quranhub.feature.mushaf.interactor.BookmarksInteractorImp
 import app.quranhub.feature.mushaf.model.DisplayableBookmark
@@ -38,8 +37,15 @@ class BookmarksViewModel @JvmOverloads constructor(
         val isEditMode: Boolean = false,
         val isListEditable: Boolean = false,
         val searchQuery: String = "",
-        val filterType: Int = BookmarkEditDialog.ALL_BOOKMARK_FILTER,
-    )
+        val filterType: Int = ALL_BOOKMARK_FILTER,
+    ) {
+        /** Bookmarks whose aya text contains [searchQuery] and whose type is [filterType]. */
+        val visibleBookmarks: List<DisplayableBookmark>
+            get() = bookmarks.filter {
+                it.ayaContent.orEmpty().contains(searchQuery, ignoreCase = true) &&
+                    (filterType == ALL_BOOKMARK_FILTER || it.bookmarkType == filterType)
+            }
+    }
 
     private val context: Application = application
 
@@ -159,5 +165,9 @@ class BookmarksViewModel @JvmOverloads constructor(
                 _bookmarksEvents.send(BookmarksEvent.ShowError(context.getString(R.string.data_failed)))
             }
         }
+    }
+
+    companion object {
+        const val ALL_BOOKMARK_FILTER = 0
     }
 }

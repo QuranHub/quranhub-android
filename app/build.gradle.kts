@@ -52,7 +52,6 @@ android {
 
     buildFeatures {
         viewBinding = true
-        dataBinding = true
         buildConfig = true
         compose = true
     }
@@ -102,7 +101,6 @@ dependencies {
     implementation(libs.legacy.support.v4)
     implementation(libs.expandabletextview)
     implementation(libs.expandablerecyclerview)
-    implementation(libs.recyclerview.fastscroll)
     implementation(libs.spectrum)
     implementation(libs.viewpager)
     implementation(libs.sdp.android)

@@ -64,7 +64,6 @@ prdownloader = "1.0.2"
 
 recyclerview = "1.4.0"
 
-recyclerviewFastscroll = "2.0.1"
 
 room = "2.8.5"
 
@@ -124,7 +123,6 @@ desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref 
 material = { module = "com.google.android.material:material", version.ref = "material" }
 materialdrawer = { module = "com.mikepenz:materialdrawer", version.ref = "materialdrawer" }
 prdownloader = { module = "com.github.amitshekhariitbhu:PRDownloader", version.ref = "prdownloader" }
-recyclerview-fastscroll = { module = "com.simplecityapps:recyclerview-fastscroll", version.ref = "recyclerviewFastscroll" }
 sdp-android = { module = "com.intuit.sdp:sdp-android", version.ref = "sdpAndroid" }
 ssp-android = { module = "com.intuit.ssp:ssp-android", version.ref = "sspAndroid" }
 spectrum = { module = "com.thebluealliance:spectrum", version.ref = "spectrum" }

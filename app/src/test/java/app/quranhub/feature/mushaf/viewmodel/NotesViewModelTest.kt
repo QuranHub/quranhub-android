@@ -227,6 +227,45 @@ class NotesViewModelTest {
 
     // endregion
 
+    // region visible notes
+
+    private fun typedNote(ayaId: Int, noteType: Int, pureText: String) =
+        displayedNote(ayaId).copy(noteType = noteType, pureText = pureText)
+
+    private val listed = listOf(
+        typedNote(1, noteType = 0, pureText = "In the Name of Allah"),
+        typedNote(2, noteType = 2, pureText = "All praise is for Allah"),
+        typedNote(3, noteType = 2, pureText = "Guide us"),
+    )
+
+    @Test
+    fun `visible notes are all of them without a query or a type`() {
+        assertEquals(listed, NotesUiState(notes = listed).visibleNotes)
+    }
+
+    @Test
+    fun `visible notes are those whose aya text contains the query ignoring case`() {
+        val state = NotesUiState(notes = listed, searchQuery = "allah")
+
+        assertEquals(listOf(1, 2), state.visibleNotes.map { it.ayaId })
+    }
+
+    @Test
+    fun `visible notes are those of the selected type which the filter counts from one`() {
+        val state = NotesUiState(notes = listed, filterType = 3)
+
+        assertEquals(listOf(2, 3), state.visibleNotes.map { it.ayaId })
+    }
+
+    @Test
+    fun `visible notes match both the query and the selected type`() {
+        val state = NotesUiState(notes = listed, searchQuery = "allah", filterType = 3)
+
+        assertEquals(listOf(2), state.visibleNotes.map { it.ayaId })
+    }
+
+    // endregion
+
     // region update and delete
 
     @Test

@@ -20,8 +20,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +48,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.ui.dialogs.OptionsList
+import app.quranhub.core.ui.widget.SearchField
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.onboarding.FirstTimeWizardViewModel.Companion.FIRST_STEP
 import app.quranhub.feature.onboarding.FirstTimeWizardViewModel.Companion.LAST_STEP
@@ -61,7 +59,6 @@ import app.quranhub.feature.onboarding.FirstTimeWizardViewModel.WizardUiState
 private const val STEP_COUNT = 3
 
 private val ControlHighlight = Color(0x33BDBDBD)
-private val HintGrey = Color(0xFFB9C8C3)
 private val StepHintColor = Color(0xFF49454F)
 private val DisabledButton = Color(0xFFE4E4E4)
 private val DropShadow = Color(0x40828282)
@@ -150,7 +147,11 @@ fun FirstTimeWizardScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            SearchField(searchQuery, onSearchQueryChange)
+            SearchField(
+                searchQuery,
+                onSearchQueryChange,
+                Modifier.padding(start = 14.dp, end = 14.dp, bottom = 7.dp),
+            )
         }
         StepProgress(step)
         Text(
@@ -214,39 +215,6 @@ fun FirstTimeWizardScreen(
             )
         }
     }
-}
-
-@Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
-    val textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.Black)
-    BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, bottom = 7.dp),
-        textStyle = textStyle,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-        cursorBrush = SolidColor(QuranhubColors.Accent),
-        decorationBox = { innerTextField ->
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Image(painterResource(R.drawable.advanced_search_grey_ic), contentDescription = null)
-                Box(Modifier.padding(start = 16.dp).weight(1f)) {
-                    if (query.isEmpty()) {
-                        Text(stringResource(R.string.search), color = HintGrey, style = textStyle)
-                    }
-                    innerTextField()
-                }
-            }
-        },
-    )
 }
 
 @Composable
