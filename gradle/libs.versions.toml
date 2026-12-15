@@ -73,7 +73,7 @@ turbine = "1.2.1"
 
 mockk = "1.14.13"
 
-sqliteBundled = "2.6.2"
+sqliteBundled = "2.7.1"
 
 androidxJunit = "1.3.0"
 
