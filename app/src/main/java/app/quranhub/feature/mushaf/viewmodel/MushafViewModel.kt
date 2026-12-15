@@ -1,7 +1,6 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -28,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 class MushafViewModel @JvmOverloads constructor(
     application: Application,
@@ -218,10 +218,10 @@ class MushafViewModel @JvmOverloads constructor(
                 if (pageInfo != null) {
                     _uiState.update { it.copy(pageInfo = pageInfo) }
                 } else {
-                    Log.d(TAG, "loadPageInfo: Page info not found")
+                    Timber.d("loadPageInfo: Page info not found")
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "loadPageInfo: ", e)
+                Timber.e(e, "loadPageInfo: ")
                 _events.send(MushafEvent.ShowMessage(context.getString(R.string.page_info_failed)))
             }
         }
@@ -233,7 +233,7 @@ class MushafViewModel @JvmOverloads constructor(
                 val pageSuras = interactor.getPageSuras()
                 _uiState.update { it.copy(pageSuras = pageSuras) }
             } catch (e: Exception) {
-                Log.e(TAG, "loadPageSuras error", e)
+                Timber.e(e, "loadPageSuras error")
             }
         }
     }
@@ -244,7 +244,7 @@ class MushafViewModel @JvmOverloads constructor(
                 val suraVersesNumbers = interactor.getSuraNumofVerses()
                 _uiState.update { it.copy(suraVersesNumbers = suraVersesNumbers) }
             } catch (e: Exception) {
-                Log.d(TAG, "Failed loadSuraNumofVerses: ")
+                Timber.d("Failed loadSuraNumofVerses: ")
             }
         }
     }
@@ -372,10 +372,10 @@ class MushafViewModel @JvmOverloads constructor(
                 if (tafseer != null) {
                     showTafseer(tafseer)
                 } else {
-                    Log.d(TAG, "getAyaTafseer: Tafseer not found")
+                    Timber.d("getAyaTafseer: Tafseer not found")
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "getAyaTafseer: ", e)
+                Timber.e(e, "getAyaTafseer: ")
                 _events.send(MushafEvent.ShowMessage(context.getString(R.string.page_info_failed)))
             }
         }
@@ -392,7 +392,7 @@ class MushafViewModel @JvmOverloads constructor(
                     showNoBooks()
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "loadTafseerBook error", e)
+                Timber.e(e, "loadTafseerBook error")
                 showNoBooks()
             }
         }
@@ -449,10 +449,10 @@ class MushafViewModel @JvmOverloads constructor(
                 if (interactor.checkAyaHasRecorder(ayaId) != null) {
                     setAudioHasRecorder(true)
                 } else {
-                    Log.d(TAG, "checkAyaHasRecorder: No recorder exist")
+                    Timber.d("checkAyaHasRecorder: No recorder exist")
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "checkAyaHasRecorder: Error", e)
+                Timber.e(e, "checkAyaHasRecorder: Error")
             }
         }
     }
@@ -462,7 +462,7 @@ class MushafViewModel @JvmOverloads constructor(
             try {
                 interactor.saveRecorderPath(ayaId, recorderPath)
             } catch (e: Exception) {
-                Log.e(TAG, "saveRecorderPath error", e)
+                Timber.e(e, "saveRecorderPath error")
             }
         }
     }
@@ -472,7 +472,7 @@ class MushafViewModel @JvmOverloads constructor(
             try {
                 interactor.deleteAyaVoiceRecorder(ayaId)
             } catch (e: Exception) {
-                Log.e(TAG, "deleteAyaVoiceRecorder error", e)
+                Timber.e(e, "deleteAyaVoiceRecorder error")
             }
         }
     }
@@ -485,10 +485,10 @@ class MushafViewModel @JvmOverloads constructor(
                     savedStateHandle[KEY_REPEAT_START_PAGE] = page
                     _events.send(MushafEvent.RepeatStartLoaded(page))
                 } else {
-                    Log.d(TAG, "getFromAyaPage: Aya not found")
+                    Timber.d("getFromAyaPage: Aya not found")
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "getFromAyaPage error", e)
+                Timber.e(e, "getFromAyaPage error")
             }
         }
     }
@@ -500,10 +500,10 @@ class MushafViewModel @JvmOverloads constructor(
                 if (aya != null) {
                     _events.send(MushafEvent.NotificationAyaLoaded(aya))
                 } else {
-                    Log.d(TAG, "getNotificationAya: Aya not found")
+                    Timber.d("getNotificationAya: Aya not found")
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "getNotificationAya error", e)
+                Timber.e(e, "getNotificationAya error")
             }
         }
     }
@@ -539,7 +539,6 @@ class MushafViewModel @JvmOverloads constructor(
     }
 
     companion object {
-        private val TAG = MushafViewModel::class.java.simpleName
         private const val KEY_PAGE = "page"
         private const val SEEK_PAGE_SHOWN_MILLIS = 1000L
         private const val KEY_AUDIO_POPUP_OPEN = "audio_popup_open"

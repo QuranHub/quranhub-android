@@ -1,7 +1,6 @@
 package app.quranhub.feature.mushaf.util
 
 import android.media.MediaRecorder
-import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -11,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import timber.log.Timber
 
 /** Records the microphone to a file. */
 interface VoiceRecorder {
@@ -38,7 +38,7 @@ class MediaVoiceRecorder : VoiceRecorder {
             }
         } catch (e: RuntimeException) {
             // setAudioSource throws when the mic is in use, unpermitted or missing.
-            Log.e(TAG, "Failed to configure audio recorder", e)
+            Timber.e(e, "Failed to configure audio recorder")
             return false
         }
         this.recorder = recorder
@@ -47,7 +47,7 @@ class MediaVoiceRecorder : VoiceRecorder {
             recorder.start()
             true
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to start recording", e)
+            Timber.e(e, "Failed to start recording")
             release()
             false
         }
@@ -57,7 +57,7 @@ class MediaVoiceRecorder : VoiceRecorder {
         try {
             recorder?.stop()
         } catch (e: RuntimeException) {
-            Log.e(TAG, "Failed to stop recording", e)
+            Timber.e(e, "Failed to stop recording")
         }
     }
 
@@ -65,14 +65,13 @@ class MediaVoiceRecorder : VoiceRecorder {
         try {
             recorder?.release()
         } catch (e: RuntimeException) {
-            Log.e(TAG, "Failed to release recorder", e)
+            Timber.e(e, "Failed to release recorder")
         } finally {
             recorder = null
         }
     }
 
     private companion object {
-        val TAG: String = MediaVoiceRecorder::class.java.simpleName
     }
 }
 

@@ -6,12 +6,12 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import app.quranhub.R
 import app.quranhub.feature.main.MainActivity
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import timber.log.Timber
 
 class FcmService : FirebaseMessagingService() {
 
@@ -21,14 +21,14 @@ class FcmService : FirebaseMessagingService() {
      * @param remoteMessage Object representing the message received from Firebase Cloud Messaging.
      */
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
-        Log.d(TAG, "From: ${remoteMessage.from}")
+        Timber.d("From: ${remoteMessage.from}")
 
         if (remoteMessage.data.isNotEmpty()) {
-            Log.d(TAG, "Message data payload: ${remoteMessage.data}")
+            Timber.d("Message data payload: ${remoteMessage.data}")
         }
 
         remoteMessage.notification?.let {
-            Log.d(TAG, "Message Notification Body: ${it.body}")
+            Timber.d("Message Notification Body: ${it.body}")
             showNotification(it)
         }
     }
@@ -73,10 +73,6 @@ class FcmService : FirebaseMessagingService() {
     }
 
     override fun onNewToken(token: String) {
-        Log.d(TAG, "Refreshed token: $token")
-    }
-
-    companion object {
-        private const val TAG = "FcmService"
+        Timber.d("Refreshed token: $token")
     }
 }

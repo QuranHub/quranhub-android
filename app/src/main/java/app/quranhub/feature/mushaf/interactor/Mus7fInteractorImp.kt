@@ -2,7 +2,6 @@ package app.quranhub.feature.mushaf.interactor
 
 import android.content.Context
 import android.os.Environment
-import android.util.Log
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.TranslationDatabase

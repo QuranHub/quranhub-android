@@ -1,7 +1,6 @@
 package app.quranhub.core.data.remote
 
 import android.content.Context
-import android.util.Log
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.util.NetworkUtil
@@ -16,6 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /** What [app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel] needs from a downloader. */
 interface TranslationBookDownloader {
@@ -53,7 +53,7 @@ class TranslationDownloader(
         // TODO refactor to use foreground service
         val downloadUrl = translationBook.fileDownloadPath
         val dbPath = appContext.getDatabasePath(translationBook.databaseName)
-        Log.d(TAG, "download: downloadUrl = $downloadUrl , dbPath = $dbPath")
+        Timber.d("download: downloadUrl = $downloadUrl , dbPath = $dbPath")
 
         // Make sure we have a path to the file
         dbPath.parentFile.mkdirs()
@@ -64,11 +64,11 @@ class TranslationDownloader(
         downloadId = PRDownloader.download(downloadUrl, dbPath.parent, dbPath.name)
             .build()
             .setOnStartOrResumeListener {
-                Log.d(TAG, "setOnStartOrResumeListener: downloadId = $downloadId")
+                Timber.d("setOnStartOrResumeListener: downloadId = $downloadId")
                 callback?.onDownloadStarted(translationBook)
             }
             .setOnCancelListener {
-                Log.d(TAG, "onCancel: downloadId = $downloadId")
+                Timber.d("onCancel: downloadId = $downloadId")
                 // NonCancellable: the cleanup delete must run even when this
                 // downloader's scope is cancelled with it
                 scope.launch {
@@ -90,8 +90,7 @@ class TranslationDownloader(
                 }
                 if (percent != lastReportedPercent) {
                     lastReportedPercent = percent
-                    Log.d(
-                        TAG,
+                    Timber.d(
                         "onProgress: downloadId = $downloadId -> $percent% " +
                             "(${progress.currentBytes}/${progress.totalBytes})"
                     )
@@ -100,7 +99,7 @@ class TranslationDownloader(
             }
             .start(object : OnDownloadListener {
                 override fun onDownloadComplete() {
-                    Log.d(TAG, "PRDownloader: downloadId = $downloadId ->  completed")
+                    Timber.d("PRDownloader: downloadId = $downloadId ->  completed")
                     scope.launch {
                         translationBook.downloadStatus = NetworkUtil.STATUS_DOWNLOADED
                         UserDatabase.getInstance(appContext).translationBookDao.insert(
@@ -111,7 +110,7 @@ class TranslationDownloader(
                 }
 
                 override fun onError(error: Error) {
-                    Log.e(TAG, "PRDownloader: downloadId = $downloadId ->  error")
+                    Timber.e("PRDownloader: downloadId = $downloadId ->  error")
                     scope.launch {
                         withContext(NonCancellable) {
                             UserDatabase.getInstance(appContext).translationBookDao.delete(
@@ -152,7 +151,6 @@ class TranslationDownloader(
     }
 
     companion object {
-        private val TAG = TranslationDownloader::class.java.simpleName
         const val UNKNOWN_PERCENT = -1
         fun cancelAll() {
             PRDownloader.cancelAll()

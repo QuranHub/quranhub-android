@@ -2,14 +2,13 @@ package app.quranhub.core.common.util
 
 import android.content.Context
 import android.content.res.Configuration
-import android.util.Log
 import android.view.View
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import java.util.Locale
+import timber.log.Timber
 
 object LocaleUtils {
 
-    private val TAG = LocaleUtils::class.java.simpleName
 
     @JvmStatic
     val appLanguage: String
@@ -22,7 +21,7 @@ object LocaleUtils {
      */
     @JvmStatic
     fun setAppLanguage(ctx: Context, langCode: String): Context {
-        Log.d(TAG, "Setting app language: $langCode")
+        Timber.d("Setting app language: $langCode")
         val locale = Locale.Builder().setLanguage(langCode).build()
         Locale.setDefault(locale)
         val config = Configuration(ctx.resources.configuration)

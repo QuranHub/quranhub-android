@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import android.util.Log
 import android.widget.Toast
 import androidx.annotation.CallSuper
 import androidx.core.app.NotificationCompat
@@ -25,6 +24,7 @@ import java.io.File
 import java.util.Objects
 import java.util.concurrent.atomic.AtomicInteger
 import androidx.core.content.IntentCompat
+import timber.log.Timber
 
 /**
  * Base class for any download service.
@@ -210,13 +210,13 @@ abstract class PRDownloaderService : Service(), DownloadCallbacks {
         if (skipIfFileExists) {
             val filePath = dirPath + fileName
             if (File(filePath).exists()) {
-                Log.i(TAG, "File '$filePath' already exists. Skipping..")
+                Timber.i("File '$filePath' already exists. Skipping..")
                 return
             }
         }
         val downloadId = Utils.getUniqueId(url, dirPath, fileName)
         if (PRDownloader.getStatus(downloadId) != Status.UNKNOWN) {
-            Log.w(TAG, "Duplicate download request skipped")
+            Timber.w("Duplicate download request skipped")
             return
         }
         downloadCount.incrementAndGet()
@@ -307,7 +307,7 @@ abstract class PRDownloaderService : Service(), DownloadCallbacks {
             ) {
                 // App not in a valid state to start foreground service
                 // (e.g. started from bg)
-                Log.e(TAG, "Foreground service start not allowed")
+                Timber.e("Foreground service start not allowed")
             }
             Toast.makeText(
                 this, R.string.msg_download_service_failed_to_start,
@@ -350,7 +350,7 @@ abstract class PRDownloaderService : Service(), DownloadCallbacks {
      * 6-hour / 24h budget. Must stop promptly or the system crashes the app.
      */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        Log.w(TAG, "dataSync foreground service timed out (startId=$startId, type=$fgsType); stopping")
+        Timber.w("dataSync foreground service timed out (startId=$startId, type=$fgsType); stopping")
         if (downloadCount.get() > 0) cancelAllDownloads()
         stopSelf()
     }
@@ -368,7 +368,6 @@ abstract class PRDownloaderService : Service(), DownloadCallbacks {
     }
 
     companion object {
-        private val TAG = PRDownloaderService::class.java.simpleName
         const val ACTION_DOWNLOAD = "PRDownloaderService.ACTION_DOWNLOAD"
         const val ACTION_CANCEL = "PRDownloaderService.ACTION_CANCEL"
 

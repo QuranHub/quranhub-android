@@ -1,7 +1,6 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -23,6 +22,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import timber.log.Timber
 
 /** The aya at [index] of [page]'s ayas. */
 data class AyaSelection(val page: Int, val index: Int)
@@ -126,7 +126,7 @@ class QuranPageViewModel @JvmOverloads constructor(
                 }
                 resolvePending()
             } catch (e: Exception) {
-                Log.e(TAG, "loadPage error", e)
+                Timber.e(e, "loadPage error")
                 _events.send(QuranPageEvent.ShowMessage(context.getString(R.string.page_info_failed)))
             } finally {
                 loadingPages.remove(page)
@@ -275,7 +275,7 @@ class QuranPageViewModel @JvmOverloads constructor(
                     it.copy(selectedAyaBookmarkType = bookmarkType, selectedAyaNote = note)
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "loadAyaState error", e)
+                Timber.e(e, "loadAyaState error")
             }
         }
     }
@@ -292,7 +292,7 @@ class QuranPageViewModel @JvmOverloads constructor(
                     )
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "insertAyaBookmark error", e)
+                Timber.e(e, "insertAyaBookmark error")
                 _events.send(
                     QuranPageEvent.ShowMessage(
                         context.getString(R.string.insert_bookmark_failed)
@@ -319,7 +319,7 @@ class QuranPageViewModel @JvmOverloads constructor(
                     )
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "addCustomBookmark error", e)
+                Timber.e(e, "addCustomBookmark error")
                 _events.send(
                     QuranPageEvent.ShowMessage(
                         context.getString(R.string.insert_bookmark_failed)
@@ -337,7 +337,7 @@ class QuranPageViewModel @JvmOverloads constructor(
                 val types = quranPageInteractor.getBookmarkTypes()
                 _uiState.update { it.copy(bookmarkTypes = types, bookmarkPicker = BookmarkPicker()) }
             } catch (e: Exception) {
-                Log.e(TAG, "loadBookmarkTypes error", e)
+                Timber.e(e, "loadBookmarkTypes error")
             }
         }
     }
@@ -380,7 +380,7 @@ class QuranPageViewModel @JvmOverloads constructor(
                 quranPageInteractor.removeBookmark(aya.id)
                 _events.send(QuranPageEvent.BookmarkRemoved)
             } catch (e: Exception) {
-                Log.e(TAG, "removeBookmark error", e)
+                Timber.e(e, "removeBookmark error")
                 _events.send(
                     QuranPageEvent.ShowMessage(
                         context.getString(R.string.bookmark_failed_removed)
@@ -398,7 +398,7 @@ class QuranPageViewModel @JvmOverloads constructor(
             try {
                 quranPageInteractor.addNote(note)
             } catch (e: Exception) {
-                Log.e(TAG, "saveNote error", e)
+                Timber.e(e, "saveNote error")
             } finally {
                 setSaving(false)
             }
@@ -410,7 +410,6 @@ class QuranPageViewModel @JvmOverloads constructor(
     }
 
     companion object {
-        private val TAG = QuranPageViewModel::class.java.simpleName
         private const val KEPT_PAGE_DISTANCE = 2
         private const val KEY_SELECTION_PAGE = "selection_page"
         private const val KEY_SELECTION_INDEX = "selection_index"
