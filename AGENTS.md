@@ -77,7 +77,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Testing
 
-JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verifyPaparazziDebug`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). `android.util.Log` calls return defaults instead of throwing (a test-source shadow, see Snapshot tests).
+JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verifyPaparazziDebug`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). Production code logs through Timber, never `android.util.Log` (see Snapshot tests); only debug builds plant a tree, so logging is a no-op in tests.
 
 ### Conventions
 
@@ -92,7 +92,7 @@ JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verif
 ### Snapshot tests (Paparazzi)
 
 - Compose screens and dialogs get Paparazzi snapshot tests, using `snapshotPaparazzi()` / `snapshotPaparazzi(ArabicRtl)` from `testutil/SnapshotTest.kt` (pinned to render at SDK 36 through Paparazzi's environment, since AGP rejects `testOptions.targetSdk` on app modules). Snapshot the stateless `XxxScreen`/content composable, not the route.
-- Snapshot and unit tests share one test JVM. Paparazzi's layoutlib puts a real `android.jar` on the test classpath whose natives are bound only once a Paparazzi rule starts, so `app/src/test/java/android/util/Log.java` and `android/app/Instrumentation.java` shadow the two framework classes unit tests touch (`Log`'s logging methods return defaults, but `Log.isLoggable` stays native and only works after a snapshot test has run, so production code under unit test must not call it; `Instrumentation` has only `getContext`/`getTargetContext`). If a unit test hits `UnsatisfiedLinkError` from another framework class, keep that class out of the test rather than adding more shadows.
+- Snapshot and unit tests share one test JVM. Paparazzi's layoutlib puts a real `android.jar` on the test classpath whose natives are bound only once a Paparazzi rule starts, so any `android.util.Log` call in code under unit test throws `UnsatisfiedLinkError` unless a snapshot test ran first: log through `timber.log.Timber` instead. `app/src/test/java/android/app/Instrumentation.java` shadows the one framework class a test mocks (`UserDatabaseMigrationTest`'s `MigrationTestHelper` needs it; it has only `getContext`/`getTargetContext`). If a unit test hits `UnsatisfiedLinkError` from another framework class, keep that class out of the test rather than adding more shadows.
 - Goldens live in `app/src/test/snapshots/` and are tracked with Git LFS (`.gitattributes`). Record them locally with `./gradlew recordPaparazziDebug` and commit them with the change; CI only verifies. macOS and Linux renders differ by at most one colour level on some edge pixels, within Paparazzi's tolerance, so recording rewrites PNGs whose screen did not change: commit only the goldens of screens you changed or added.
 - CI (`android.yml`) runs `./gradlew build verifyPaparazziDebug`; plain `testDebugUnitTest` runs snapshot tests without comparing them.
 
