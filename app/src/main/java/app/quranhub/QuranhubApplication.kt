@@ -17,7 +17,7 @@ import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderF
 import com.google.firebase.initialize
 import timber.log.Timber
 
-class QuranhubApplication : Application(), SingletonImageLoader.Factory {
+open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()

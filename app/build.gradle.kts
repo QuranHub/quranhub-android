@@ -24,6 +24,9 @@ android {
         targetSdk = libs.versions.targetSdkVersion.get().toInt()
         versionCode = 21
         versionName = "1.10.0"
+
+        testInstrumentationRunner = "app.quranhub.QuranhubTestRunner"
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
     buildTypes {
@@ -40,6 +43,8 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            // Lets tests wipe app data without touching an installed release build.
+            applicationIdSuffix = ".debug"
 
             manifestPlaceholders["enableCrashlytics"] = false
             manifestPlaceholders["enablePerfLogcat"] = true
@@ -67,6 +72,8 @@ android {
     }
 
     testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+        animationsDisabled = true
         unitTests {
             // Framework stubs missing from layoutlib return defaults instead of throwing on the JVM
             isReturnDefaultValues = true
@@ -138,4 +145,11 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.room.testing)
     testImplementation(libs.sqlite.bundled.jvm)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.coil.test)
+    androidTestUtil(libs.androidx.test.orchestrator)
 }

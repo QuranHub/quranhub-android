@@ -1,0 +1,18 @@
+package app.quranhub.testutil
+
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import androidx.test.platform.app.InstrumentationRegistry
+import app.quranhub.core.data.local.prefs.AppPreferencesManager
+
+/** Onboarding finished, coach marks seen and notifications allowed, so the reader opens unobstructed. */
+fun onboarded(context: Context) {
+    AppPreferencesManager.markFirstTimeWizardDone(context)
+    AppPreferencesManager.markShowcaseStepSeen(context, AppPreferencesManager.SHOWCASE_SURA_NAME)
+    AppPreferencesManager.markShowcaseStepSeen(context, AppPreferencesManager.SHOWCASE_AYA_LONG_CLICK)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
