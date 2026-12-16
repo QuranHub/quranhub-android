@@ -32,7 +32,6 @@ import app.quranhub.core.common.flowholder.DownloadFinishedHolder
 import app.quranhub.core.common.util.ScreenUtils.isPortrait
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.SuraVersesNumber
-import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
 import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialog
 import app.quranhub.core.ui.dialogs.QuranRecitersDialog
 import app.quranhub.core.ui.util.appViewModel
@@ -314,7 +313,7 @@ private class ServiceAyaAudioPlayer(private val context: Context) : AyaAudioPlay
 }
 
 private class PrefsReaderAudioSettings(private val context: Context) : ReaderAudioSettings {
-    override val audioPlaying: Boolean get() = getBoolean(context, AyaAudioService.AUDIO_PLAYING, false)
+    override val audioPlaying: Boolean get() = AudioPlaybackStateHolder.audioPlaying
 
     override val reciterId: String? get() = AppPreferencesManager.getReciterSheikhSetting(context)
 }

@@ -53,6 +53,10 @@ object AudioPlaybackStateHolder {
     @Volatile
     var serviceRunning: Boolean = false
 
+    /** True only while the service in this process is playing, not paused. */
+    @Volatile
+    var audioPlaying: Boolean = false
+
     fun update(state: AudioPlaybackState) {
         _state.value = AudioPlaybackUpdate(state, ++seq)
     }
@@ -61,6 +65,7 @@ object AudioPlaybackStateHolder {
     fun reset() {
         seq = 0
         serviceRunning = false
+        audioPlaying = false
         _state.value = AudioPlaybackUpdate(AudioPlaybackState.STOPPED, seq)
     }
 }
