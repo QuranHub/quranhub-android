@@ -56,8 +56,8 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 ## Toolchain & commands
 
 - Java 21 source/target compatibility (CI runs Temurin JDK 25), Gradle 9.9.3 wrapper, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14. compileSdk 37.1 / targetSdk 37 / minSdk 24. Versions live in `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties`; check them there if this line looks stale.
-- Verify changes with `./gradlew build verifyPaparazziDebug` — this is exactly what CI runs (GitHub Actions `android.yml`, master push/PR only). `lint` has `abortOnError = false`, so lint failures don't fail the build.
-- Local unit tests live in `app/src/test` and run with `./gradlew testDebugUnitTest` (also part of `./gradlew build`). The suite is being built up area by area (tracking issue #379). There are no instrumented tests, and CI doesn't run `connectedAndroidTest`. See **Testing** below.
+- Verify changes with `./gradlew build verifyPaparazziDebug assembleDebugAndroidTest` — this is exactly what CI runs (GitHub Actions `android.yml`, master push/PR only). `lint` has `abortOnError = false`, so lint failures don't fail the build.
+- Local unit tests live in `app/src/test` and run with `./gradlew testDebugUnitTest` (also part of `./gradlew build`). The suite is being built up area by area (tracking issue #379). Instrumented tests live in `app/src/androidTest`; CI compiles them but doesn't run them. See **Testing** below.
 
 ## Modules
 
@@ -77,7 +77,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Testing
 
-JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verifyPaparazziDebug`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). Production code logs through Timber, never `android.util.Log` (see Snapshot tests); only debug builds plant a tree, so logging is a no-op in tests.
+JVM unit tests in `app/src/test` (CI runs `./gradlew build verifyPaparazziDebug assembleDebugAndroidTest`), plus instrumented tests in `app/src/androidTest` that run only locally (see Instrumented tests below). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). Production code logs through Timber, never `android.util.Log` (see Snapshot tests); only debug builds plant a tree, so logging is a no-op in tests.
 
 ### Conventions
 
@@ -105,6 +105,15 @@ JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verif
 - `FakeBookmarkDao` / `FakeNoteDao` / `FakeAyaDao` / `FakeHizbQuarterDao` (`FakeDaos.kt`) — in-memory DAOs for interactor tests; build new fakes with `unsupported<Dao>()` delegation so unfaked methods throw.
 
 - `InMemoryUserDatabaseRule` / `aya(...)` (`RoomTestSupport.kt`) — Room DAO tests on the bundled SQLite driver; see Room testing below.
+
+### Instrumented tests (`app/src/androidTest`)
+
+- Run with `./gradlew connectedDebugAndroidTest` on any attached device or emulator (`ANDROID_SERIAL=<serial>` when several are attached). CI only compiles them (`assembleDebugAndroidTest`).
+- Debug builds are `app.quranhub.debug` (`applicationIdSuffix`), so tests never touch an installed release `app.quranhub`. Its Firebase client is in `app/google-services.json`. Anything keyed on the package name (provider authorities) must use `${applicationId}`.
+- `QuranhubTestRunner` swaps in `TestQuranhubApplication`, whose Coil `FakeImageLoaderEngine` returns a blank page for every image, so the reader works offline. `QuranhubApplication` is `open` only for this.
+- AndroidX Test Orchestrator with `clearPackageData` wipes app data before every test. Seed state with `SeedRule` placed outside the compose rule (`RuleChain.outerRule(SeedRule { … }).around(composeRule)`) so it runs before `MainActivity` starts; `testutil/Seeds.kt` holds the shared seeds (`onboarded` skips onboarding and the coach marks and grants notifications).
+- Compose UI Test (`createAndroidComposeRule<MainActivity>`) for app UI; UiAutomator only for system UI. No Espresso, no `Thread.sleep`: wait with `waitUntil…` (5 s timeout).
+- Test method names use snake_case: backtick names with spaces don't compile for Android below API 30.
 
 ### ViewModel seam convention
 
