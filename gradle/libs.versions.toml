@@ -21,7 +21,7 @@ crashlytics = "3.0.8"
 
 firebasePerf = "2.0.2"
 
-coreKtx = "1.19.1"
+coreKtx = "1.20.0"
 
 activityKtx = "1.13.0"
 
