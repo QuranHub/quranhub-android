@@ -2,7 +2,6 @@ package app.quranhub.core.common.util
 
 import android.os.Build
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowInsets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -52,30 +51,6 @@ object InsetsUtils {
         } else {
             ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
                 v.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom)
-                insets
-            }
-        }
-        ViewCompat.requestApplyInsets(view)
-    }
-
-    fun padBottomMarginForNavigationBar(view: View) {
-        val baseMargin = (view.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            view.setOnApplyWindowInsetsListener { v, insets ->
-                (v.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                    lp.bottomMargin = baseMargin +
-                            insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-                    v.layoutParams = lp
-                }
-                insets
-            }
-        } else {
-            ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-                (v.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                    lp.bottomMargin =
-                        baseMargin + insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-                    v.layoutParams = lp
-                }
                 insets
             }
         }
