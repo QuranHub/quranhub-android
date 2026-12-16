@@ -8,12 +8,18 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.DialogFragment
-import app.quranhub.R
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import app.quranhub.core.common.util.DialogUtils.adjustDialogSize
 import app.quranhub.core.data.local.entity.TranslationBook
-import app.quranhub.feature.mushaf.fragments.TranslationsDataFragment
-import app.quranhub.feature.mushaf.fragments.TranslationsDataFragment.TranslationSelectionListener
+import app.quranhub.core.ui.theme.QuranhubTheme
+import app.quranhub.feature.mushaf.ui.TranslationsDialogRoute
+import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel
 
 /**
  * A dialog that displays translation books for a language & allows the user to download & select one.
@@ -37,10 +43,22 @@ import app.quranhub.feature.mushaf.fragments.TranslationsDataFragment.Translatio
  * (tag=trans_dialog). PR #295 migrated OptionsListDialogFragment; this dialog
  * was left on the legacy path.
  */
-class TranslationsDialogFragment : DialogFragment(), TranslationSelectionListener {
+class TranslationsDialogFragment : DialogFragment() {
 
     private var languageCode: String? = null
     private var requestKey: String? = null
+
+    private val viewModel: TranslationsViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                TranslationsViewModel(
+                    requireActivity().application,
+                    languageCode,
+                    savedState = createSavedStateHandle(),
+                )
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,19 +78,12 @@ class TranslationsDialogFragment : DialogFragment(), TranslationSelectionListene
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.dialog_translations, container, false)
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        if (savedInstanceState == null) {
-            val translationsDataFragment = TranslationsDataFragment.newInstance(
-                languageCode
-            )
-            childFragmentManager.beginTransaction()
-                .add(R.id.container_translations_data, translationsDataFragment)
-                .commit()
+    ): View = ComposeView(requireContext()).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        setContent {
+            QuranhubTheme {
+                TranslationsDialogRoute(viewModel, ::onTranslationSelected)
+            }
         }
     }
 
@@ -81,7 +92,7 @@ class TranslationsDialogFragment : DialogFragment(), TranslationSelectionListene
         adjustDialogSize(this)
     }
 
-    override fun onTranslationSelected(translationBook: TranslationBook) {
+    private fun onTranslationSelected(translationBook: TranslationBook) {
         requestKey?.let { key ->
             parentFragmentManager.setFragmentResult(
                 key,
