@@ -32,7 +32,7 @@ androidxAnnotation = "1.11.0"
 firebaseBom = "35.3.0"
 
 # Coil 3.7+ pulls Compose 1.13, which needs compileSdk 37.1.
-coil = "3.6.0"
+coil = "3.7.0"
 timber = "5.0.1"
 
 desugarJdkLibs = "2.1.5"
