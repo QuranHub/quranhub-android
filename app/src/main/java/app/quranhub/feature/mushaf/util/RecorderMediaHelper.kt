@@ -2,12 +2,12 @@ package app.quranhub.feature.mushaf.util
 
 import android.media.MediaPlayer
 import android.os.Handler
-import android.util.Log
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import android.os.Looper
+import timber.log.Timber
 
 class RecorderMediaHelper : RecordingPlayer {
 
@@ -44,7 +44,7 @@ class RecorderMediaHelper : RecordingPlayer {
             mediaPlayer!!.setDataSource(path)
             mediaPlayer!!.prepare()
         } catch (e: IOException) {
-            Log.e(TAG, "Failed to set audio path", e)
+            Timber.e(e, "Failed to set audio path")
         }
         initProgressCallback()
     }
@@ -80,7 +80,7 @@ class RecorderMediaHelper : RecordingPlayer {
             try {
                 mediaPlayer!!.release()
             } catch (e: RuntimeException) {
-                Log.e(TAG, "Failed to release media player", e)
+                Timber.e(e, "Failed to release media player")
             }
             mediaPlayer = null
         }
@@ -152,7 +152,7 @@ class RecorderMediaHelper : RecordingPlayer {
                 try {
                     milliSecondsToTimer(player.currentPosition)
                 } catch (e: IllegalStateException) {
-                    Log.e(TAG, "Failed to read player position", e)
+                    Timber.e(e, "Failed to read player position")
                 }
             }
         }
@@ -184,7 +184,6 @@ class RecorderMediaHelper : RecordingPlayer {
     }
 
     companion object {
-        private val TAG = RecorderMediaHelper::class.java.simpleName
         const val PLAYBACK_POSITION_REFRESH_INTERVAL_MS = 150
         const val TIMER_INTERVAL_MS = 1
     }

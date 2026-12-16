@@ -1,7 +1,6 @@
 package app.quranhub.feature.settings
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.Constants
@@ -19,6 +18,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 class SettingsViewModel @JvmOverloads constructor(
     application: Application,
@@ -91,7 +91,7 @@ class SettingsViewModel @JvmOverloads constructor(
             try {
                 reciterNameLookup(reciterId)
             } catch (e: Exception) {
-                Log.e(TAG, "loadReciterName: ", e)
+                Timber.e(e, "loadReciterName: ")
                 null
             }
         }
@@ -150,7 +150,7 @@ class SettingsViewModel @JvmOverloads constructor(
     }
 
     fun onReciterSelected(reciter: ReciterModel) {
-        Log.d(TAG, "onReciterSelected: reciterId=" + reciter.id)
+        Timber.d("onReciterSelected: reciterId=" + reciter.id)
         AppPreferencesManager.persistReciterSheikhSetting(context, reciter.id)
         _uiState.update {
             it.copy(reciterId = reciter.id, reciterName = reciter.getLocalizedName(context))
@@ -162,8 +162,4 @@ class SettingsViewModel @JvmOverloads constructor(
 
     private fun localizedRecitationName(index: Int): String? =
         Constants.Recitation.NAMES_STR_IDS.getOrNull(index)?.let { context.getString(it) }
-
-    companion object {
-        private val TAG = SettingsViewModel::class.java.simpleName
-    }
 }

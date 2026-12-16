@@ -1,7 +1,6 @@
 package app.quranhub.feature.downloads.viewmodel
 
 import android.app.Application
-import android.util.Log
 import app.quranhub.R
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.util.AudioDownloadsStore
@@ -15,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import app.quranhub.feature.downloads.model.DisplayableDownload
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 class DownloadsSurasViewModel @JvmOverloads constructor(
     application: Application,
@@ -52,7 +52,7 @@ class DownloadsSurasViewModel @JvmOverloads constructor(
                 audioDeletion.deleteSura(recitationId, reciterId, position + 1)
                 refresh()
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to delete sura audio", e)
+                Timber.e(e, "Failed to delete sura audio")
             }
         }
     }
@@ -70,12 +70,8 @@ class DownloadsSurasViewModel @JvmOverloads constructor(
                 audioDownloads.downloadSura(recitationId, reciterId, suraId)
                 emitEvent(DownloadsEvent.DownloadStarted)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to start sura download", e)
+                Timber.e(e, "Failed to start sura download")
             }
         }
-    }
-
-    companion object {
-        private val TAG = DownloadsSurasViewModel::class.java.simpleName
     }
 }

@@ -1,7 +1,6 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -25,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * ViewModel for the translations library screen: merges the local (downloaded)
@@ -141,7 +141,7 @@ class TranslationsViewModel @JvmOverloads constructor(
                         _uiState.update { it.copy(loading = false) }
                     }
             } catch (e: Exception) {
-                Log.e(TAG, "Error fetching translations", e)
+                Timber.e(e, "Error fetching translations")
                 _uiState.update { it.copy(loading = false) }
                 _events.send(TranslationsEvent.FetchFailed)
             }
@@ -177,7 +177,7 @@ class TranslationsViewModel @JvmOverloads constructor(
     }
 
     fun downloadTranslation(translationBook: TranslationBook) {
-        Log.d(TAG, "onDownloadTranslationClick: translationBook = $translationBook")
+        Timber.d("onDownloadTranslationClick: translationBook = $translationBook")
         val downloader = downloaderFactory.create(translationBook, callback)
         downloaders[translationBook.id] = downloader
         updateBook(translationBook.id, NetworkUtil.STATUS_DOWNLOADING, 0)
@@ -185,7 +185,7 @@ class TranslationsViewModel @JvmOverloads constructor(
     }
 
     fun cancelDownload(translationBook: TranslationBook) {
-        Log.d(TAG, "onCancelDownloadTranslationClick: translationBook = $translationBook")
+        Timber.d("onCancelDownloadTranslationClick: translationBook = $translationBook")
         downloaders.remove(translationBook.id)?.cancel()
         updateBook(translationBook.id, NetworkUtil.STATUS_NOT_DOWNLOADED, 0)
     }
@@ -245,7 +245,6 @@ class TranslationsViewModel @JvmOverloads constructor(
     }
 
     companion object {
-        private val TAG = TranslationsViewModel::class.java.simpleName
         private const val KEY_QUERY = "query"
     }
 }

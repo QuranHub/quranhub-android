@@ -1,7 +1,6 @@
 package app.quranhub.core.ui.viewmodel
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.Constants
@@ -23,6 +22,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /**
  * ViewModel for the Quran reciter picker dialog: loads the available reciters
@@ -98,12 +98,12 @@ class ReciterPickerViewModel @JvmOverloads constructor(
                         )
                     }
                 } else {
-                    Log.e(TAG, "The fetched reciters list is empty!")
+                    Timber.e("The fetched reciters list is empty!")
                     _uiState.update { it.copy(loading = false, reciterNames = emptyList()) }
                     _events.send(ReciterPickerEvent.NoReciters)
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Error fetching reciters", e)
+                Timber.e(e, "Error fetching reciters")
 
                 // try to display the downloaded reciters
                 // TODO load from DB only for a selected aya, or page or sura, to guarantee reciter is downloaded
@@ -180,13 +180,9 @@ class ReciterPickerViewModel @JvmOverloads constructor(
                     ReciterPickerEvent.ReciterSelected(recitationId, selectedReciterModel)
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to persist selected reciter", e)
+                Timber.e(e, "Failed to persist selected reciter")
                 _uiState.update { it.copy(isSelectEnabled = true) }
             }
         }
-    }
-
-    companion object {
-        private val TAG = ReciterPickerViewModel::class.java.simpleName
     }
 }

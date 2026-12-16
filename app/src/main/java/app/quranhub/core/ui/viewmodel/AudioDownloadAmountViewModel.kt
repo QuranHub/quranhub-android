@@ -1,7 +1,6 @@
 package app.quranhub.core.ui.viewmodel
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.util.QuranAudioDownloads
@@ -14,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * ViewModel for the Quran audio download-amount dialog: tracks the chosen
@@ -70,13 +70,12 @@ class AudioDownloadAmountViewModel @JvmOverloads constructor(
                 }
                 _events.send(AudioDownloadAmountEvent.DownloadStarted)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to start Quran audio download", e)
+                Timber.e(e, "Failed to start Quran audio download")
             }
         }
     }
 
     companion object {
-        private val TAG = AudioDownloadAmountViewModel::class.java.simpleName
 
         const val OPTION_DOWNLOAD_SURA = 0
         const val OPTION_DOWNLOAD_ALL = 1
