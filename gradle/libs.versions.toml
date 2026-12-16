@@ -25,7 +25,7 @@ coreKtx = "1.20.0"
 
 activityKtx = "1.13.0"
 
-media = "1.0.0"
+media = "1.8.0"
 
 androidxAnnotation = "1.11.0"
 
