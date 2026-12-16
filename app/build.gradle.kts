@@ -79,7 +79,6 @@ dependencies {
 
     // Misc.
     implementation(libs.core.ktx)
-    implementation(libs.appcompat)
     implementation(libs.media)
     implementation(libs.activity.ktx)
     implementation(libs.androidx.annotation)
@@ -89,7 +88,6 @@ dependencies {
     // UI-related
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    implementation(libs.fancyshowcaseview)
 
     // Compose
     implementation(platform(libs.compose.bom))
