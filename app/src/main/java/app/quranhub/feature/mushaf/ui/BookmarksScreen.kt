@@ -66,7 +66,6 @@ import app.quranhub.feature.mushaf.viewmodel.BookmarksViewModel.BookmarksUiState
 import app.quranhub.feature.mushaf.viewmodel.BookmarksViewModel.Companion.ALL_BOOKMARK_FILTER
 
 private val ListDivider = Color(0xFFDDDDDD)
-private const val NO_BOOKMARK = -1
 
 @Composable
 fun BookmarksRoute(
@@ -89,7 +88,6 @@ fun BookmarksRoute(
         }
     }
     var filterDialogOpen by rememberSaveable { mutableStateOf(false) }
-    var editedBookmarkId by rememberSaveable { mutableIntStateOf(NO_BOOKMARK) }
     BookmarksScreen(
         state = state,
         onMenuClick = onMenuClick,
@@ -105,7 +103,7 @@ fun BookmarksRoute(
         onFinishEditClick = viewModel::onFinishEditClicked,
         onBookmarkClick = onBookmarkClick,
         onDeleteClick = { viewModel.deleteBookmark(it.bookmarkId) },
-        onTypeClick = { if (state.bookmarkTypes.isNotEmpty()) editedBookmarkId = it.bookmarkId },
+        onTypeClick = viewModel::onTypeClicked,
     )
     if (filterDialogOpen) {
         BookmarkTypeDialog(
@@ -116,15 +114,13 @@ fun BookmarksRoute(
             onConfirm = viewModel::onFilterTypeSelected,
         )
     }
-    if (editedBookmarkId != NO_BOOKMARK) {
-        val bookmarkId = editedBookmarkId
+    state.typeEdit?.let { edit ->
         BookmarkTypeDialog(
             types = state.bookmarkTypes,
-            // Mirrors the old dialog, which was handed the bookmark id as its preselected type.
-            initialSelection = bookmarkId,
+            initialSelection = edit.bookmarkType,
             isEdit = true,
-            onDismiss = { editedBookmarkId = NO_BOOKMARK },
-            onConfirm = { viewModel.changeBookmarkType(bookmarkId, it) },
+            onDismiss = viewModel::onTypeDialogDismissed,
+            onConfirm = { viewModel.changeBookmarkType(edit.bookmarkId, it) },
         )
     }
 }

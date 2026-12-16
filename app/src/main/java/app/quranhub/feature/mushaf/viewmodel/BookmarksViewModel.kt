@@ -38,6 +38,7 @@ class BookmarksViewModel @JvmOverloads constructor(
         val isListEditable: Boolean = false,
         val searchQuery: String = "",
         val filterType: Int = ALL_BOOKMARK_FILTER,
+        val typeEdit: TypeEdit? = null,
     ) {
         /** Bookmarks whose aya text contains [searchQuery] and whose type is [filterType]. */
         val visibleBookmarks: List<DisplayableBookmark>
@@ -46,6 +47,9 @@ class BookmarksViewModel @JvmOverloads constructor(
                     (filterType == ALL_BOOKMARK_FILTER || it.bookmarkType == filterType)
             }
     }
+
+    /** The bookmark whose type dialog is open, preselected on [bookmarkType]. */
+    data class TypeEdit(val bookmarkId: Int, val bookmarkType: Int)
 
     private val context: Application = application
 
@@ -143,6 +147,15 @@ class BookmarksViewModel @JvmOverloads constructor(
 
     fun onFilterTypeSelected(filterType: Int) {
         _uiState.update { it.copy(filterType = filterType) }
+    }
+
+    fun onTypeClicked(bookmark: DisplayableBookmark) {
+        if (_uiState.value.bookmarkTypes.isEmpty()) return
+        _uiState.update { it.copy(typeEdit = TypeEdit(bookmark.bookmarkId, bookmark.bookmarkType)) }
+    }
+
+    fun onTypeDialogDismissed() {
+        _uiState.update { it.copy(typeEdit = null) }
     }
 
     fun deleteBookmark(bookmarkId: Int) {
