@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -333,17 +334,18 @@ private fun PageSeekbar(state: MushafUiState, onAction: (ReaderAction) -> Unit, 
                 activeTrackColor = QuranhubColors.Accent,
                 inactiveTrackColor = QuranhubColors.DarkGrey,
             )
+            val sliderState = remember { SliderState(trackRange = 1f..Constants.Quran.NUM_OF_PAGES.toFloat()) }
+            sliderState.value = (seekPage ?: state.page).toFloat()
             Slider(
-                value = (seekPage ?: state.page).toFloat(),
+                state = sliderState,
                 onValueChange = { onAction(ReaderAction.Seek(it.toInt())) },
                 onValueChangeFinished = { onAction(ReaderAction.SeekFinished) },
                 modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp).fillMaxWidth().height(14.dp),
-                valueRange = 1f..Constants.Quran.NUM_OF_PAGES.toFloat(),
                 colors = colors,
                 thumb = { Box(Modifier.size(width = 17.dp, height = 14.dp).background(QuranhubColors.Primary, CircleShape)) },
-                track = { sliderState ->
+                track = {
                     SliderDefaults.Track(
-                        sliderState = sliderState,
+                        sliderState = it,
                         modifier = Modifier.height(2.dp),
                         colors = colors,
                         drawStopIndicator = null,
