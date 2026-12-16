@@ -93,7 +93,7 @@ internal fun EditableListToolbar(
             Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ToolbarIcon(R.drawable.ic_menu_white_24dp, null, onMenuClick)
+            ToolbarIcon(R.drawable.ic_menu_white_24dp, stringResource(R.string.menu), onMenuClick)
             Text(
                 title,
                 Modifier.weight(1f).padding(start = 24.dp),

@@ -45,6 +45,7 @@
     <string name="bookmark_filter_header">Según el color del marcador</string>
     <string name="all_bookmark">Todos los marcadores  </string>
     <string name="back">Volver</string>
+    <string name="menu">Menú</string>
     <string name="show">Demostrar </string>
     <string name="msg_no_bookmarks">No hay marcadores disponibles </string>
     <string name="no_internet">Compruebe su conexión a internet</string>

@@ -43,9 +43,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -77,10 +80,13 @@ fun MushafPager(
     modifier: Modifier = Modifier,
     pageContent: @Composable (page: Int) -> Unit,
 ) {
+    val resources = LocalResources.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         HorizontalPager(
             state = pagerState,
-            modifier = modifier,
+            modifier = modifier.semantics {
+                stateDescription = resources.getString(R.string.page_num, (pagerState.currentPage + 1).toString())
+            },
             beyondViewportPageCount = 1,
             key = { it },
         ) { index ->

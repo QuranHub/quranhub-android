@@ -47,6 +47,7 @@
     <string name="bookmark_filter_header">Affichage selon couleur de mise en pause</string>
     <string name="all_bookmark">Toutes les mises en pause</string>
     <string name="back">Retour</string>
+    <string name="menu">Menu</string>
     <string name="show">Voir</string>
     <string name="msg_no_bookmarks">Aucune mise en pause disponible</string>
     <string name="no_internet">Vérifiez votre connexion Internet</string>

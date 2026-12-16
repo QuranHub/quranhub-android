@@ -180,7 +180,7 @@ internal fun TitledSearchToolbar(
         ) {
             ToolbarIcon(
                 R.drawable.ic_menu_white_24dp,
-                null,
+                stringResource(R.string.menu),
                 onMenuClick,
                 if (singleLine) Modifier else Modifier.padding(top = 16.dp),
             )

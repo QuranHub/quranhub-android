@@ -138,7 +138,7 @@ fun TafseerScreen(
                 Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp).height(24.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ToolbarIcon(R.drawable.ic_menu_white_24dp, null, onMenuClick)
+                ToolbarIcon(R.drawable.ic_menu_white_24dp, stringResource(R.string.menu), onMenuClick)
                 ToolbarLabel(languageName, Modifier.padding(start = 12.dp).widthIn(max = 72.dp))
                 FilterButton(R.drawable.filter_more_gold_ic, onLanguageClick)
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {

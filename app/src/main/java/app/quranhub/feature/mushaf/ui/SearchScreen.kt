@@ -105,7 +105,7 @@ fun SearchScreen(
         ListToolbar {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ToolbarIcon(R.drawable.ic_menu_white_24dp, null, onMenuClick)
+                    ToolbarIcon(R.drawable.ic_menu_white_24dp, stringResource(R.string.menu), onMenuClick)
                     Text(
                         stringResource(R.string.search),
                         Modifier.padding(start = 24.dp),

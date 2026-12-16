@@ -185,7 +185,7 @@ private fun TopBar(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BorderlessIcon(R.drawable.ic_menu_dark_24dp, onClick = { onAction(ReaderAction.Menu) })
+            BorderlessIcon(R.drawable.ic_menu_dark_24dp, stringResource(R.string.menu)) { onAction(ReaderAction.Menu) }
             BarTextButton(
                 suraName, TextAlign.Start, { onAction(ReaderAction.Sura) },
                 Modifier.weight(4f).padding(horizontal = 8.dp).onGloballyPositioned { onSuraNamePlaced(it.boundsInWindow()) },
@@ -298,10 +298,15 @@ private fun WithTooltip(text: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BorderlessIcon(@DrawableRes icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun BorderlessIcon(
+    @DrawableRes icon: Int,
+    contentDescription: String? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Image(
         painterResource(icon),
-        contentDescription = null,
+        contentDescription = contentDescription,
         modifier = modifier.clickable(interactionSource = null, indication = ripple(bounded = false), onClick = onClick),
     )
 }
@@ -384,7 +389,7 @@ internal fun TranslationPanelContent(panel: TranslationPanel, onAction: (ReaderA
             )
             BorderlessIcon(
                 R.drawable.ic_close_dialog,
-                Modifier.padding(start = 19.dp, end = 10.dp),
+                modifier = Modifier.padding(start = 19.dp, end = 10.dp),
                 onClick = { onAction(ReaderAction.CloseTranslation) },
             )
         }
@@ -413,7 +418,7 @@ internal fun TranslationPanelContent(panel: TranslationPanel, onAction: (ReaderA
 @Composable
 private fun UnmirroredIcon(@DrawableRes icon: Int, onClick: () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BorderlessIcon(icon, Modifier.padding(top = 10.dp), onClick = onClick)
+        BorderlessIcon(icon, modifier = Modifier.padding(top = 10.dp), onClick = onClick)
     }
 }
 
