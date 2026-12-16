@@ -55,7 +55,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Toolchain & commands
 
-- Java 21 source/target compatibility (CI runs Temurin JDK 25), Gradle 9.9.3 wrapper, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14. compileSdk 37 / targetSdk 37 / minSdk 24. Versions live in `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties`; check them there if this line looks stale.
+- Java 21 source/target compatibility (CI runs Temurin JDK 25), Gradle 9.9.3 wrapper, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14. compileSdk 37.1 / targetSdk 37 / minSdk 24. Versions live in `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties`; check them there if this line looks stale.
 - Verify changes with `./gradlew build verifyPaparazziDebug` — this is exactly what CI runs (GitHub Actions `android.yml`, master push/PR only). `lint` has `abortOnError = false`, so lint failures don't fail the build.
 - Local unit tests live in `app/src/test` and run with `./gradlew testDebugUnitTest` (also part of `./gradlew build`). The suite is being built up area by area (tracking issue #379). There are no instrumented tests, and CI doesn't run `connectedAndroidTest`. See **Testing** below.
 
