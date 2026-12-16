@@ -40,6 +40,8 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            // Lets tests wipe app data without touching an installed release build.
+            applicationIdSuffix = ".debug"
 
             manifestPlaceholders["enableCrashlytics"] = false
             manifestPlaceholders["enablePerfLogcat"] = true
