@@ -3,14 +3,9 @@
     <color name="color_primary">#283e4a</color>
     <color name="color_primary_dark">#001822</color>
     <color name="color_accent">#328cae</color>
-    <color name="color_accent_light">#6abce0</color>
-    <color name="color_accent_dark">#005f7f</color>
     <color name="color_control_highlight">#33BDBDBD</color>
 
     <color name="white_color">@android:color/white</color>
-    <color name="black_color">@android:color/black</color>
-    <color name="dark_grey">#DAA5A5A5</color>
-    <color name="red_color">#dd1452</color>
 
     <color name="aya_shadow_color">#3DB28752</color>
     <color name="aya_shadow_color_night_mode">#3DE8AF6A</color>

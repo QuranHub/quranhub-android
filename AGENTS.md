@@ -16,8 +16,8 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 - `feature/` — one package per feature, depending on `core/` only (never on each other; `feature/main` wires them together):
   - `feature/mushaf` — Quran page reader (see its `AGENTS.md`).
-  - `feature/downloads` — tafsir/translation/audio download lists + manager activity.
-  - `feature/settings` — app settings. Note: `view_mushaf_*` layouts belong here, not to mushaf.
+  - `feature/downloads` — tafsir/translation/audio download lists and the downloads manager screen.
+  - `feature/settings` — app settings.
   - `feature/onboarding` — first-run wizard.
   - `feature/main` — app shell/host: the single `MainActivity`, the Navigation 3 host + drawer, and `MainViewModel` (back stack, launch destination). It is the only package allowed to reference other features (it maps destination keys to their screens).
 - `core/` — shared code, must never import from `feature/`:
@@ -47,7 +47,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 ### Global Invariants
 
 - All UI is Compose; there are no XML layouts, Fragments or ViewBinding, and none may be added. No DI framework.
-- **Thin Android shells (hard rule):** Activities, Fragments, Services, BroadcastReceivers and composables stay thin — they wire inputs and render state. All logic lives in plain Kotlin classes without Android framework types, tested on the plain JVM. Robolectric is not used: if a test seems to need it, the code under test has an Android dependency that belongs behind an interface.
+- **Thin Android shells (hard rule):** The Activity, Services, BroadcastReceivers and composables stay thin — they wire inputs and render state. All logic lives in plain Kotlin classes without Android framework types, tested on the plain JVM. Robolectric is not used: if a test seems to need it, the code under test has an Android dependency that belongs behind an interface.
 - Presentation layer is MVVM: every screen's state lives in a ViewModel exposed as StateFlow, one-time events through Channels; coroutines + Flows are the only async idiom (RxJava, EventBus, and MVP presenters/view-interfaces are fully removed — do not reintroduce them).
 - Asset-backed DBs (`MushafDatabase`, `TranslationDatabase`) keep `@Database(version) = 2`; migrate via the `RoomAsset.databaseBuilder` version argument only.
 - `UserDatabase` schema is exported to committed `app/schemas/` — bump version + export schema on any change.
@@ -67,11 +67,12 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 ## Architecture notes (not obvious from filenames)
 
 - All UI is Compose; `res/` keeps only resources (values, drawables, fonts, `xml/` configs). ViewBinding and DataBinding are off. Kotlin-only sources.
+- One View remains: the reader's first-run showcase (FancyShowCaseView), drawn under the window theme `AppTheme` (`res/values/styles.xml`, a `Theme.AppCompat` child). `appcompat` stays only for it and `BaseActivity` (an `AppCompatActivity`; Settings and Downloads also borrow its back-arrow icon and label); replacing the showcase with a Compose coach mark is the remaining step. The notification-permission snackbar is a Compose `SnackbarHost` in `MainNavHost`, fired by `MainViewModel.notificationPermissionDenied`.
 - Compose screens: a stateless `XxxScreen(state, onEvent…)` composable plus a thin `XxxRoute(viewModel, …)` that collects the ViewModel's `StateFlow` with `collectAsStateWithLifecycle` and handles one-time Channel events in a `LaunchedEffect` (see `feature/settings/SettingsScreen.kt`). Each screen's `XxxDestination` builds its ViewModels (`core/ui/util/appViewModel`, scoped to the Nav3 entry) and calls the route; dialogs are composables sized by `ScreenFractionDialog` and opened from screen state (`core/ui/dialogs`).
-- Compose theme: `core/ui/theme/QuranhubTheme.kt` — hand-written Material3 light scheme from the XML colours and the `main_font` (Droid Kufi) typography, light only. Use plain dp/sp, never `dimensionResource(R.dimen._Nsdp)`: sdp is scaled from sw300, so convert at sw360 as `_Nsdp` ≈ `(N × 1.2).dp` rounded (`_16sdp` → `19.dp`), and take text sizes from `values-sw360dp/dimens.xml` (`text_14` → `14.sp`).
+- Compose theme: `core/ui/theme/QuranhubTheme.kt` — hand-written Material3 light scheme from the XML colours and the `main_font` (Droid Kufi) typography, light only. Use plain dp/sp; there are no dimension resources.
 - No DI framework; wiring is manual (ViewModels via `viewModelScope` + factory DSL). Cross-component communication uses explicit, typed flow holders (e.g. `core/common/flowholder/AudioPlaybackStateHolder`, `core/common/flowholder/DownloadFinishedHolder`) — not events or implicit channels. Async uses coroutines + Flows only.
 - `feature/` is feature-organized (`main` shell, `mushaf`, `settings`, `downloads`, `onboarding`); `core/data` splits into `local` (Room), `remote` (api.quranhub.app REST), `repository`, `service` (FCM, audio downloader).
-- Entry point `QuranhubApplication` is a `MultiDexApplication`. It re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic.
+- Entry point `QuranhubApplication` (also Coil's `SingletonImageLoader.Factory`; `core/common/image/GlideCacheFetcher` serves images from the old Glide disk cache, no Glide dependency) re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic.
 - Firebase: `app/google-services.json` is committed. Crashlytics is toggled via the `enableCrashlytics` manifest placeholder (true in release, false in debug), not by build-type-specific code. Likewise, Firebase Performance's logcat output (`firebase_performance_logcat_enabled`) is driven by the `enablePerfLogcat` placeholder (true in debug, false in release) so release builds don't log from the main thread.
 
 ## Testing
@@ -84,7 +85,7 @@ JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verif
 - **One behavior per test.** Arrange / act / assert; no logic (loops, `if`) in assertions.
 - **Coroutines and Flows:** use `runTest` and Turbine (`flow.test { awaitItem() … }`) for `StateFlow`/`Flow`/`Channel`. Never `Thread.sleep`, `delay` on the real clock, or `runBlocking` in new tests; use the test scheduler (`advanceUntilIdle()`, `runCurrent()`).
 - **Fakes over mocks** for interactors and repositories (they are interfaces): write a small in-memory fake and assert on resulting state. Use MockK only for what can't be faked cheaply (`Application`, framework classes) or to verify an interaction that is itself the behavior.
-- **Not worth testing:** trivial getters/setters and data-class plumbing, Android framework wiring (Activities, Fragments, Services, `onCreate` lifecycles), view/adapter binding code, third-party library behavior. Extract logic out of those into plain classes and test that instead.
+- **Not worth testing:** trivial getters/setters and data-class plumbing, Android framework wiring (the Activity, Services, `onCreate` lifecycles), composable wiring, third-party library behavior. Extract logic out of those into plain classes and test that instead.
 - **Characterize bugs before fixing:** when a test exposes a real bug, pin current behavior in a test whose name starts with `KNOWN ISSUE` (e.g. ``fun `KNOWN ISSUE superseded load emits a spurious failure`()``) and fix the bug in a separate PR, which flips the test to the correct behavior. (Alternatively `@Ignore("#issue")` the desired behavior.)
 - **Mutation-check new tests:** after writing tests for a piece of logic, temporarily break the production code (flip a condition, drop a branch) and confirm at least one test fails; then revert. A test that still passes proves nothing.
 
