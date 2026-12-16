@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.ui
 
+import android.app.Application
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -37,18 +39,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.util.NetworkUtil
 import app.quranhub.core.ui.dialogs.DialogFrame
+import app.quranhub.core.ui.dialogs.ScreenFractionDialog
+import app.quranhub.core.ui.dialogs.StandardDialogSize
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.mushaf.model.DisplayableTranslation
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsEvent
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsUiState
+import java.util.UUID
 
 private val ListDivider = Color(0xFFE0E0E0)
 
@@ -89,8 +96,26 @@ fun TranslationsLibraryScreen(
     }
 }
 
+/** Lists [languageCode]'s translation books; [onTranslationSelected] fires on a downloaded one, then the dialog should close. */
 @Composable
-fun TranslationsDialogRoute(viewModel: TranslationsViewModel, onTranslationSelected: (TranslationBook) -> Unit) {
+fun TranslationsDialog(
+    languageCode: String?,
+    onTranslationSelected: (TranslationBook) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val application = LocalContext.current.applicationContext as Application
+    // Keyed per opening: each opening starts fresh, and rotation keeps it.
+    val opening = rememberSaveable { UUID.randomUUID().toString() }
+    val viewModel = viewModel(key = "TranslationsDialog:$opening") {
+        TranslationsViewModel(application, languageCode, savedState = createSavedStateHandle())
+    }
+    ScreenFractionDialog(onDismiss, StandardDialogSize) {
+        TranslationsDialogRoute(viewModel, onTranslationSelected)
+    }
+}
+
+@Composable
+private fun TranslationsDialogRoute(viewModel: TranslationsViewModel, onTranslationSelected: (TranslationBook) -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TranslationsEvents(viewModel, onTranslationSelected)
     TranslationsDialogContent(state, viewModel::onTranslationClick, viewModel::onActionClick)
@@ -108,7 +133,6 @@ fun TranslationsDialogContent(
     }
 }
 
-/** STARTED only, so a selection never commits a fragment result or dismiss after onSaveInstanceState. */
 @Composable
 private fun TranslationsEvents(viewModel: TranslationsViewModel, onTranslationSelected: (TranslationBook) -> Unit) {
     val context = LocalContext.current

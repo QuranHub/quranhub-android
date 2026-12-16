@@ -1,8 +1,8 @@
 # Settings feature
 
-App settings: `SettingsActivity` (XML toolbar) hosting `SettingsFragment`, whose view is a `ComposeView` showing `SettingsRoute`/`SettingsScreen` (`SettingsScreen.kt`) over `SettingsViewModel`.
+App settings: `SettingsDestination` (top bar + `SettingsRoute`, plus the option and reciter picker dialogs) over `SettingsScreen` (`SettingsScreen.kt`) and `SettingsViewModel`.
 
-- Owned: the settings screen, its composables and ViewModel.
-- Not owned: locale/prefs storage (`core/data`), shared option-picker dialog (`core/ui`), app-wide utils (`core/common`).
-- Settings opens the option pickers and reciter picker as `core/ui` dialogs (`DialogFragment`s with Compose content).
-- Never import from another `feature/*` package except `Activity` classes for navigation `Intent`s.
+- Owned: the settings screen, its top bar, composables and ViewModel.
+- Not owned: locale/prefs storage (`core/data`), shared option/reciter picker dialogs (`core/ui/dialogs`), app-wide utils (`core/common`), navigation (`feature/main`).
+- A language change calls `onAppLanguageChanged`; the host restarts the app and reopens Settings.
+- Never import from another `feature/*` package; navigate through the destination's lambdas.

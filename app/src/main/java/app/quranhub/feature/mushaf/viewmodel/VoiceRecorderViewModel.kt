@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager.getRecitationSetting
+import app.quranhub.feature.mushaf.audio_manager.AyaRecorder
 import app.quranhub.feature.mushaf.util.AyaRecording
 import app.quranhub.feature.mushaf.util.MediaVoiceRecorder
 import app.quranhub.feature.mushaf.util.RecorderMediaHelper
@@ -33,7 +34,7 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
     },
     recorder: VoiceRecorder = MediaVoiceRecorder(),
     newPlayer: () -> RecordingPlayer = ::RecorderMediaHelper,
-) : AndroidViewModel(application) {
+) : AndroidViewModel(application), AyaRecorder {
 
     sealed interface AyaRecorder {
         val ayaId: Int
@@ -65,7 +66,7 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
     private var pendingAyaId: Int? = null
 
     /** Asks for the microphone, then records [ayaId]. */
-    fun requestRecording(ayaId: Int) {
+    override fun requestRecording(ayaId: Int) {
         pendingAyaId = ayaId
         _events.trySend(RecorderEvent.RequestRecordPermission)
     }
@@ -88,7 +89,7 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
     }
 
     /** Opens the player on [ayaId]'s recording; a missing file drops the recording. */
-    fun openPlayer(ayaId: Int) {
+    override fun openPlayer(ayaId: Int) {
         val file = recording.file(ayaId)
         if (!file.exists()) {
             _events.trySend(RecorderEvent.RecordingRemoved(ayaId))

@@ -7,8 +7,6 @@ import android.graphics.Point
 import android.os.Build
 import android.util.Log
 import android.view.View
-import android.view.WindowManager
-import android.view.inputmethod.InputMethodManager
 import app.quranhub.core.data.model.ScreenSize
 
 object ScreenUtils {
@@ -31,13 +29,6 @@ object ScreenUtils {
     @JvmStatic
     fun isPortrait(context: Context): Boolean {
         return getOrientationState(context) == PORTRAIT_STATE
-    }
-
-    @JvmStatic
-    fun dismissKeyboard(context: Context, view: View) {
-        val inputMethodManager =
-            context.getSystemService(Activity.INPUT_METHOD_SERVICE) as InputMethodManager
-        inputMethodManager.hideSoftInputFromWindow(view.windowToken, 0)
     }
 
     /**
@@ -63,21 +54,6 @@ object ScreenUtils {
                     + ", height = " + screenSize.height
         )
         return screenSize
-    }
-
-    /**
-     * Control whether to keep the device's screen turned on and bright or to set it back to normal.
-     *
-     * @param activity current activity instance.
-     * @param enable   whether to enable or disable this feature.
-     */
-    @JvmStatic
-    fun keepScreenOn(activity: Activity, enable: Boolean) {
-        if (enable) {
-            activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else {
-            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
     }
 
     fun isLayoutRtl(view: View): Boolean {

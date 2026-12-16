@@ -51,7 +51,6 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
         buildConfig = true
         compose = true
     }
@@ -94,8 +93,6 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.material)
-    implementation(libs.constraintlayout)
-    implementation(libs.materialdrawer)
     implementation(libs.cardview)
     implementation(libs.recyclerview)
     implementation(libs.legacy.support.v4)
@@ -112,6 +109,10 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.viewmodel.navigation3)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
 
     // Downloads
     implementation(project(":lib:prdownloader-service"))
