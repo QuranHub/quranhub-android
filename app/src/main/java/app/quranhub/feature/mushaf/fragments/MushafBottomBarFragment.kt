@@ -28,7 +28,6 @@ class MushafBottomBarFragment : Fragment() {
     // Shared host ViewModel: the footer wires directly to the mushaf ViewModel
     private val viewModel: MushafViewModel by viewModels({ requireParentFragment() })
 
-    private var quranPageZoomScaleFactor = 1f
     private var footerCallbacks: QuranFooterCallbacks? = null
     private var pageNumText: String? = null
 
@@ -64,6 +63,7 @@ class MushafBottomBarFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
                     setupNightModeButton(state.nightMode)
+                    setupZoomButtons(state.zoom)
                 }
             }
         }
@@ -71,15 +71,14 @@ class MushafBottomBarFragment : Fragment() {
 
     private fun initViews() {
         setupButtonsTooltips()
-        quranPageZoomScaleFactor = viewModel.quranPageZoomScaleFactor
-        setupZoomButtons()
+        setupZoomButtons(viewModel.uiState.value.zoom)
         setupNightModeButton(viewModel.uiState.value.nightMode)
         attachListeners()
     }
 
-    private fun setupZoomButtons() {
-        binding.ibZoomOut.isEnabled = QuranPageZoom.canZoomOut(quranPageZoomScaleFactor)
-        binding.ibZoomIn.isEnabled = QuranPageZoom.canZoomIn(quranPageZoomScaleFactor)
+    private fun setupZoomButtons(zoom: Float) {
+        binding.ibZoomOut.isEnabled = QuranPageZoom.canZoomOut(zoom)
+        binding.ibZoomIn.isEnabled = QuranPageZoom.canZoomIn(zoom)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -89,20 +88,8 @@ class MushafBottomBarFragment : Fragment() {
         }
         binding.quranSearchIb.setOnClickListener { onQuranSearchClick() }
         binding.quranNightModeIb.setOnClickListener { onQuranNightModeClick() }
-        binding.ibZoomIn.setOnClickListener { zoomIn() }
-        binding.ibZoomOut.setOnClickListener { zoomOut() }
-    }
-
-    private fun zoomIn() {
-        quranPageZoomScaleFactor = QuranPageZoom.zoomIn(quranPageZoomScaleFactor)
-        setupZoomButtons()
-        footerCallbacks!!.updateQuranPageZoomScale(quranPageZoomScaleFactor)
-    }
-
-    private fun zoomOut() {
-        quranPageZoomScaleFactor = QuranPageZoom.zoomOut(quranPageZoomScaleFactor)
-        setupZoomButtons()
-        footerCallbacks!!.updateQuranPageZoomScale(quranPageZoomScaleFactor)
+        binding.ibZoomIn.setOnClickListener { viewModel.zoomIn() }
+        binding.ibZoomOut.setOnClickListener { viewModel.zoomOut() }
     }
 
     private fun setupButtonsTooltips() {
@@ -150,7 +137,6 @@ class MushafBottomBarFragment : Fragment() {
 
     interface QuranFooterCallbacks {
         fun openSearchFragment()
-        fun updateQuranPageZoomScale(zoomScaleFactor: Float)
     }
 
     companion object {

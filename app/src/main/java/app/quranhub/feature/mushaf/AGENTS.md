@@ -4,8 +4,8 @@ Quran page reader — the app's core feature. Owned by this area: page rendering
 
 ## Entry Points
 
-- `fragments/MushafFragment.kt` — hosts the `QuranViewPagerAdapter` of `QuranPageFragment`s; wires `MushafViewModel` and the top/bottom bar fragments. Start here when tracing anything.
-- `fragments/QuranPageFragment.kt` — one mushaf page.
+- `fragments/MushafFragment.kt` — hosts the Compose pager (`ui/MushafReader.kt`); wires `MushafViewModel` (page, zoom, night mode), `QuranPageViewModel` (page ayas, selection, audio steps), the aya dialogs and audio, and the top/bottom bar fragments. Start here when tracing anything.
+- `ui/QuranPage.kt` — one mushaf page (image via Coil, drawn aya highlight, night inversion, zoom) and `MushafPager`, a right-to-left `HorizontalPager` where index = page - 1.
 - `geometry/MushafPageGeometry.kt` — page metrics, image scaling, aya hit-testing and highlight lines for the reader (no Android types, JVM-tested). Keep all page geometry math here.
 - `audio_manager/AyaAudioService.kt` — per-aya audio playback service; publishes playback state through `core/common/flowholder/AudioPlaybackStateHolder`.
 
@@ -21,23 +21,23 @@ The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully re
 
 | Package | Role |
 |---------|------|
-| `fragments/` | All screens (12): page reader, Sura/Juz index (`SuraGuz2IndexFragment`), search, tafsir, topics, bookmarks/notes lists, translations library |
-| `ui/` | Compose screens + routes the fragments host: Sura/Juz index, bookmarks, notes, search, topics, topic ayas, tafsir, translations library and picker dialog (shared list parts in `MushafListParts.kt`) |
-| `adapter/` | RecyclerView adapters incl. `QuranViewPagerAdapter` |
+| `fragments/` | All screens (11): page reader, Sura/Juz index (`SuraGuz2IndexFragment`), search, tafsir, topics, bookmarks/notes lists, translations library |
+| `ui/` | Compose screens + routes the fragments host: reader pager and page, Sura/Juz index, bookmarks, notes, search, topics, topic ayas, tafsir, translations library and picker dialog (shared list parts in `MushafListParts.kt`) |
+| `adapter/` | RecyclerView adapters for the bookmark-type and filter lists |
 | `viewmodel/` | MVVM layer (13 ViewModels, StateFlow-based) |
 | `interactor/` | Shared data-access interfaces + `*Imp` implementations |
 | `model/` | UI models (mappers from Room entities live near their consumer) |
 | `dialogs/` | Aya actions/bookmark/note/recorder/tafsir/translation picker dialogs |
 | `audio_manager/` | `AyaAudioService`, repeat config |
-| `listener/`, `flowholder/`, `util/` | Callback interfaces, page-click flow holder, mushaf-only helpers (`RecorderMediaHelper`, `FragmentUtils`, `ImageUtil`, `IntentUtils`) |
+| `listener/`, `util/` | Callback interfaces, mushaf-only helpers (`RecorderMediaHelper`, `IntentUtils`) |
 
 ## Contracts & Invariants
 
 - Data access always goes through `interactor/*` interfaces; never import `core.data.local.db` DAOs into fragments/adapters.
-- Cross-fragment/service communication: cross-component signaling flows through typed flow holders — `flowholder/QuranPageClickHolder` (page taps, owned here), `core/common/flowholder/AudioPlaybackStateHolder` (playback state), and `core/common/flowholder/DownloadFinishedHolder` (downloader-service completion; collected with repeatOnLifecycle, no register/unregister pairs). There is no greenrobot EventBus usage in this area.
+- Cross-fragment/service communication: cross-component signaling flows through typed flow holders — `core/common/flowholder/AudioPlaybackStateHolder` (playback state), and `core/common/flowholder/DownloadFinishedHolder` (downloader-service completion; collected with repeatOnLifecycle, no register/unregister pairs). There is no greenrobot EventBus usage in this area.
 - Async: coroutines + Flow only. RxJava and EventBus are removed from the codebase — do not reintroduce them.
 - Search/navigation depends on mushaf topology constants in `core/data/Constants` (aya counts, page mapping) — don't duplicate these.
-- Compose for all new UI; XML is being removed; no new XML layouts (the index, bookmarks, notes, search, topics, tafsir and translations screens are Compose in `ui/`; the rest is still XML + ViewBinding until migrated).
+- Compose for all new UI; XML is being removed; no new XML layouts (the index, bookmarks, notes, search, topics, tafsir and translations screens and the reader pages are Compose in `ui/`; the rest is still XML + ViewBinding until migrated).
 - Never import from another `feature/*` package except `Activity` classes for navigation `Intent`s; the host (`feature/main`) alone may reference feature fragments. Shared UI goes in `core/ui`.
 
 ## Anti-patterns

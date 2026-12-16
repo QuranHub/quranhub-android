@@ -137,7 +137,7 @@ class MushafPageGeometryTest {
 
     @Test
     fun `touch below every aya selects nothing`() {
-        assertEquals(-1, hafsPage3().hitTest(listOf(ayaA, ayaB), 900, 1000))
+        assertNull(hafsPage3().hitTest(listOf(ayaA, ayaB), 900, 1000))
     }
 
     @Test
@@ -162,6 +162,17 @@ class MushafPageGeometryTest {
     @Test
     fun `actions menu sits a line and a fifth below the top of the aya line`() {
         assertEquals(488, hafsPage3().actionsMenuOffsetY(ayaB))
+    }
+
+    @Test
+    fun `actions menu y is the aya's menu offset below the image top less the status bar`() {
+        // ceil(25 * 2.625) = 66
+        assertEquals(300 - 66 + 488, hafsPage3().actionsMenuY(imageTop = 300, density = 2.625f, aya = ayaB))
+    }
+
+    @Test
+    fun `actions menu y without an aya sits at the image top less the status bar`() {
+        assertEquals(300 - 66, hafsPage3().actionsMenuY(imageTop = 300, density = 2.625f, aya = null))
     }
 
     @Test

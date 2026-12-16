@@ -3,8 +3,10 @@ package app.quranhub.feature.mushaf.viewmodel
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.quranhub.R
+import app.quranhub.core.common.util.QuranPageZoom
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.TranslationBook
@@ -24,8 +26,13 @@ import kotlinx.coroutines.launch
 
 class MushafViewModel @JvmOverloads constructor(
     application: Application,
-    private val interactor: Mus7fInteractor = Mus7fInteractorImp(application)
+    private val interactor: Mus7fInteractor = Mus7fInteractorImp(application),
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : AndroidViewModel(application) {
+
+    // SavedStateViewModelFactory needs this exact signature, or the bar fragments' VM starts on page 1.
+    constructor(application: Application, savedStateHandle: SavedStateHandle) :
+        this(application, Mus7fInteractorImp(application), savedStateHandle)
 
     sealed interface MushafEvent {
         data class AyaTafseerLoaded(val tafseer: String) : MushafEvent
@@ -35,9 +42,18 @@ class MushafViewModel @JvmOverloads constructor(
         data class FromAyaPageLoaded(val page: Int) : MushafEvent
         data class NotificationAyaLoaded(val aya: Aya) : MushafEvent
         data class ShowMessage(val message: String) : MushafEvent
+        data class PageChanged(val page: Int) : MushafEvent
     }
 
+    /** Where the pager should scroll to catch up with the reader's page. */
+    data class PagerScroll(val page: Int, val animate: Boolean)
+
     data class MushafUiState(
+        val page: Int,
+        val animatePageChange: Boolean = false,
+        /** False while the pager has yet to come to rest on [page]. */
+        val pageSettled: Boolean = false,
+        val zoom: Float,
         val pageInfo: QuranPageInfo? = null,
         // 2D list including suras numbers in each page
         val pageSuras: ArrayList<ArrayList<Int>>? = null,
@@ -48,26 +64,89 @@ class MushafViewModel @JvmOverloads constructor(
 
     private val context: Application = application
 
-    private val _uiState =
-        MutableStateFlow(MushafUiState(nightMode = AppPreferencesManager.getNightModeSetting(application)))
+    private val _uiState = MutableStateFlow(
+        MushafUiState(
+            page = savedStateHandle[KEY_PAGE] ?: savedStateHandle[ARG_INIT_PAGE] ?: 1,
+            zoom = AppPreferencesManager.getQuranPageZoomScaleSetting(application),
+            nightMode = AppPreferencesManager.getNightModeSetting(application),
+        )
+    )
     val uiState: StateFlow<MushafUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<MushafEvent>(Channel.BUFFERED)
     val events: Flow<MushafEvent> = _events.receiveAsFlow()
 
-    val quranPageZoomScaleFactor: Float
-        get() = AppPreferencesManager.getQuranPageZoomScaleSetting(context)
-
     init {
+        onPageShown(_uiState.value.page)
         loadPageSuras()
         loadSuraNumofVerses()
     }
 
-    fun loadPageInfo(currentPage: Int) {
-        val adjustedPage = Constants.Quran.NUM_OF_PAGES - currentPage
+    // A page the pager must reach before its settled pages count as the reader's page again.
+    private var pendingPage: Int? = null
+
+    /** Moves the reader to [page], e.g. for audio, the seekbar or a notification. */
+    fun goToPage(page: Int, animate: Boolean) {
+        val target = page.coerceIn(1, Constants.Quran.NUM_OF_PAGES)
+        if (target == _uiState.value.page) return
+        pendingPage = target
+        _uiState.update { it.copy(pageSettled = false) }
+        changePage(target, animate)
+    }
+
+    /** A new pager starts on a page of its own, which may lag behind the reader's page. */
+    fun onPagerAttached() {
+        pendingPage = _uiState.value.page
+        _uiState.update { it.copy(pageSettled = false) }
+    }
+
+    /** The user took over the pager, so wherever it settles next is the reader's page. */
+    fun onPagerDragged() {
+        pendingPage = null
+    }
+
+    /** The pager came to rest on [page]. */
+    fun onPageSettled(page: Int) {
+        val pending = pendingPage
+        if (pending != null && page != pending) return
+        pendingPage = null
+        changePage(page, animate = false)
+        _uiState.update { it.copy(pageSettled = true) }
+    }
+
+    /** The scroll that brings a pager showing [pagerPage] to the reader's page, or null when it is there. */
+    fun pagerScroll(pagerPage: Int): PagerScroll? {
+        val state = _uiState.value
+        if (pagerPage == state.page) return null
+        return PagerScroll(state.page, state.animatePageChange)
+    }
+
+    private fun changePage(page: Int, animate: Boolean) {
+        if (page == _uiState.value.page) return
+        _uiState.update { it.copy(page = page, animatePageChange = animate) }
+        _events.trySend(MushafEvent.PageChanged(page))
+        onPageShown(page)
+    }
+
+    private fun onPageShown(page: Int) {
+        savedStateHandle[KEY_PAGE] = page
+        AppPreferencesManager.persistLastReadPage(context, page)
+        loadPageInfo(page)
+    }
+
+    fun zoomIn() = setZoom(QuranPageZoom.zoomIn(_uiState.value.zoom))
+
+    fun zoomOut() = setZoom(QuranPageZoom.zoomOut(_uiState.value.zoom))
+
+    private fun setZoom(zoom: Float) {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, zoom)
+        _uiState.update { it.copy(zoom = zoom) }
+    }
+
+    private fun loadPageInfo(page: Int) {
         viewModelScope.launch {
             try {
-                val pageInfo = interactor.getPageInfo(adjustedPage)
+                val pageInfo = interactor.getPageInfo(page)
                 if (pageInfo != null) {
                     _uiState.update { it.copy(pageInfo = pageInfo) }
                 } else {
@@ -219,5 +298,9 @@ class MushafViewModel @JvmOverloads constructor(
 
     companion object {
         private val TAG = MushafViewModel::class.java.simpleName
+        private const val KEY_PAGE = "page"
+
+        /** The fragment argument holding the page the reader opens on. */
+        const val ARG_INIT_PAGE = "ARG_INIT_PAGE"
     }
 }

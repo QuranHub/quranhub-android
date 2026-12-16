@@ -26,8 +26,8 @@ class MainViewModelTest {
     private val application = InMemoryPreferencesApplication()
     private val viewModel = MainViewModel(application)
 
-    private fun storeLastOpenIndex(index: Int) =
-        SharedPrefsUtils.saveInteger(application, "last_open_page", index)
+    private fun storeLastReadPage(page: Int) =
+        AppPreferencesManager.persistLastReadPage(application, page)
 
     private fun storeNotificationAya(ayaId: Int) =
         SharedPrefsUtils.saveInteger(application, AyaAudioService.AYA_ID_KEY, ayaId)
@@ -89,7 +89,7 @@ class MainViewModelTest {
     fun `a notification launch wins over the last read page setting`() =
         runTest(mainDispatcherRule.dispatcher) {
             setLastReadPageSetting(true)
-            storeLastOpenIndex(10)
+            storeLastReadPage(594)
             storeNotificationAya(5)
 
             assertEquals(LaunchDestination.Notification(5), destinationFor(fromNotification = true))
@@ -99,7 +99,7 @@ class MainViewModelTest {
     fun `a running audio service wins over the last read page setting`() =
         runTest(mainDispatcherRule.dispatcher) {
             setLastReadPageSetting(true)
-            storeLastOpenIndex(10)
+            storeLastReadPage(594)
             storeServiceRunning(true)
 
             assertEquals(LaunchDestination.Notification(1), destinationFor(fromNotification = false))
@@ -112,22 +112,21 @@ class MainViewModelTest {
     @Test
     fun `last read page opens page one when no page was stored yet`() =
         runTest(mainDispatcherRule.dispatcher) {
-            // The stored value is an inverted index; the default NUM_OF_PAGES - 1 maps to page 1.
             assertEquals(LaunchDestination.LastReadPage(1), destinationFor(fromNotification = false))
         }
 
     @Test
     fun `last read page is enabled by default`() =
         runTest(mainDispatcherRule.dispatcher) {
-            storeLastOpenIndex(100)
+            storeLastReadPage(504)
 
             assertEquals(LaunchDestination.LastReadPage(504), destinationFor(fromNotification = false))
         }
 
     @Test
-    fun `stored index 0 maps to the last page`() =
+    fun `the last page can be the last read page`() =
         runTest(mainDispatcherRule.dispatcher) {
-            storeLastOpenIndex(0)
+            storeLastReadPage(Constants.Quran.NUM_OF_PAGES)
 
             assertEquals(
                 LaunchDestination.LastReadPage(Constants.Quran.NUM_OF_PAGES),
@@ -136,17 +135,9 @@ class MainViewModelTest {
         }
 
     @Test
-    fun `stored index of the last position maps to page one`() =
+    fun `a stored legacy pager index opens its page`() =
         runTest(mainDispatcherRule.dispatcher) {
-            storeLastOpenIndex(Constants.Quran.NUM_OF_PAGES - 1)
-
-            assertEquals(LaunchDestination.LastReadPage(1), destinationFor(fromNotification = false))
-        }
-
-    @Test
-    fun `stored index maps to its inverted page number`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            storeLastOpenIndex(300)
+            SharedPrefsUtils.saveInteger(application, "last_open_page", 300)
 
             assertEquals(LaunchDestination.LastReadPage(304), destinationFor(fromNotification = false))
         }
@@ -155,7 +146,7 @@ class MainViewModelTest {
     fun `with the last read page setting off the mushaf opens from the start`() =
         runTest(mainDispatcherRule.dispatcher) {
             setLastReadPageSetting(false)
-            storeLastOpenIndex(300)
+            storeLastReadPage(304)
 
             assertEquals(LaunchDestination.Mushaf, destinationFor(fromNotification = false))
         }
@@ -169,7 +160,7 @@ class MainViewModelTest {
             assertEquals(LaunchDestination.Mushaf, destinationFor(fromNotification = false))
 
             setLastReadPageSetting(true)
-            storeLastOpenIndex(200)
+            storeLastReadPage(404)
 
             assertEquals(LaunchDestination.LastReadPage(404), destinationFor(fromNotification = false))
         }
