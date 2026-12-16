@@ -1,23 +1,17 @@
 package app.quranhub.feature.mushaf.fragments
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.core.content.ContextCompat
-import androidx.core.os.BundleCompat
-import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -31,7 +25,6 @@ import app.quranhub.R
 import app.quranhub.core.common.flowholder.AudioPlaybackState
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.flowholder.DownloadFinishedHolder
-import app.quranhub.core.common.util.ScreenUtils
 import app.quranhub.core.common.util.ScreenUtils.isPortrait
 import app.quranhub.core.common.util.ScreenUtils.keepScreenOn
 import app.quranhub.core.data.local.entity.Aya
@@ -51,41 +44,24 @@ import app.quranhub.feature.main.MainActivity
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.audio_manager.AyaStep
 import app.quranhub.feature.mushaf.audio_manager.SharedRepeatModel
-import app.quranhub.feature.mushaf.dialogs.AddBookmarkDialog
-import app.quranhub.feature.mushaf.dialogs.AddNoteDialog
-import app.quranhub.feature.mushaf.dialogs.AddNoteDialog.AddNoteListener
-import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog
-import app.quranhub.feature.mushaf.dialogs.AyaActionsDialog.AyaPropertiesListener
-import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog
-import app.quranhub.feature.mushaf.dialogs.AyaRecorderDialog.StopRecordingListener
-import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog
-import app.quranhub.feature.mushaf.dialogs.AyaRecorderPlayerDialog.AyaRecorderPlayerListener
-import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.AyaRepeatListener
-import app.quranhub.feature.mushaf.dialogs.AyaRepeatDialogFragment.Companion.getInstance
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment
 import app.quranhub.feature.mushaf.dialogs.TranslationsDialogFragment.Companion.newInstance
 import app.quranhub.feature.mushaf.model.RepeatModel
+import app.quranhub.feature.mushaf.ui.AyaAction
 import app.quranhub.feature.mushaf.ui.MushafReaderRoute
+import app.quranhub.feature.mushaf.ui.NoteEditorRoute
 import app.quranhub.feature.mushaf.ui.ReaderAction
 import app.quranhub.feature.mushaf.util.IntentUtils
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
+import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
+import app.quranhub.feature.mushaf.viewmodel.VoiceRecorderViewModel
 import kotlinx.coroutines.launch
 import me.toptas.fancyshowcase.FancyShowCaseQueue
 import me.toptas.fancyshowcase.FancyShowCaseView
 import me.toptas.fancyshowcase.FocusShape
 
-class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListener, AyaRecorderPlayerListener,
-    AyaRepeatListener, AyaPropertiesListener, AddNoteListener, AudioDownloadListener {
-
-    private val requestRecordingPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-            if (isGranted) {
-                startAyaRecording()
-            } else {
-                Toast.makeText(activity, getString(R.string.accept_perm), Toast.LENGTH_LONG).show()
-            }
-        }
+class MushafFragment : Fragment(), ReciterSelectionListener, AudioDownloadListener {
 
     private val viewModel: MushafViewModel by viewModels()
 
@@ -97,6 +73,9 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         }
     }
 
+    private val recorderViewModel: VoiceRecorderViewModel by viewModels()
+    private val noteEditor: NoteEditorViewModel by viewModels()
+
     private val currentPage: Int get() = viewModel.uiState.value.page
 
     private var initAyaId = 0
@@ -104,7 +83,6 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
     private var suraVersesNumberArrayList: ArrayList<SuraVersesNumber>? = null
     private var selectedAyaAudio: Aya? = null
     private var recitationId = 0
-    private var noteDialogOpen = false
     private var startGroupRepeatPage = 0
     var firstAyaInRepeatGroup = 0
         private set
@@ -118,8 +96,6 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         outState.putInt("start_group_page", startGroupRepeatPage)
         outState.putInt("first_repeat_aya", firstAyaInRepeatGroup)
         outState.putInt("from_sura_downloaded", fromSuraDownloaded)
-        outState.putBoolean("open_note_dialog", noteDialogOpen)
-        outState.putParcelable("selected_note", pageViewModel.uiState.value.selectedAyaNote)
     }
 
     override fun onCreateView(
@@ -135,11 +111,15 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                     MushafReaderRoute(
                         viewModel = viewModel,
                         pageViewModel = pageViewModel,
+                        recorderViewModel = recorderViewModel,
                         recitationId = recitationId,
-                        onAyaLongPressed = ::onAyaLongPressed,
                         onAction = ::onReaderAction,
+                        onAyaAction = ::onAyaAction,
+                        onRecordingSaved = ::onRecordingSaved,
+                        onRecordingRemoved = ::onRecordingRemoved,
                         onTopBarPlaced = viewModel::onTopBarPlaced,
                     )
+                    NoteEditorRoute(noteEditor, ::onNoteSaved, ::onNoteEditorClosed)
                 }
             }
         }
@@ -223,21 +203,18 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
                                 onPageChanged(event.page)
                             is MushafViewModel.MushafEvent.ShowShowcase ->
                                 setupMus7afShowcase(event.topBar)
+                            is MushafViewModel.MushafEvent.StartRepeat ->
+                                onAyasRepeat(event.repeat)
                         }
                     }
                 }
                 launch {
                     pageViewModel.events.collect { event ->
                         when (event) {
-                            is QuranPageViewModel.QuranPageEvent.ShowBookmarkTypePicker ->
-                                showDialog(AddBookmarkDialog(), "AddBookmarkDialog")
-                            is QuranPageViewModel.QuranPageEvent.BookmarkRemoved -> {
-                                (childFragmentManager.findFragmentByTag("AyaActionsDialog") as? DialogFragment)
-                                    ?.dismiss()
+                            is QuranPageViewModel.QuranPageEvent.BookmarkRemoved ->
                                 Toast.makeText(
                                     activity, getString(R.string.bookmark_removed), Toast.LENGTH_SHORT
                                 ).show()
-                            }
                             is QuranPageViewModel.QuranPageEvent.ShowMessage ->
                                 Toast.makeText(activity, event.message, Toast.LENGTH_SHORT).show()
                             is QuranPageViewModel.QuranPageEvent.PlayAya -> {
@@ -259,9 +236,6 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
             fromSuraDownloaded = it.getInt("from_sura_downloaded")
             ayaId = it.getInt("aya_id")
             startGroupRepeatPage = it.getInt("start_group_page")
-            if (it.getBoolean("open_note_dialog")) {
-                openAddNoteDialog(BundleCompat.getParcelable(it, "selected_note", Note::class.java))
-            }
         }
     }
 
@@ -325,7 +299,10 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
             keepScreenOn(requireActivity(), false)
         }
         // A recreated view shows the popup again; leaving the reader closes it.
-        if (!requireActivity().isChangingConfigurations) dismissAudioPopup()
+        if (!requireActivity().isChangingConfigurations) {
+            dismissAudioPopup()
+            onNoteEditorClosed()
+        }
         viewModel.closeTranslation()
     }
 
@@ -364,67 +341,46 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         }
     }
 
-    private fun onAyaLongPressed(page: Int, index: Int?, menuY: Int) {
-        pageViewModel.onLongPress(page, index)
-        if (pageViewModel.selectedAyaOn(page) == null) return
-        val dialog = AyaActionsDialog()
-        dialog.arguments = bundleOf(AyaActionsDialog.ARG_Y_LOCATION to menuY)
-        showDialog(dialog, "AyaActionsDialog")
+    private fun onAyaAction(action: AyaAction) {
+        pageViewModel.dismissActionsMenu()
+        when (action) {
+            AyaAction.Share -> onShareClick()
+            AyaAction.Bookmark -> pageViewModel.onBookmarkAction()
+            AyaAction.Listen -> onListenClick()
+            AyaAction.Tafseer -> onTafseerClick()
+            AyaAction.Note -> onNoteClick()
+        }
     }
 
-    override fun onShareClick() {
+    private fun onShareClick() {
         val aya = pageViewModel.selectedAyaOn(currentPage) ?: return
         startActivity(IntentUtils.getShareIntent(aya.text, requireActivity()))
     }
 
-    override fun onFasilClick() {
-        if (pageViewModel.uiState.value.selectedAyaBookmarkType != null) {
-            pageViewModel.removeBookmark()
-        } else {
-            pageViewModel.loadBookmarkTypes()
-        }
-    }
-
-    override fun onListenClick() {
+    private fun onListenClick() {
         openAyaAudioDialog()
         pageViewModel.selectedAyaOn(currentPage)?.let { checkAyaRecorderState(it.id) }
         playAudioService()
     }
 
-    override fun onTafseerClick() {
+    private fun onTafseerClick() {
         pageViewModel.selectedAyaOn(currentPage)?.let { openTranslationDialog(it) }
     }
 
     @SuppressLint("SourceLockedOrientationActivity")
-    override fun onNoteClick() {
-        if (ScreenUtils.getOrientationState(requireActivity()) == ScreenUtils.PORTRAIT_STATE) {
-            openAddNoteDialog(pageViewModel.uiState.value.selectedAyaNote)
-        } else {
-            noteDialogOpen = true
-        }
+    private fun onNoteClick() {
+        val pageState = pageViewModel.uiState.value
+        noteEditor.open(pageState.selectedAya?.id ?: return, pageState.selectedAyaNote)
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
 
-    private fun openAddNoteDialog(note: Note?) {
-        noteDialogOpen = false
-        val dialog = if (note != null) {
-            AddNoteDialog.getInstance(note)
-        } else {
-            AddNoteDialog.getInstance(pageViewModel.uiState.value.selectedAya?.id ?: return)
-        }
-        showDialog(dialog, "AddNoteDialog")
-    }
-
-    override fun onAddNote(note: Note?, isEditable: Boolean) {
-        requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        if (note != null) {
-            pageViewModel.saveNote(note)
-        }
-        val message = if (isEditable) R.string.note_edited else R.string.note_added
+    private fun onNoteSaved(note: Note, edited: Boolean) {
+        pageViewModel.saveNote(note)
+        val message = if (edited) R.string.note_edited else R.string.note_added
         Toast.makeText(activity, getString(message), Toast.LENGTH_LONG).show()
     }
 
-    override fun onDismissDialog() {
+    private fun onNoteEditorClosed() {
         requireActivity().requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
@@ -491,8 +447,7 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
     }
 
     private fun onClickRepeat() {
-        val repeatDialog = getInstance(suraVersesNumberArrayList, pageViewModel.selectedAyaOn(currentPage))
-        showDialog(repeatDialog, "AyaRepeatDialog")
+        viewModel.openRepeat(pageViewModel.selectedAyaOn(currentPage))
     }
 
     // handle user click to play next or previous aya audio
@@ -547,21 +502,11 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
     }
 
     private fun openAyaRecorderPlayer() {
-        val dialog = AyaRecorderPlayerDialog.getInstance(ayaId)
-        showDialog(dialog, "AyaRecorderPlayerDialog")
+        recorderViewModel.openPlayer(ayaId)
     }
 
     private fun getRecordingPerm() {
-        val permission = Manifest.permission.RECORD_AUDIO
-        if (ContextCompat.checkSelfPermission(
-                requireActivity(),
-                permission
-            ) == PackageManager.PERMISSION_GRANTED
-        ) {
-            startAyaRecording()
-        } else {
-            requestRecordingPermissionLauncher.launch(permission)
-        }
+        recorderViewModel.requestRecording(ayaId)
     }
 
     /**
@@ -583,19 +528,13 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
         dialog.show(fragmentManager, tag)
     }
 
-    // start voice recording of selected aya
-    private fun startAyaRecording() {
-        val recorderDialog = AyaRecorderDialog.getInstance(ayaId)
-        showDialog(recorderDialog, "AyaRecorderDialog")
-    }
-
-    override fun onStopRecording(filePath: String?) {
-        viewModel.saveRecorderPath(ayaId, filePath!!)
+    private fun onRecordingSaved(ayaId: Int, path: String) {
+        viewModel.saveRecorderPath(ayaId, path)
         viewModel.showAudioPopup()
         viewModel.setAudioHasRecorder(true)
     }
 
-    override fun onClickDeleteRecorder() {
+    private fun onRecordingRemoved(ayaId: Int) {
         viewModel.showAudioPopup()
         viewModel.setAudioHasRecorder(false)
         viewModel.deleteAyaVoiceRecorder(ayaId)
@@ -631,10 +570,10 @@ class MushafFragment : Fragment(), StopRecordingListener, ReciterSelectionListen
      *
      * @param repeatModel
      */
-    override fun onAyasRepeat(repeatModel: RepeatModel?) {
+    private fun onAyasRepeat(repeatModel: RepeatModel) {
         SharedRepeatModel.repeatModel = repeatModel
         SharedRepeatModel.isRepeatModelChanged = true
-        firstAyaInRepeatGroup = repeatModel!!.fromAya
+        firstAyaInRepeatGroup = repeatModel.fromAya
         fromSuraDownloaded = repeatModel.fromSura
         viewModel.getFromAyaPage(repeatModel.fromAyaId)
     }

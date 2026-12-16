@@ -175,14 +175,13 @@ class MushafPageGeometryTest {
     }
 
     @Test
-    fun `actions menu y is the aya's menu offset below the image top less the status bar`() {
-        // ceil(25 * 2.625) = 66
-        assertEquals(300 - 66 + 488, hafsPage3().actionsMenuY(imageTop = 300, density = 2.625f, aya = ayaB))
+    fun `actions menu y is the aya's menu offset below the image top`() {
+        assertEquals(300 + 488, hafsPage3().actionsMenuY(imageTop = 300, aya = ayaB))
     }
 
     @Test
-    fun `actions menu y without an aya sits at the image top less the status bar`() {
-        assertEquals(300 - 66, hafsPage3().actionsMenuY(imageTop = 300, density = 2.625f, aya = null))
+    fun `actions menu y without an aya sits at the image top`() {
+        assertEquals(300, hafsPage3().actionsMenuY(imageTop = 300, aya = null))
     }
 
     @Test

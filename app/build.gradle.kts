@@ -99,7 +99,6 @@ dependencies {
     implementation(libs.cardview)
     implementation(libs.recyclerview)
     implementation(libs.legacy.support.v4)
-    implementation(libs.spectrum)
     implementation(libs.sdp.android)
     implementation(libs.ssp.android)
     implementation(libs.fancyshowcaseview)

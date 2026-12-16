@@ -1,5 +1,6 @@
 package app.quranhub.core.ui.widget
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,11 +38,14 @@ fun SearchField(
     modifier: Modifier = Modifier,
     hintColor: Color = HintGrey,
     fontSize: TextUnit = TextUnit.Unspecified,
+    containerColor: Color = Color.White,
+    textColor: Color = Color.Black,
+    @DrawableRes icon: Int = R.drawable.advanced_search_grey_ic,
     onClear: (() -> Unit)? = null,
 ) {
     val verticalPadding = if (onClear != null) 4.dp else 8.dp
     val textStyle = MaterialTheme.typography.bodyMedium.merge(
-        color = Color.Black,
+        color = textColor,
         fontSize = fontSize,
         textDirection = TextDirection.Content,
     )
@@ -57,11 +61,11 @@ fun SearchField(
             Row(
                 Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White)
+                    .background(containerColor)
                     .padding(start = 16.dp, end = 16.dp, top = verticalPadding, bottom = verticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(painterResource(R.drawable.advanced_search_grey_ic), contentDescription = null)
+                Image(painterResource(icon), contentDescription = null)
                 Box(Modifier.padding(start = 16.dp).weight(1f), propagateMinConstraints = true) {
                     if (query.isEmpty()) {
                         Text(stringResource(R.string.search), color = hintColor, style = textStyle)

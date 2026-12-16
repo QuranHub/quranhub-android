@@ -9,7 +9,7 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import android.os.Looper
 
-class RecorderMediaHelper {
+class RecorderMediaHelper : RecordingPlayer {
 
     /** States of the recorded-ayah playback handled by this helper. */
     enum class PlaybackState {
@@ -35,11 +35,11 @@ class RecorderMediaHelper {
         }
     }
 
-    fun setMediaPlayerCallback(mediaPlayerCallback: MediaPlayerCallback?) {
+    override fun setMediaPlayerCallback(mediaPlayerCallback: MediaPlayerCallback?) {
         this.mediaPlayerCallback = mediaPlayerCallback
     }
 
-    fun setAudioPath(path: String?) {
+    override fun setAudioPath(path: String?) {
         try {
             mediaPlayer!!.setDataSource(path)
             mediaPlayer!!.prepare()
@@ -75,7 +75,7 @@ class RecorderMediaHelper {
         }
     }
 
-    fun release() {
+    override fun release() {
         if (mediaPlayer != null) {
             try {
                 mediaPlayer!!.release()
@@ -94,7 +94,7 @@ class RecorderMediaHelper {
         mediaPlayerCallback = null
     }
 
-    fun play() {
+    override fun play() {
         if (mediaPlayer != null && !mediaPlayer!!.isPlaying) {
             mediaPlayer!!.start()
             if (mediaPlayerCallback != null) {
@@ -104,7 +104,7 @@ class RecorderMediaHelper {
         }
     }
 
-    fun pause() {
+    override fun pause() {
         if (mediaPlayer != null && mediaPlayer!!.isPlaying) {
             mediaPlayer!!.pause()
             if (mediaPlayerCallback != null) {
@@ -113,7 +113,7 @@ class RecorderMediaHelper {
         }
     }
 
-    fun seekTo(position: Int) {
+    override fun seekTo(position: Int) {
         if (mediaPlayer != null) {
             mediaPlayer!!.seekTo(position)
         }
@@ -144,7 +144,7 @@ class RecorderMediaHelper {
         )
     }
 
-    fun startUpdatingAudioTime() {
+    override fun startUpdatingAudioTime() {
         if (audioUpdatedTimeTask == null) {
             audioUpdatedTimeTask = Handler(Looper.getMainLooper())
             audioTimeRunnable = Runnable {
@@ -175,9 +175,6 @@ class RecorderMediaHelper {
         }
         audioUpdatedTimeTask!!.postDelayed(audioTimeRunnable!!, 1000)
     }
-
-    val currentPosition: Int
-        get() = mediaPlayer!!.currentPosition
 
     interface MediaPlayerCallback {
         fun onStateChanged(state: PlaybackState)
