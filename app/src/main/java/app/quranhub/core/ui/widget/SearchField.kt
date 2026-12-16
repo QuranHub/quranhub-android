@@ -1,7 +1,9 @@
 package app.quranhub.core.ui.widget
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,9 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.quranhub.R
 import app.quranhub.core.ui.theme.QuranhubColors
@@ -32,8 +37,18 @@ fun SearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     hintColor: Color = HintGrey,
+    fontSize: TextUnit = TextUnit.Unspecified,
+    containerColor: Color = Color.White,
+    textColor: Color = Color.Black,
+    @DrawableRes icon: Int = R.drawable.advanced_search_grey_ic,
+    onClear: (() -> Unit)? = null,
 ) {
-    val textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.Black)
+    val verticalPadding = if (onClear != null) 4.dp else 8.dp
+    val textStyle = MaterialTheme.typography.bodyMedium.merge(
+        color = textColor,
+        fontSize = fontSize,
+        textDirection = TextDirection.Content,
+    )
     BasicTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -46,16 +61,24 @@ fun SearchField(
             Row(
                 Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .background(containerColor)
+                    .padding(start = 16.dp, end = 16.dp, top = verticalPadding, bottom = verticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(painterResource(R.drawable.advanced_search_grey_ic), contentDescription = null)
-                Box(Modifier.padding(start = 16.dp).weight(1f)) {
+                Image(painterResource(icon), contentDescription = null)
+                Box(Modifier.padding(start = 16.dp).weight(1f), propagateMinConstraints = true) {
                     if (query.isEmpty()) {
                         Text(stringResource(R.string.search), color = hintColor, style = textStyle)
                     }
                     innerTextField()
+                }
+                if (onClear != null && query.isNotEmpty()) {
+                    Image(
+                        painterResource(R.drawable.clear_search_delete_gray_small_ic),
+                        contentDescription = stringResource(R.string.search_box_clear),
+                        modifier = Modifier.padding(start = 16.dp).clickable(onClick = onClear),
+                        colorFilter = ColorFilter.tint(QuranhubColors.DarkGrey),
+                    )
                 }
             }
         },

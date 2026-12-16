@@ -16,7 +16,6 @@ import android.media.MediaPlayer.OnCompletionListener
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
-import android.util.Log
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -29,7 +28,6 @@ import app.quranhub.feature.main.MainActivity
 import app.quranhub.feature.mushaf.model.AyaIdInfo
 import app.quranhub.core.data.model.SuraVersesNumber
 import app.quranhub.core.common.util.LocaleUtils.isRTL
-import app.quranhub.core.data.util.SharedPrefsUtils.saveBoolean
 import app.quranhub.core.data.util.SharedPrefsUtils.saveInteger
 import app.quranhub.core.common.flowholder.AudioPlaybackState
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
@@ -44,6 +42,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import android.os.Looper
 import androidx.core.content.IntentCompat
+import timber.log.Timber
 
 class AyaAudioService : BaseService(), OnCompletionListener {
 
@@ -162,7 +161,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
     }
 
     private fun updateNotificationState(isPausd: Boolean) {
-        saveBoolean(this, AUDIO_PLAYING, !isPausd)
+        AudioPlaybackStateHolder.audioPlaying = !isPausd
         if (isPausd) {
             notificationManager!!.notify(NOTIFICATION_ID, pausedNotificationBuilder!!.build())
         } else {
@@ -251,7 +250,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
                 canvas.drawBitmap(logo, (iconWidth / 2).toFloat(), (iconHeight / 2).toFloat(), null)
                 notificationIcon = bitmap
             } catch (oomError: OutOfMemoryError) {
-                Log.d(TAG, "Notification icon OutOfMemoryError")
+                Timber.d("Notification icon OutOfMemoryError")
             }
         }
     }
@@ -263,15 +262,15 @@ class AyaAudioService : BaseService(), OnCompletionListener {
         serviceJob.cancel()
         releaseAudio()
         stopAyaAudioDelay()
-        saveBoolean(this, SERVICE_RUNNING, false)
-        saveBoolean(this, AUDIO_PLAYING, false)
+        AudioPlaybackStateHolder.serviceRunning = false
+        AudioPlaybackStateHolder.audioPlaying = false
     }
 
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
         promoteToForegroundService()
 
         getIntentExtra(intent)
-        Log.d(TAG, "onStartCommand: $currentAyaId")
+        Timber.d("onStartCommand: $currentAyaId")
         setAudioState(intent.action!!)
 
         // we don't want the service to restart if killed
@@ -296,7 +295,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
             ) {
                 // App not in a valid state to start foreground service
                 // (e.g. started from bg)
-                Log.e(TAG, "Foreground service start not allowed")
+                Timber.e("Foreground service start not allowed")
             }
             Toast.makeText(
                 this, R.string.msg_quran_audio_service_failed_to_start,
@@ -330,12 +329,12 @@ class AyaAudioService : BaseService(), OnCompletionListener {
 
     // handle service actions and update audio state depend on sending action
     private fun setAudioState(action: String) {
-        saveBoolean(this, SERVICE_RUNNING, true)
+        AudioPlaybackStateHolder.serviceRunning = true
         if (action == ACTION_PLAY) {
             checkSelectedAyaInRepeat()
             checkAyaAudioDownloaded(currentAyaId)
         } else if (action == ACTION_PAUSE) {
-            Log.d(TAG, "pause $currentAyaId")
+            Timber.d("pause $currentAyaId")
             requestedPlayback = RequestedPlayback.PAUSE
             ayaIdInfoArrayList?.getOrNull(currentAyaId - 1)?.let {
                 updateNotificationContent(true, it)
@@ -344,25 +343,25 @@ class AyaAudioService : BaseService(), OnCompletionListener {
             AudioPlaybackStateHolder.update(AudioPlaybackState.PAUSED)
             pauseAudio()
         } else if (action == ACTION_RESUME) {
-            Log.d(TAG, "resume: $currentAyaId")
+            Timber.d("resume: $currentAyaId")
             requestedPlayback = RequestedPlayback.PLAY
             updateNotificationState(false)
             AudioPlaybackStateHolder.update(AudioPlaybackState.RESUMED)
             playAudio()
         } else if (action == ACTION_NEXT && currentAyaId != Constants.Quran.NUM_OF_VERSES + 1) {
             AudioPlaybackStateHolder.update(AudioPlaybackState.PLAY_NEXT)
-            Log.d(TAG, "next: $currentAyaId")
+            Timber.d("next: $currentAyaId")
             if (fromNotification) ++currentAyaId
             checkSelectedAyaInRepeat()
             checkAyaAudioDownloaded(currentAyaId)
         } else if (action == ACTION_PREVIOUS && currentAyaId != 0) {
             AudioPlaybackStateHolder.update(AudioPlaybackState.PLAY_PREV)
             if (fromNotification) --currentAyaId
-            Log.d(TAG, "prev: $currentAyaId")
+            Timber.d("prev: $currentAyaId")
             checkSelectedAyaInRepeat()
             checkAyaAudioDownloaded(currentAyaId)
         } else if (action == ACTION_STOP) {
-            Log.d(TAG, "stop $currentAyaId")
+            Timber.d("stop $currentAyaId")
             requestedPlayback = RequestedPlayback.STOP
             invalidateLoad()
             AudioPlaybackStateHolder.update(AudioPlaybackState.STOPPED)
@@ -408,7 +407,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
     private fun onAudioPrepared(audioPath: String) {
         currentAudioPath = audioPath
         if (requestedPlayback != RequestedPlayback.PLAY) return
-        saveBoolean(this, AUDIO_PLAYING, true)
+        AudioPlaybackStateHolder.audioPlaying = true
         ayaIdInfoArrayList?.getOrNull(currentAyaId - 1)?.let {
             updateNotificationContent(false, it)
         }
@@ -426,7 +425,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
 
     override fun onCompletion(mp: MediaPlayer) {
         val decision = repeatPolicy.onCompletion(currentAyaId)
-        if (decision !is AyaRepeatPolicy.Decision.None) Log.d(TAG, "completed $currentAyaId")
+        if (decision !is AyaRepeatPolicy.Decision.None) Timber.d("completed $currentAyaId")
         when (decision) {
             AyaRepeatPolicy.Decision.None -> Unit
             is AyaRepeatPolicy.Decision.RepeatAya -> {
@@ -557,7 +556,7 @@ class AyaAudioService : BaseService(), OnCompletionListener {
                 AudioLoadResult.NOT_FOUND ->
                     AudioPlaybackStateHolder.update(AudioPlaybackState.NOT_DOWNLOADED)
                 AudioLoadResult.FAILED ->
-                    Log.d(TAG, "checkFileAudioExist: Exception")
+                    Timber.d("checkFileAudioExist: Exception")
                 AudioLoadResult.PREPARED -> onAudioPrepared(audioPath)
                 AudioLoadResult.SUPERSEDED -> Unit
             }
@@ -591,7 +590,6 @@ class AyaAudioService : BaseService(), OnCompletionListener {
 
     companion object {
 
-        private const val TAG = "AyaAudioService.service"
 
         private const val NOTIFICATION_CHANNEL_ID = "AyaAudioService.NOTIFICATION_CHANNEL_ID"
         private const val NOTIFICATION_ID = 2
@@ -620,8 +618,5 @@ class AyaAudioService : BaseService(), OnCompletionListener {
 
         const val SURA_VERSES_KEY = "SURA_VERSES_KEY"
 
-        const val SERVICE_RUNNING = "SERVICE_RUNNING"
-
-        const val AUDIO_PLAYING = "AUDIO_PLAYING"
     }
 }

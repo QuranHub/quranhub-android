@@ -1,7 +1,6 @@
 package app.quranhub.core.data.local.db
 
 import android.content.Context
-import android.util.Log
 import androidx.room.Room.databaseBuilder
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
@@ -10,6 +9,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import kotlin.concurrent.thread
+import timber.log.Timber
 
 /**
  * Utility class for Room used to create Room databases that can be pre-populated
@@ -20,7 +20,6 @@ import kotlin.concurrent.thread
  */
 object RoomAsset {
 
-    private val TAG = RoomAsset::class.java.simpleName
 
     /**
      * Creates a RoomDatabase.Builder for a pre-populated persistent database. Once a database is
@@ -112,10 +111,10 @@ object RoomAsset {
 
         // If the database already exists with the same version, return
         if (oldVersion == version) { // handle recopying if assets database is updated
-            Log.d(TAG, "Database '$databaseName' already exists with the latest version")
+            Timber.d("Database '$databaseName' already exists with the latest version")
             return
         }
-        Log.d(TAG, "Copying database '$databaseName'...")
+        Timber.d("Copying database '$databaseName'...")
         val dbPath = context.getDatabasePath(databaseName)
 
         // delete old database file if exists
@@ -138,7 +137,7 @@ object RoomAsset {
             inputStream.close()
             sharedPref.edit().putInt(databaseName, version).apply()
         } catch (e: IOException) {
-            Log.d(TAG, "Failed to open file", e)
+            Timber.d(e, "Failed to open file")
             e.printStackTrace()
         }
     }

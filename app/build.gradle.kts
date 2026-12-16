@@ -20,8 +20,6 @@ android {
         targetSdk = libs.versions.targetSdkVersion.get().toInt()
         versionCode = 21
         versionName = "1.10.0"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -51,7 +49,6 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
         buildConfig = true
         compose = true
     }
@@ -82,30 +79,16 @@ dependencies {
 
     // Misc.
     implementation(libs.core.ktx)
-    implementation(libs.appcompat)
+    implementation(libs.timber)
+    implementation(libs.media)
     implementation(libs.activity.ktx)
-    implementation(libs.fragment.ktx)
-    implementation(libs.easypermissions)
     implementation(libs.androidx.annotation)
     implementation(libs.kotlin.parcelize.runtime)
     implementation(libs.kotlinx.coroutines.android)
 
     // UI-related
-    implementation(libs.glide)
-    ksp(libs.glide.ksp)
-    implementation(libs.material)
-    implementation(libs.constraintlayout)
-    implementation(libs.materialdrawer)
-    implementation(libs.cardview)
-    implementation(libs.recyclerview)
-    implementation(libs.legacy.support.v4)
-    implementation(libs.expandabletextview)
-    implementation(libs.expandablerecyclerview)
-    implementation(libs.spectrum)
-    implementation(libs.viewpager)
-    implementation(libs.sdp.android)
-    implementation(libs.ssp.android)
-    implementation(libs.fancyshowcaseview)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 
     // Compose
     implementation(platform(libs.compose.bom))
@@ -116,6 +99,10 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.viewmodel.navigation3)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
 
     // Downloads
     implementation(project(":lib:prdownloader-service"))
@@ -147,6 +134,4 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.room.testing)
     testImplementation(libs.sqlite.bundled.jvm)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.espresso.core)
 }

@@ -81,8 +81,6 @@ class FakeAyaDao(ayas: List<Aya> = emptyList()) : AyaDao by unsupported() {
 
     override suspend fun getAllInPage(pageNum: Int): List<Aya> = ayas.values.filter { it.page == pageNum }
 
-    override fun getPageAya(page: Int, ayaId: Int): Aya? = ayas[ayaId]?.takeIf { it.page == page }
-
     override suspend fun getNoteData(ayaIds: List<Int>): List<MyNoteModel> =
         ayaIds.mapNotNull { ayas[it] }.map { aya ->
             MyNoteModel().apply {

@@ -1,7 +1,6 @@
 package app.quranhub.feature.downloads.viewmodel
 
 import android.app.Application
-import android.util.Log
 import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.util.AudioDownloadsStore
@@ -13,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import app.quranhub.feature.downloads.model.DisplayableDownload
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 class DownloadsRecitationsViewModel @JvmOverloads constructor(
     application: Application,
@@ -52,12 +52,8 @@ class DownloadsRecitationsViewModel @JvmOverloads constructor(
                 audioDeletion.deleteRecitation(recitationId)
                 refresh()
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to delete recitation audio", e)
+                Timber.e(e, "Failed to delete recitation audio")
             }
         }
-    }
-
-    companion object {
-        private val TAG = DownloadsRecitationsViewModel::class.java.simpleName
     }
 }

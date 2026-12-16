@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.Aya
@@ -8,21 +9,30 @@ import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
+import app.quranhub.feature.mushaf.audio_manager.SharedRepeatModel
 import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
+import app.quranhub.feature.mushaf.model.AyaRepeatForm
+import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafEvent
+import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.ShowcaseStep
+import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.TranslationPanel
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
 import io.mockk.every
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,12 +42,26 @@ class MushafViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
+    @Before
+    fun resetSharedRepeat() = SharedRepeatModel.reset()
+
     private val pageInfoFailed = "page info failed"
+    private val noBooks = "no downloaded books"
+    private val chooseBook = "choose a book"
+    private val muyassar = "muyassar"
+    private val repeatInvalid = "enter a valid aya"
 
     /** Backs the app's SharedPreferences with in-memory stores so `AppPreferencesManager` works. */
     private val preferences = InMemoryPreferencesApplication()
     private val application: Application = fakeApplication(
-        strings = mapOf(R.string.page_info_failed to pageInfoFailed)
+        strings = mapOf(
+            R.string.page_info_failed to pageInfoFailed,
+            R.string.no_downloaded_books to noBooks,
+            R.string.choose_book to chooseBook,
+            R.string.translation_muyassar to muyassar,
+            R.string.enter_valid_aya to repeatInvalid,
+        ),
+        stringArrays = mapOf(R.array.sura_name to arrayOf("Al-Fatihah", "Al-Baqarah")),
     ).also { app ->
         every { app.getSharedPreferences(any(), any()) } answers {
             preferences.getSharedPreferences(firstArg(), secondArg())
@@ -57,8 +81,11 @@ class MushafViewModelTest {
     )
 
     /** Creates the ViewModel and lets its initial loads finish. */
-    private fun TestScope.createViewModel(): MushafViewModel {
-        val viewModel = MushafViewModel(application, interactor)
+    private fun TestScope.createViewModel(
+        initialPage: Int = 1,
+        savedState: SavedStateHandle = SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to initialPage)),
+    ): MushafViewModel {
+        val viewModel = MushafViewModel(application, interactor, savedState)
         runCurrent()
         return viewModel
     }
@@ -112,10 +139,10 @@ class MushafViewModelTest {
         }
 
     @Test
-    fun `zoom scale factor reads the persisted zoom setting`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `zoom starts at the persisted zoom setting`() = runTest(mainDispatcherRule.dispatcher) {
         AppPreferencesManager.persistQuranPageZoomScaleSetting(application, 1.25f)
 
-        assertEquals(1.25f, createViewModel().quranPageZoomScaleFactor, 0f)
+        assertEquals(1.25f, createViewModel().uiState.value.zoom, 0f)
     }
 
     // endregion
@@ -177,61 +204,276 @@ class MushafViewModelTest {
 
     // endregion
 
-    // region loadPageInfo
+    // region page
 
     @Test
-    fun `loadPageInfo queries the interactor with the inverted page index`() =
+    fun `the reader starts on the initial page`() = runTest(mainDispatcherRule.dispatcher) {
+        assertEquals(224, createViewModel(initialPage = 224).uiState.value.page)
+    }
+
+    @Test
+    fun `the reader starts on the first page without a start page argument`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-
-            viewModel.loadPageInfo(1)
-            viewModel.loadPageInfo(604)
-            viewModel.loadPageInfo(100)
-            runCurrent()
-
-            assertEquals(listOf(603, 0, 504), interactor.requestedPageInfos)
+            assertEquals(1, createViewModel(savedState = SavedStateHandle()).uiState.value.page)
         }
 
     @Test
-    fun `loadPageInfo updates the page info`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
+    fun `the default ViewModel factory finds the constructor that reads the start page`() {
+        MushafViewModel::class.java.getConstructor(Application::class.java, SavedStateHandle::class.java)
+    }
+
+    @Test
+    fun `a saved page wins over the initial page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(
+            savedState = SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to 1, "page" to 224)),
+        )
+
+        assertEquals(224, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `init loads the info of the starting page by its page number`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            createViewModel(initialPage = 224)
+
+            assertEquals(listOf(224), interactor.requestedPageInfos)
+        }
+
+    @Test
+    fun `init stores the starting page as the last read page`() = runTest(mainDispatcherRule.dispatcher) {
+        createViewModel(initialPage = 224)
+
+        assertEquals(224, AppPreferencesManager.getLastReadPage(application))
+    }
+
+    @Test
+    fun `goToPage moves to the page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(11, animate = true)
+
+        assertEquals(11, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `goToPage keeps whether the move is animated`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(11, animate = true)
+
+        assertTrue(viewModel.uiState.value.animatePageChange)
+    }
+
+    @Test
+    fun `goToPage below page one goes to page one`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(0, animate = false)
+
+        assertEquals(1, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `goToPage loads the page info of the new page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
         interactor.pageInfo = QuranPageInfo(juz = 3, sura = 2)
 
-        viewModel.loadPageInfo(50)
+        viewModel.goToPage(50, animate = false)
+        runCurrent()
+
+        assertEquals(listOf(10, 50), interactor.requestedPageInfos)
+        assertEquals(QuranPageInfo(juz = 3, sura = 2), viewModel.uiState.value.pageInfo)
+    }
+
+    @Test
+    fun `goToPage stores the page as the last read page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(50, animate = false)
+
+        assertEquals(50, AppPreferencesManager.getLastReadPage(application))
+    }
+
+    @Test
+    fun `goToPage saves the page for a recreated reader`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel = createViewModel(initialPage = 10, savedState = savedState)
+
+        viewModel.goToPage(50, animate = false)
+
+        assertEquals(50, createViewModel(initialPage = 10, savedState = savedState).uiState.value.page)
+    }
+
+    @Test
+    fun `goToPage announces the page change`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.events.test {
+            viewModel.goToPage(50, animate = false)
+
+            assertEquals(MushafEvent.PageChanged(50), awaitItem())
+        }
+    }
+
+    @Test
+    fun `goToPage to the current page changes nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(10, animate = true)
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.animatePageChange)
+        assertEquals(listOf(10), interactor.requestedPageInfos)
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `a settled swipe moves to the page without animating`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(11, animate = true)
+        viewModel.onPageSettled(11)
+
+        viewModel.onPageSettled(12)
+
+        assertEquals(12, viewModel.uiState.value.page)
+        assertFalse(viewModel.uiState.value.animatePageChange)
+    }
+
+    @Test
+    fun `a jump leaves the page unsettled until the pager reaches it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.onPageSettled(10)
+
+        viewModel.goToPage(50, animate = false)
+
+        assertFalse(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `the pager reaching a jump's page settles it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(50, animate = false)
+
+        viewModel.onPageSettled(50)
+
+        assertTrue(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `a settled page short of a jump's page is ignored`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(50, animate = false)
+
+        viewModel.onPageSettled(10)
+
+        assertEquals(50, viewModel.uiState.value.page)
+        assertFalse(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `a jump before the pager's first settle is not undone by its start page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel(initialPage = 1)
+            viewModel.onPagerAttached()
+            viewModel.goToPage(224, animate = false)
+
+            viewModel.onPageSettled(1)
+
+            assertEquals(224, viewModel.uiState.value.page)
+        }
+
+    @Test
+    fun `a recreated pager starting on another page keeps the reader's page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel(initialPage = 224)
+            viewModel.onPageSettled(224)
+
+            viewModel.onPagerAttached()
+            viewModel.onPageSettled(1)
+
+            assertEquals(224, viewModel.uiState.value.page)
+        }
+
+    @Test
+    fun `a recreated pager on the reader's page settles it`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 224)
+
+        viewModel.onPagerAttached()
+        viewModel.onPageSettled(224)
+
+        assertTrue(viewModel.uiState.value.pageSettled)
+    }
+
+    @Test
+    fun `a drag during a jump lets the pager settle on another page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.goToPage(11, animate = true)
+
+        viewModel.onPagerDragged()
+        viewModel.onPageSettled(9)
+
+        assertEquals(9, viewModel.uiState.value.page)
+    }
+
+    @Test
+    fun `no pager scroll is needed when the pager shows the reader's page`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            assertNull(createViewModel(initialPage = 10).pagerScroll(10))
+        }
+
+    @Test
+    fun `a seekbar jump scrolls the pager without animating`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(300, animate = false)
+
+        assertEquals(MushafViewModel.PagerScroll(300, animate = false), viewModel.pagerScroll(10))
+    }
+
+    @Test
+    fun `an audio page turn animates the pager`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.goToPage(11, animate = true)
+
+        assertEquals(MushafViewModel.PagerScroll(11, animate = true), viewModel.pagerScroll(10))
+    }
+
+    @Test
+    fun `a settled swipe on the current page changes nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.onPageSettled(10)
+        runCurrent()
+
+        assertEquals(listOf(10), interactor.requestedPageInfos)
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `page info not found keeps the previous page info`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageInfo = QuranPageInfo(juz = 3, sura = 2)
+        val viewModel = createViewModel(initialPage = 10)
+        interactor.pageInfo = null
+
+        viewModel.goToPage(11, animate = false)
         runCurrent()
 
         assertEquals(QuranPageInfo(juz = 3, sura = 2), viewModel.uiState.value.pageInfo)
     }
 
     @Test
-    fun `loadPageInfo keeps the previous page info when none is found`() =
+    fun `page info failure shows the page info message and keeps the previous info`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
             interactor.pageInfo = QuranPageInfo(juz = 3, sura = 2)
-            viewModel.loadPageInfo(50)
-            runCurrent()
-            interactor.pageInfo = null
-
-            viewModel.loadPageInfo(51)
-            runCurrent()
-
-            assertEquals(QuranPageInfo(juz = 3, sura = 2), viewModel.uiState.value.pageInfo)
-            viewModel.assertNoEvents()
-        }
-
-    @Test
-    fun `loadPageInfo failure shows the page info message and keeps the previous info`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.pageInfo = QuranPageInfo(juz = 3, sura = 2)
-            viewModel.loadPageInfo(50)
-            runCurrent()
+            val viewModel = createViewModel(initialPage = 10)
             interactor.onGetPageInfo = { throw IllegalStateException("db closed") }
 
             viewModel.events.test {
-                viewModel.loadPageInfo(51)
+                viewModel.goToPage(11, animate = false)
                 runCurrent()
 
+                assertEquals(MushafEvent.PageChanged(11), awaitItem())
                 assertEquals(MushafEvent.ShowMessage(pageInfoFailed), awaitItem())
                 assertEquals(QuranPageInfo(juz = 3, sura = 2), viewModel.uiState.value.pageInfo)
             }
@@ -239,38 +481,231 @@ class MushafViewModelTest {
 
     // endregion
 
-    // region tafseer and translation books
+    // region zoom
 
     @Test
-    fun `getAyaTafseer emits the tafseer text`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `zoomIn enlarges the page by one step and persists it`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
-        interactor.tafseers[7] = "tafseer of 7"
 
-        viewModel.events.test {
-            viewModel.getAyaTafseer(7)
+        viewModel.zoomIn()
+
+        assertEquals(1.05f, viewModel.uiState.value.zoom, 0f)
+        assertEquals(1.05f, AppPreferencesManager.getQuranPageZoomScaleSetting(application), 0f)
+    }
+
+    @Test
+    fun `zoomOut shrinks the page by one step and persists it`() = runTest(mainDispatcherRule.dispatcher) {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, 1.25f)
+        val viewModel = createViewModel()
+
+        viewModel.zoomOut()
+
+        assertEquals(1.2f, viewModel.uiState.value.zoom, 0f)
+        assertEquals(1.2f, AppPreferencesManager.getQuranPageZoomScaleSetting(application), 0f)
+    }
+
+    @Test
+    fun `zoomOut stops at the normal size`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.zoomOut()
+
+        assertEquals(1f, viewModel.uiState.value.zoom, 0f)
+    }
+
+    @Test
+    fun `zoomIn stops at the largest size`() = runTest(mainDispatcherRule.dispatcher) {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, 1.5f)
+        val viewModel = createViewModel()
+
+        viewModel.zoomIn()
+
+        assertEquals(1.5f, viewModel.uiState.value.zoom, 0f)
+    }
+
+    // endregion
+
+    // region translation panel
+
+    private fun ayaWithTafseer(id: Int) = aya(id).copy(sura = 2, suraAya = id + 10, tafseer = "own tafseer of $id")
+
+    private fun chooseTranslation(language: String, bookId: String? = null) {
+        AppPreferencesManager.persistQuranTranslationLanguage(application, language)
+        if (bookId != null) AppPreferencesManager.persistQuranTranslationBook(application, bookId)
+    }
+
+    @Test
+    fun `the translation panel names the default muyassar book`() = runTest(mainDispatcherRule.dispatcher) {
+        assertEquals(muyassar, createViewModel().uiState.value.translation.bookName)
+    }
+
+    @Test
+    fun `opening the translation in Arabic without a book shows the aya's own tafseer`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("ar")
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
             runCurrent()
 
-            assertEquals(MushafEvent.AyaTafseerLoaded("tafseer of 7"), awaitItem())
+            assertEquals(
+                TranslationPanel(open = true, text = "own tafseer of 7", bookName = muyassar, canStep = true),
+                viewModel.uiState.value.translation,
+            )
         }
-    }
 
     @Test
-    fun `getAyaTafseer emits nothing when there is no tafseer`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
+    fun `opening the translation with a chosen book shows the book's tafseer`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en", bookId = "t1")
+            interactor.tafseerBooks["t1"] = book("t1")
+            interactor.tafseers[7] = "book tafseer of 7"
+            val viewModel = createViewModel()
 
-        viewModel.getAyaTafseer(7)
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            assertEquals(
+                TranslationPanel(open = true, text = "book tafseer of 7", bookName = "name t1", canStep = true),
+                viewModel.uiState.value.translation,
+            )
+        }
+
+    @Test
+    fun `opening the translation with a chosen book opens the book's translation database`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en", bookId = "t1")
+            interactor.tafseerBooks["t1"] = book("t1")
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            assertEquals(listOf("db_t1"), interactor.initializedTranslationDbs)
+        }
+
+    @Test
+    fun `opening the translation again reuses the loaded book`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        interactor.tafseers[8] = "book tafseer of 8"
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+        interactor.onGetTafseerBook = { throw IllegalStateException("book loaded twice") }
+
+        viewModel.openTranslation(ayaWithTafseer(8))
         runCurrent()
 
-        viewModel.assertNoEvents()
+        assertEquals("book tafseer of 8", viewModel.uiState.value.translation.text)
     }
 
     @Test
-    fun `getAyaTafseer failure shows the page info message`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `opening the translation without a chosen book outside Arabic shows the no books message`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en")
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            assertEquals(
+                TranslationPanel(open = true, text = noBooks, bookName = chooseBook),
+                viewModel.uiState.value.translation,
+            )
+        }
+
+    @Test
+    fun `a chosen book missing from the database shows the no books message`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en", bookId = "missing")
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            assertEquals(
+                TranslationPanel(open = true, text = noBooks, bookName = chooseBook),
+                viewModel.uiState.value.translation,
+            )
+        }
+
+    @Test
+    fun `a missing book opens no translation database`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "missing")
         val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertEquals(emptyList<String>(), interactor.initializedTranslationDbs)
+    }
+
+    @Test
+    fun `a book that fails to load shows the no books message`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.onGetTafseerBook = { throw IllegalStateException("db closed") }
+        val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertEquals(noBooks, viewModel.uiState.value.translation.text)
+    }
+
+    @Test
+    fun `the translation panel stays closed while the tafseer loads`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        interactor.onGetAyaTafseer = { CompletableDeferred<String>().await() }
+        val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertEquals(
+            TranslationPanel(loading = true, bookName = "name t1", canStep = true),
+            viewModel.uiState.value.translation,
+        )
+    }
+
+    @Test
+    fun `the translation panel peeks once the tafseer arrives`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        val gate = CompletableDeferred<String>()
+        interactor.onGetAyaTafseer = { gate.await() }
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        gate.complete("book tafseer of 7")
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.translation.open)
+    }
+
+    @Test
+    fun `a missing tafseer leaves the translation panel closed`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.translation.open)
+    }
+
+    @Test
+    fun `a tafseer failure shows the page info message`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
         interactor.onGetAyaTafseer = { throw IllegalStateException("db closed") }
+        val viewModel = createViewModel()
 
         viewModel.events.test {
-            viewModel.getAyaTafseer(7)
+            viewModel.openTranslation(ayaWithTafseer(7))
             runCurrent()
 
             assertEquals(MushafEvent.ShowMessage(pageInfoFailed), awaitItem())
@@ -278,101 +713,631 @@ class MushafViewModelTest {
     }
 
     @Test
-    fun `loadTafseerBook opens the book's translation database and emits the book`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.tafseerBooks["t1"] = book("t1")
-
-            viewModel.events.test {
-                viewModel.loadTafseerBook("t1")
-                runCurrent()
-
-                assertEquals(MushafEvent.TranslationBookLoaded(book("t1")), awaitItem())
-                assertEquals(listOf("db_t1"), interactor.initializedTranslationDbs)
-            }
-        }
-
-    @Test
-    fun `loadTafseerBook emits NoTranslationBooks and opens no database when the book is missing`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-
-            viewModel.events.test {
-                viewModel.loadTafseerBook("missing")
-                runCurrent()
-
-                assertEquals(MushafEvent.NoTranslationBooks, awaitItem())
-                assertEquals(emptyList<String>(), interactor.initializedTranslationDbs)
-            }
-        }
-
-    @Test
-    fun `loadTafseerBook failure emits NoTranslationBooks`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `selecting a translation book opens its translation database`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
-        interactor.onGetTafseerBook = { throw IllegalStateException("db closed") }
 
-        viewModel.events.test {
-            viewModel.loadTafseerBook("t1")
+        viewModel.selectTranslationBook(book("t2"))
+        runCurrent()
+
+        assertEquals(listOf("db_t2"), interactor.initializedTranslationDbs)
+    }
+
+    @Test
+    fun `selecting a translation book shows the panel's aya from it`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("ar")
+        interactor.tafseers[7] = "book tafseer of 7"
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        viewModel.selectTranslationBook(book("t2"))
+        runCurrent()
+
+        assertEquals(
+            TranslationPanel(open = true, text = "book tafseer of 7", bookName = "name t2", canStep = true),
+            viewModel.uiState.value.translation,
+        )
+    }
+
+    @Test
+    fun `stepping the translation without a book shows the aya's own tafseer`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("ar")
+            val viewModel = createViewModel()
+            viewModel.openTranslation(ayaWithTafseer(7))
+
+            viewModel.stepTranslation(ayaWithTafseer(8))
             runCurrent()
 
-            assertEquals(MushafEvent.NoTranslationBooks, awaitItem())
+            assertEquals("own tafseer of 8", viewModel.uiState.value.translation.text)
+        }
+
+    @Test
+    fun `stepping the translation with a book shows the aya's tafseer from it`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("en", bookId = "t1")
+            interactor.tafseerBooks["t1"] = book("t1")
+            interactor.tafseers[8] = "book tafseer of 8"
+            val viewModel = createViewModel()
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            viewModel.stepTranslation(ayaWithTafseer(8))
+            runCurrent()
+
+            assertEquals("book tafseer of 8", viewModel.uiState.value.translation.text)
+        }
+
+    @Test
+    fun `closeTranslation closes the panel`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("ar")
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+
+        viewModel.closeTranslation()
+
+        assertFalse(viewModel.uiState.value.translation.open)
+    }
+
+    @Test
+    fun `a page change closes the translation panel`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("ar")
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.openTranslation(ayaWithTafseer(7))
+
+        viewModel.goToPage(11, animate = false)
+
+        assertFalse(viewModel.uiState.value.translation.open)
+    }
+
+    @Test
+    fun `more opens the tafseer screen at the panel's aya in the default book`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("ar")
+            val viewModel = createViewModel()
+            viewModel.openTranslation(ayaWithTafseer(7))
+
+            viewModel.events.test {
+                viewModel.onTranslationMore()
+                runCurrent()
+
+                assertEquals(
+                    MushafEvent.OpenTafseerScreen("Al-Baqarah", 2, "default", muyassar, 17),
+                    awaitItem(),
+                )
+            }
+        }
+
+    @Test
+    fun `more opens the tafseer screen in the loaded book`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        val viewModel = createViewModel()
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        viewModel.events.test {
+            viewModel.onTranslationMore()
+            runCurrent()
+
+            assertEquals(MushafEvent.OpenTafseerScreen("Al-Baqarah", 2, "db_t1", "name t1", 17), awaitItem())
+        }
+    }
+
+    // endregion
+
+    // region audio popup
+
+    @Test
+    fun `showAudioPopup opens the popup`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.showAudioPopup()
+
+        assertTrue(viewModel.uiState.value.audioPopup.open)
+    }
+
+    @Test
+    fun `showAudioPopup hides the bars`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.showAudioPopup()
+
+        assertFalse(viewModel.uiState.value.barsVisible)
+    }
+
+    @Test
+    fun `stopAudio closes the popup and forgets its playback and recording`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.showAudioPopup()
+            viewModel.setAudioPlaying(true)
+            viewModel.setAudioHasRecorder(true)
+
+            viewModel.stopAudio()
+
+            assertEquals(MushafViewModel.AudioPopup(), viewModel.uiState.value.audioPopup)
+        }
+
+    @Test
+    fun `a recreated reader restores the audio popup`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel = createViewModel(savedState = savedState)
+        viewModel.showAudioPopup()
+        viewModel.setAudioPlaying(true)
+        viewModel.setAudioHasRecorder(true)
+
+        val recreated = createViewModel(savedState = savedState)
+
+        assertEquals(
+            MushafViewModel.AudioPopup(open = true, playing = true, hasRecorder = true),
+            recreated.uiState.value.audioPopup,
+        )
+    }
+
+    @Test
+    fun `the audio follows the pages while the open popup plays`() {
+        assertTrue(MushafViewModel.AudioPopup(open = true, playing = true).followsPages)
+    }
+
+    @Test
+    fun `the audio does not follow the pages once the popup closed`() {
+        assertFalse(MushafViewModel.AudioPopup(open = false, playing = true).followsPages)
+    }
+
+    @Test
+    fun `the audio does not follow the pages while paused`() {
+        assertFalse(MushafViewModel.AudioPopup(open = true, playing = false).followsPages)
+    }
+
+    @Test
+    fun `dismissAudioPopup closes the popup`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.showAudioPopup()
+
+        viewModel.dismissAudioPopup()
+
+        assertFalse(viewModel.uiState.value.audioPopup.open)
+    }
+
+    // endregion
+
+    // region showcase
+
+    private val seenShowcases get() = preferences.preferences("PrefShowCaseView")
+
+    private fun markSeen(step: ShowcaseStep) = seenShowcases.edit().putBoolean(step.seenKey, true).apply()
+
+    @Test
+    fun `the top bar's first placement shows the sura name step`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.onTopBarPlaced()
+
+        assertEquals(ShowcaseStep.SuraName, viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `showing a step marks it seen under the old showcase key`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.onTopBarPlaced()
+
+        assertTrue(seenShowcases.getBoolean("sura_name_showcase", false))
+    }
+
+    @Test
+    fun `tapping the sura name step shows the page step`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+
+        viewModel.onShowcaseTapped()
+
+        assertEquals(ShowcaseStep.Page, viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `the page step is marked seen under the old showcase key`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+
+        viewModel.onShowcaseTapped()
+
+        assertTrue(seenShowcases.getBoolean("aya_longclick_showcase", false))
+    }
+
+    @Test
+    fun `tapping the page step ends the showcase`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+        viewModel.onShowcaseTapped()
+
+        viewModel.onShowcaseTapped()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a seen sura name step is skipped`() = runTest(mainDispatcherRule.dispatcher) {
+        markSeen(ShowcaseStep.SuraName)
+        val viewModel = createViewModel()
+
+        viewModel.onTopBarPlaced()
+
+        assertEquals(ShowcaseStep.Page, viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a seen page step is skipped after the sura name step`() = runTest(mainDispatcherRule.dispatcher) {
+        markSeen(ShowcaseStep.Page)
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+
+        viewModel.onShowcaseTapped()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `nothing is shown once both steps were seen`() = runTest(mainDispatcherRule.dispatcher) {
+        markSeen(ShowcaseStep.SuraName)
+        markSeen(ShowcaseStep.Page)
+        val viewModel = createViewModel()
+
+        viewModel.onTopBarPlaced()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a later placement of the top bar keeps the step on screen`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+
+        viewModel.onTopBarPlaced()
+
+        assertEquals(ShowcaseStep.SuraName, viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a finished showcase stops reading the seen flags`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+        viewModel.onShowcaseTapped()
+        viewModel.onShowcaseTapped()
+        seenShowcases.edit().clear().apply()
+
+        viewModel.onTopBarPlaced()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    @Test
+    fun `a showcase seen in full before stops reading the seen flags`() = runTest(mainDispatcherRule.dispatcher) {
+        markSeen(ShowcaseStep.SuraName)
+        markSeen(ShowcaseStep.Page)
+        val viewModel = createViewModel()
+        viewModel.onTopBarPlaced()
+        seenShowcases.edit().clear().apply()
+
+        viewModel.onTopBarPlaced()
+
+        assertNull(viewModel.uiState.value.showcase)
+    }
+
+    // endregion
+
+    // region seekbar
+
+    @Test
+    fun `an even page lies on the left`() = runTest(mainDispatcherRule.dispatcher) {
+        assertTrue(createViewModel(initialPage = 224).uiState.value.pageOnLeft)
+    }
+
+    @Test
+    fun `an odd page lies on the right`() = runTest(mainDispatcherRule.dispatcher) {
+        assertFalse(createViewModel(initialPage = 223).uiState.value.pageOnLeft)
+    }
+
+    @Test
+    fun `seeking shows the sought page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+
+        viewModel.onSeek(300)
+
+        assertEquals(300, viewModel.uiState.value.seekPage)
+    }
+
+    @Test
+    fun `seeking lists the suras on the sought page`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.pageSuras = arrayListOf(arrayListOf(1), arrayListOf(1), arrayListOf(1, 2))
+        val viewModel = createViewModel()
+
+        viewModel.onSeek(2)
+
+        assertEquals(listOf(1, 2), viewModel.uiState.value.seekSuras)
+    }
+
+    @Test
+    fun `finishing a seek goes to the sought page without animating`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.onSeek(300)
+
+        viewModel.onSeekFinished()
+
+        assertEquals(MushafViewModel.PagerScroll(300, animate = false), viewModel.pagerScroll(10))
+    }
+
+    @Test
+    fun `the sought page still shows just under a second after the seek finishes`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel(initialPage = 10)
+            viewModel.onSeek(300)
+            viewModel.onSeekFinished()
+
+            advanceTimeBy(999)
+
+            assertEquals(300, viewModel.uiState.value.seekPage)
+        }
+
+    @Test
+    fun `the sought page hides a second after the seek finishes`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.onSeek(300)
+        viewModel.onSeekFinished()
+
+        advanceTimeBy(1001)
+
+        assertNull(viewModel.uiState.value.seekPage)
+    }
+
+    @Test
+    fun `seeking again within the second keeps the sought page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel(initialPage = 10)
+        viewModel.onSeek(300)
+        viewModel.onSeekFinished()
+        advanceTimeBy(500)
+
+        viewModel.onSeek(310)
+        advanceTimeBy(1000)
+
+        assertEquals(310, viewModel.uiState.value.seekPage)
+    }
+
+    // endregion
+
+    // region repeat dialog
+
+    /** Creates the ViewModel with suras of 7 and 286 ayas loaded. */
+    private fun TestScope.createViewModelWithSuras(savedState: SavedStateHandle = SavedStateHandle()): MushafViewModel {
+        interactor.suraVersesNumbers = arrayListOf(SuraVersesNumber(1, 7), SuraVersesNumber(2, 286))
+        return createViewModel(savedState = savedState)
+    }
+
+    @Test
+    fun `openRepeat opens the repeat dialog from the aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+
+        viewModel.openRepeat(aya(3))
+
+        assertEquals(AyaRepeatForm.startingAt(listOf(7, 286), 1, 3), viewModel.uiState.value.repeatForm)
+    }
+
+    @Test
+    fun `openRepeat before the sura verse counts load leaves the dialog closed`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            interactor.onGetSuraNumofVerses = { throw IllegalStateException("db closed") }
+            val viewModel = createViewModel()
+
+            viewModel.openRepeat(aya(3))
+
+            assertNull(viewModel.uiState.value.repeatForm)
+        }
+
+    @Test
+    fun `editRepeat edits the repeat form`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+
+        viewModel.editRepeat { it.withDelay("4") }
+
+        assertEquals("4", viewModel.uiState.value.repeatForm?.delay)
+    }
+
+    @Test
+    fun `dismissRepeat closes the repeat dialog`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+
+        viewModel.dismissRepeat()
+
+        assertNull(viewModel.uiState.value.repeatForm)
+    }
+
+    /** Opens a valid repeat from aya 3 of sura 1 and returns the repeat it starts. */
+    private fun MushafViewModel.openValidRepeat(): RepeatModel {
+        openRepeat(aya(3))
+        return (uiState.value.repeatForm!!.validate() as AyaRepeatForm.Result.Valid).repeat
+    }
+
+    @Test
+    fun `confirming a valid repeat hands it to the audio service`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        val repeat = viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+
+        assertEquals(repeat, SharedRepeatModel.repeatModel)
+    }
+
+    @Test
+    fun `confirming a valid repeat flags the repeat as changed`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+
+        assertTrue(SharedRepeatModel.isRepeatModelChanged)
+    }
+
+    @Test
+    fun `confirming a valid repeat starts it from its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+
+        assertEquals(MushafViewModel.RepeatStart(page = 0, sura = 1, suraAya = 3), viewModel.repeatStart)
+    }
+
+    @Test
+    fun `confirming a valid repeat reports the page of its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        interactor.ayaPages[viewModel.openValidRepeat().fromAyaId] = 42
+
+        viewModel.events.test {
+            viewModel.confirmRepeat()
+            runCurrent()
+
+            assertEquals(MushafEvent.RepeatStartLoaded(42), awaitItem())
         }
     }
 
     @Test
-    fun `selectTranslationBook opens the book's translation database and emits the book`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
+    fun `the repeat start page is kept for the group's replay`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        interactor.ayaPages[viewModel.openValidRepeat().fromAyaId] = 42
 
-            viewModel.events.test {
-                viewModel.selectTranslationBook(book("t2"))
-                runCurrent()
+        viewModel.confirmRepeat()
+        runCurrent()
 
-                assertEquals(MushafEvent.TranslationBookLoaded(book("t2")), awaitItem())
-                assertEquals(listOf("db_t2"), interactor.initializedTranslationDbs)
-            }
+        assertEquals(42, viewModel.repeatStart.page)
+    }
+
+    @Test
+    fun `the repeat start survives recreation`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel = createViewModelWithSuras(savedState)
+        interactor.ayaPages[viewModel.openValidRepeat().fromAyaId] = 42
+        viewModel.confirmRepeat()
+        runCurrent()
+
+        val recreated = createViewModelWithSuras(savedState)
+
+        assertEquals(MushafViewModel.RepeatStart(page = 42, sura = 1, suraAya = 3), recreated.repeatStart)
+    }
+
+    @Test
+    fun `a repeat whose first aya has no page reports nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `a failed repeat start page lookup is swallowed`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        interactor.onGetFromAyaPage = { throw IllegalStateException("db closed") }
+        viewModel.openValidRepeat()
+
+        viewModel.confirmRepeat()
+        runCurrent()
+
+        viewModel.assertNoEvents()
+    }
+
+    @Test
+    fun `confirming a valid repeat closes the dialog`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+
+        viewModel.confirmRepeat()
+
+        assertNull(viewModel.uiState.value.repeatForm)
+    }
+
+    @Test
+    fun `confirming an invalid repeat shows why`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+        viewModel.editRepeat { it.withToAya("9") }
+
+        viewModel.events.test {
+            viewModel.confirmRepeat()
+
+            assertEquals(MushafEvent.ShowMessage(repeatInvalid), awaitItem())
         }
+    }
+
+    @Test
+    fun `confirming an invalid repeat keeps the dialog open`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSuras()
+        viewModel.openRepeat(aya(3))
+        viewModel.editRepeat { it.withToAya("9") }
+
+        viewModel.confirmRepeat()
+
+        assertNotNull(viewModel.uiState.value.repeatForm)
+    }
 
     // endregion
 
     // region recorder
 
     @Test
-    fun `checkAyaHasRecorder emits the recorder path when one exists`() =
+    fun `checkAyaRecorder points the recording button at the aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.checkAyaRecorder(7)
+
+        assertEquals(7, viewModel.recorderAyaId)
+    }
+
+    @Test
+    fun `checkAyaRecorder marks an aya with a recording`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        interactor.recorderPaths[7] = "/records/7.3gp"
+
+        viewModel.checkAyaRecorder(7)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.audioPopup.hasRecorder)
+    }
+
+    @Test
+    fun `checkAyaRecorder clears the mark for an aya without a recording`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
-            interactor.recorderPaths[7] = "/records/7.3gp"
+            viewModel.setAudioHasRecorder(true)
 
-            viewModel.events.test {
-                viewModel.checkAyaHasRecorder(7)
-                runCurrent()
+            viewModel.checkAyaRecorder(7)
+            runCurrent()
 
-                assertEquals(MushafEvent.AyaRecorderFound("/records/7.3gp"), awaitItem())
-            }
+            assertFalse(viewModel.uiState.value.audioPopup.hasRecorder)
         }
 
     @Test
-    fun `checkAyaHasRecorder stays silent when the aya has no recorder`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
+    fun `checkAyaRecorder failure leaves the aya unmarked`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        interactor.onCheckAyaHasRecorder = { throw IllegalStateException("db closed") }
 
-            viewModel.checkAyaHasRecorder(7)
-            runCurrent()
+        viewModel.checkAyaRecorder(7)
+        runCurrent()
 
-            viewModel.assertNoEvents()
-        }
+        assertFalse(viewModel.uiState.value.audioPopup.hasRecorder)
+    }
 
     @Test
-    fun `checkAyaHasRecorder failure is swallowed without emitting`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            interactor.onCheckAyaHasRecorder = { throw IllegalStateException("db closed") }
+    fun `the recording button's aya survives recreation`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        createViewModel(savedState = savedState).checkAyaRecorder(7)
 
-            viewModel.checkAyaHasRecorder(7)
-            runCurrent()
-
-            viewModel.assertNoEvents()
-        }
+        assertEquals(7, createViewModel(savedState = savedState).recorderAyaId)
+    }
 
     @Test
     fun `saveRecorderPath hands the path to the interactor`() = runTest(mainDispatcherRule.dispatcher) {
@@ -424,37 +1389,71 @@ class MushafViewModelTest {
     // region page and notification lookups
 
     @Test
-    fun `getFromAyaPage emits the page of the aya`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `a finished download repeats from the aya it started for`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
-        interactor.ayaPages[7] = 42
+        viewModel.showAudioPopup()
+        viewModel.onAudioDownloadStarted(aya(3).copy(sura = 2, page = 9))
 
-        viewModel.events.test {
-            viewModel.getFromAyaPage(7)
-            runCurrent()
+        viewModel.onAudioDownloadFinished()
 
-            assertEquals(MushafEvent.FromAyaPageLoaded(42), awaitItem())
+        assertEquals(MushafViewModel.RepeatStart(page = 0, sura = 2, suraAya = 3), viewModel.repeatStart)
+    }
+
+    @Test
+    fun `a finished download returns its aya's page`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.showAudioPopup()
+        viewModel.onAudioDownloadStarted(aya(3).copy(page = 9))
+
+        assertEquals(9, viewModel.onAudioDownloadFinished())
+    }
+
+    @Test
+    fun `a finished download does nothing with the audio popup closed`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+        viewModel.onAudioDownloadStarted(aya(3))
+
+        assertNull(viewModel.onAudioDownloadFinished())
+    }
+
+    @Test
+    fun `a finished download does nothing when none was started from an aya`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            viewModel.showAudioPopup()
+
+            assertNull(viewModel.onAudioDownloadFinished())
         }
+
+    @Test
+    fun `the aya a download started for survives recreation`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        val viewModel = createViewModel(savedState = savedState)
+        viewModel.showAudioPopup()
+        viewModel.onAudioDownloadStarted(aya(3).copy(page = 9))
+
+        assertEquals(9, createViewModel(savedState = savedState).onAudioDownloadFinished())
     }
 
     @Test
-    fun `getFromAyaPage emits nothing for an unknown aya`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `the opening aya is taken once`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
+        viewModel.takeOpeningAya()
 
-        viewModel.getFromAyaPage(7)
-        runCurrent()
-
-        viewModel.assertNoEvents()
+        assertFalse(viewModel.takeOpeningAya())
     }
 
     @Test
-    fun `getFromAyaPage failure is swallowed without emitting`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
-        interactor.onGetFromAyaPage = { throw IllegalStateException("db closed") }
+    fun `the opening aya is first taken by a new reader`() = runTest(mainDispatcherRule.dispatcher) {
+        assertTrue(createViewModel().takeOpeningAya())
+    }
 
-        viewModel.getFromAyaPage(7)
-        runCurrent()
+    @Test
+    fun `a recreated reader does not take its opening aya again`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        createViewModel(savedState = savedState).takeOpeningAya()
 
-        viewModel.assertNoEvents()
+        assertFalse(createViewModel(savedState = savedState).takeOpeningAya())
     }
 
     @Test
@@ -495,7 +1494,7 @@ class MushafViewModelTest {
 }
 
 /** In-memory [Mus7fInteractor]; each operation can be overridden with an `onX` hook to throw. */
-private class FakeMus7fInteractor : Mus7fInteractor {
+internal class FakeMus7fInteractor : Mus7fInteractor {
 
     var pageInfo: QuranPageInfo? = null
     val tafseers = mutableMapOf<Int, String>()

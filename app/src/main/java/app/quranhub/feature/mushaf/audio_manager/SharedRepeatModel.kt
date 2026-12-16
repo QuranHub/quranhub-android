@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.audio_manager
 
+import androidx.annotation.VisibleForTesting
 import app.quranhub.feature.mushaf.model.RepeatModel
 
 object SharedRepeatModel {
@@ -9,4 +10,10 @@ object SharedRepeatModel {
 
     @JvmField
     var isRepeatModelChanged = false
+
+    @VisibleForTesting
+    fun reset() {
+        repeatModel = null
+        isRepeatModelChanged = false
+    }
 }

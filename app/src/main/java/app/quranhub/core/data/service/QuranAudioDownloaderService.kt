@@ -3,7 +3,6 @@ package app.quranhub.core.data.service
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import app.quranhub.R
@@ -25,6 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /**
  * `PRDownloaderService` for Quran audio files.
@@ -61,7 +61,7 @@ class QuranAudioDownloaderService : PRDownloaderService() {
         if (dirPath == null) {
             // External storage unavailable (or bad ids): nothing can be saved, so start no
             // downloads; PRDownloaderService stops itself when the list is empty.
-            Log.w(TAG, "Audio dir unavailable; skipping download of ayas $startAyaId..$endAyaId")
+            Timber.w("Audio dir unavailable; skipping download of ayas $startAyaId..$endAyaId")
             return emptyArray()
         }
         val ayaDao = MushafDatabase.getInstance(this).ayaDao
@@ -95,7 +95,7 @@ class QuranAudioDownloaderService : PRDownloaderService() {
     }
 
     override fun onStart() {
-        Log.d(TAG, "onStart")
+        Timber.d("onStart")
         init(
             Constants.STATIC_FILES_BASE_URL,
             null,
@@ -104,15 +104,15 @@ class QuranAudioDownloaderService : PRDownloaderService() {
     }
 
     override fun onDownloadStartOrResume(downloadRequestInfo: DownloadRequestInfo) {
-        Log.d(TAG, "onDownloadStartOrResume :: downloadRequestInfo=$downloadRequestInfo")
+        Timber.d("onDownloadStartOrResume :: downloadRequestInfo=$downloadRequestInfo")
     }
 
     override fun onDownloadPause(downloadRequestInfo: DownloadRequestInfo) {
-        Log.d(TAG, "onDownloadPause :: downloadRequestInfo=$downloadRequestInfo")
+        Timber.d("onDownloadPause :: downloadRequestInfo=$downloadRequestInfo")
     }
 
     override fun onDownloadCancel(downloadRequestInfo: DownloadRequestInfo) {
-        Log.d(TAG, "onDownloadCancel :: downloadRequestInfo=$downloadRequestInfo")
+        Timber.d("onDownloadCancel :: downloadRequestInfo=$downloadRequestInfo")
     }
 
     override fun onDownloadProgress(
@@ -122,7 +122,7 @@ class QuranAudioDownloaderService : PRDownloaderService() {
     }
 
     override fun onDownloadComplete(downloadRequestInfo: DownloadRequestInfo) {
-        Log.d(TAG, "onDownloadComplete :: downloadRequestInfo=$downloadRequestInfo")
+        Timber.d("onDownloadComplete :: downloadRequestInfo=$downloadRequestInfo")
         serviceScope.launch {
             val recitationId = downloadRequestInfo.extraInfo!!.getInt(
                 DRI_EXTRA_INFO_RECITATION_ID
@@ -147,14 +147,14 @@ class QuranAudioDownloaderService : PRDownloaderService() {
     }
 
     override fun onDownloadError(downloadRequestInfo: DownloadRequestInfo, error: Error) {
-        Log.e(
-            TAG, "onDownloadError :: downloadRequestInfo=" + downloadRequestInfo +
+        Timber.e(
+            "onDownloadError :: downloadRequestInfo=" + downloadRequestInfo +
                     " , error code=" + error.responseCode
         )
     }
 
     override fun onStop() {
-        Log.d(TAG, "onStop")
+        Timber.d("onStop")
 
 //        Toast.makeText(this, R.string.toast_download_quran_audio_finished, Toast.LENGTH_SHORT).show();
         DownloadFinishedHolder.notifyFinished()
@@ -167,7 +167,6 @@ class QuranAudioDownloaderService : PRDownloaderService() {
     }
 
     companion object {
-        private val TAG = QuranAudioDownloaderService::class.java.simpleName
         private const val EXTRA_START_AYA_ID = "EXTRA_START_AYA_ID"
         private const val EXTRA_END_AYA_ID = "EXTRA_END_AYA_ID"
         private const val EXTRA_RECITATION_ID = "EXTRA_RECITATION_ID"
@@ -222,7 +221,7 @@ class QuranAudioDownloaderService : PRDownloaderService() {
                 intent.putExtra(EXTRA_RECITER_ID, reciterId)
                 ContextCompat.startForegroundService(context, intent)
             } else {
-                Log.w(TAG, "'reciterId' arg is null. Service will not be started.")
+                Timber.w("'reciterId' arg is null. Service will not be started.")
                 Toast.makeText(context, R.string.msg_download_no_reciter, Toast.LENGTH_SHORT).show()
             }
         }

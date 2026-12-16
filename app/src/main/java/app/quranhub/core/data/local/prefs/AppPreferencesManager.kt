@@ -1,10 +1,12 @@
 package app.quranhub.core.data.local.prefs
 
 import android.content.Context
+import androidx.core.content.edit
 import app.quranhub.core.data.Constants
 import app.quranhub.core.common.util.LocaleUtils.appLanguage
 import app.quranhub.core.common.util.QuranPageZoom
 import app.quranhub.core.data.util.SharedPrefsUtils.clearPreference
+import app.quranhub.core.data.util.SharedPrefsUtils.contains
 import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
 import app.quranhub.core.data.util.SharedPrefsUtils.getFloat
 import app.quranhub.core.data.util.SharedPrefsUtils.getInteger
@@ -22,12 +24,19 @@ object AppPreferencesManager {
     private const val PREF_SCREEN_READING_BACKLIGHT_SETTING =
         "PREF_SCREEN_READING_BACKLIGHT_SETTING"
     private const val PREF_LAST_READ_PAGE_SETTING = "PREF_LAST_READ_PAGE"
+    private const val PREF_LAST_READ_PAGE_NUMBER = "PREF_LAST_READ_PAGE_NUMBER"
+    private const val LEGACY_LAST_OPEN_PAGER_INDEX = "last_open_page"
     private const val PREF_RECITATION_SETTING = "PREF_RECITATION_SETTING"
     private const val PREF_FIRST_TIME_WIZARD_SHOW_FLAG = "PREF_FIRST_TIME_WIZARD_SHOW_FLAG"
     private const val PREF_QURAN_TRANSLATION_LANGUAGE = "PREF_QURAN_TRANSLATION_LANGUAGE"
     private const val PREF_QURAN_TRANSLATION_BOOK = "PREF_QURAN_TRANSLATION_BOOK"
     private const val PREF_RECITER_SHEIKH_SETTING = "PREF_RECITER_SHEIKH_SETTING"
     private const val PREF_IS_DB_INITIALIZED = "PREF_IS_DB_INITIALIZED"
+
+    // FancyShowCaseView's file and showOnce ids: renaming any of them shows the coach mark again to users who saw it.
+    private const val SHOWCASE_PREFS = "PrefShowCaseView"
+    const val SHOWCASE_SURA_NAME = "sura_name_showcase"
+    const val SHOWCASE_AYA_LONG_CLICK = "aya_longclick_showcase"
 
     @JvmStatic
     fun getNightModeSetting(context: Context): Boolean {
@@ -81,6 +90,23 @@ object AppPreferencesManager {
 
     fun persistLastReadPageSetting(context: Context, enable: Boolean) {
         saveBoolean(context, PREF_LAST_READ_PAGE_SETTING, enable)
+    }
+
+    fun getLastReadPage(context: Context): Int {
+        if (!contains(context, PREF_LAST_READ_PAGE_NUMBER)) migrateLegacyLastOpenIndex(context)
+        return getInteger(context, PREF_LAST_READ_PAGE_NUMBER, 1)
+    }
+
+    fun persistLastReadPage(context: Context, page: Int) {
+        saveInteger(context, PREF_LAST_READ_PAGE_NUMBER, page)
+    }
+
+    // The old reader stored an inverted pager index (page 1 at index 603).
+    private fun migrateLegacyLastOpenIndex(context: Context) {
+        val pages = Constants.Quran.NUM_OF_PAGES
+        val legacyIndex = getInteger(context, LEGACY_LAST_OPEN_PAGER_INDEX, pages - 1)
+        persistLastReadPage(context, (pages - legacyIndex).coerceIn(1, pages))
+        clearPreference(context, LEGACY_LAST_OPEN_PAGER_INDEX)
     }
 
     @JvmStatic
@@ -173,5 +199,12 @@ object AppPreferencesManager {
     @JvmStatic
     fun persistDbInitialized(context: Context, isInitialized: Boolean) {
         saveBoolean(context, PREF_IS_DB_INITIALIZED, isInitialized)
+    }
+
+    fun isShowcaseStepSeen(context: Context, key: String): Boolean =
+        context.getSharedPreferences(SHOWCASE_PREFS, Context.MODE_PRIVATE).getBoolean(key, false)
+
+    fun markShowcaseStepSeen(context: Context, key: String) {
+        context.getSharedPreferences(SHOWCASE_PREFS, Context.MODE_PRIVATE).edit { putBoolean(key, true) }
     }
 }

@@ -111,10 +111,10 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
     private fun scaledX(x: Int) = x * scaleFactor
 
     /**
-     * Index of the aya under a touch point, or -1. A touch on an aya's last line but
+     * Index of the aya under a touch point, or null. A touch on an aya's last line but
      * left of its end marker belongs to the next aya, so that aya is skipped.
      */
-    fun hitTest(ayas: List<AyaPoint>, touchX: Int, touchY: Int): Int {
+    fun hitTest(ayas: List<AyaPoint>, touchX: Int, touchY: Int): Int? {
         for (i in ayas.indices) {
             val ayaX = scaledX(ayas[i].x)
             val ayaY = scaledY(ayas[i].y, true)
@@ -123,7 +123,7 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
                 return i
             }
         }
-        return -1
+        return null
     }
 
     fun highlightLines(current: AyaPoint, previous: AyaPoint?): List<LineRect> {
@@ -161,8 +161,11 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
         return lines
     }
 
-    /** Y offset of the aya actions menu below the image top, excluding the status bar. */
+    /** Y offset of the aya actions menu below the image top. */
     fun actionsMenuOffsetY(aya: AyaPoint): Int = (scaledY(aya.y, false) + 1.2 * lineHeight).toInt()
+
+    /** Window y of the aya actions menu's top, just below [aya] on an image whose top is at window y [imageTop]. */
+    fun actionsMenuY(imageTop: Int, aya: AyaPoint?): Int = imageTop + (aya?.let(::actionsMenuOffsetY) ?: 0)
 
     fun scrollY(aya: AyaPoint): Int = (aya.y * scaleFactor).toInt()
 }

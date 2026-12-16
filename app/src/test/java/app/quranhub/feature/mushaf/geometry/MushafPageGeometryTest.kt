@@ -137,7 +137,7 @@ class MushafPageGeometryTest {
 
     @Test
     fun `touch below every aya selects nothing`() {
-        assertEquals(-1, hafsPage3().hitTest(listOf(ayaA, ayaB), 900, 1000))
+        assertNull(hafsPage3().hitTest(listOf(ayaA, ayaB), 900, 1000))
     }
 
     @Test
@@ -155,6 +155,16 @@ class MushafPageGeometryTest {
     }
 
     @Test
+    fun `warsh landscape highlight sits on the aya's lines of the width-fitted page`() {
+        // Page 224 aya 23 ends at (360, 408) and aya 22 at (247, 282), from mushaf_metadata.db; scaled to 2x.
+        val geometry = geometry(WARSH_ID, 224).apply { measure(1240, 600, isPortrait = false) }
+        assertEquals(
+            listOf(LineRect(720, 806, 440, 126), LineRect(82, 680, 1078, 126), LineRect(82, 554, 412, 126)),
+            geometry.highlightLines(AyaPoint(360, 408), AyaPoint(247, 282))
+        )
+    }
+
+    @Test
     fun `highlight is empty before the page is measured`() {
         assertEquals(emptyList<LineRect>(), geometry(HAFS_ID, 3).highlightLines(ayaB, ayaA))
     }
@@ -162,6 +172,16 @@ class MushafPageGeometryTest {
     @Test
     fun `actions menu sits a line and a fifth below the top of the aya line`() {
         assertEquals(488, hafsPage3().actionsMenuOffsetY(ayaB))
+    }
+
+    @Test
+    fun `actions menu y is the aya's menu offset below the image top`() {
+        assertEquals(300 + 488, hafsPage3().actionsMenuY(imageTop = 300, aya = ayaB))
+    }
+
+    @Test
+    fun `actions menu y without an aya sits at the image top`() {
+        assertEquals(300, hafsPage3().actionsMenuY(imageTop = 300, aya = null))
     }
 
     @Test

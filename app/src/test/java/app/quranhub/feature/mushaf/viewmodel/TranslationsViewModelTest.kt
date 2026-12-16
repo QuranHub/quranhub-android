@@ -3,17 +3,21 @@ package app.quranhub.feature.mushaf.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.core.data.local.entity.TranslationBook
+import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.remote.TranslationBookDownloader
 import app.quranhub.core.data.remote.TranslationBookDownloaderFactory
 import app.quranhub.core.data.remote.TranslationDownloader.TranslationDownloadCallback
 import app.quranhub.core.data.repository.RemoteTranslationBooks
 import app.quranhub.core.data.util.NetworkUtil
 import app.quranhub.feature.mushaf.interactor.TranslationsInteractor
+import app.quranhub.feature.mushaf.model.DisplayableTranslation
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsEvent
+import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsUiState
+import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
-import app.quranhub.testutil.fakeApplication
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +38,7 @@ class TranslationsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
-    private val application = fakeApplication()
+    private val application = InMemoryPreferencesApplication()
     private val remote = FakeRemoteTranslationBooks()
     private val local = FakeTranslationsInteractor()
     private val downloaders = FakeDownloaderFactory()
@@ -46,9 +50,10 @@ class TranslationsViewModelTest {
         id: String,
         status: Int = NetworkUtil.STATUS_NOT_DOWNLOADED,
         percent: Int = 0,
-        name: String = "Book $id"
+        name: String = "Book $id",
+        author: String = "Author $id"
     ) = TranslationBook(
-        id = id, name = name, author = "Author $id", language = "en",
+        id = id, name = name, author = author, language = "en",
         fileDownloadPath = "https://example.com/$id.db", databaseName = "$id.db",
         downloadStatus = status, downloadLevelPercentage = percent
     )
@@ -62,8 +67,11 @@ class TranslationsViewModelTest {
 
     private fun downloading(id: String, percent: Int) = Row(id, NetworkUtil.STATUS_DOWNLOADING, percent)
 
-    private fun TestScope.createViewModel(languageCode: String? = "en"): TranslationsViewModel {
-        val viewModel = TranslationsViewModel(application, languageCode, remote, local, downloaders)
+    private fun TestScope.createViewModel(
+        languageCode: String? = "en",
+        savedState: SavedStateHandle = SavedStateHandle()
+    ): TranslationsViewModel {
+        val viewModel = TranslationsViewModel(application, languageCode, remote, local, downloaders, savedState)
         runCurrent()
         return viewModel
     }
@@ -454,6 +462,173 @@ class TranslationsViewModelTest {
         }
 
     // endregion
+
+    // region query
+
+    @Test
+    fun `the query starts from the saved state`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel(savedState = SavedStateHandle(mapOf("query" to "ali")))
+
+            assertEquals("ali", viewModel.uiState.value.query)
+        }
+
+    @Test
+    fun `onQueryChange updates the state and saves the query`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val savedState = SavedStateHandle()
+            val viewModel = createViewModel(savedState = savedState)
+
+            viewModel.onQueryChange("ali")
+
+            assertEquals("ali", viewModel.uiState.value.query)
+            assertEquals("ali", savedState.get<String>("query"))
+        }
+
+    @Test
+    fun `visible translations match the query in the name ignoring case`() {
+        val state = TranslationsUiState(translations = listOf(item("a", name = "Sahih"), item("b", name = "Pickthall")), query = "SAH")
+
+        assertEquals(listOf("a"), state.visibleTranslations.map { it.id })
+    }
+
+    @Test
+    fun `visible translations match the query in the author`() {
+        val state = TranslationsUiState(translations = listOf(item("a", author = "Ahmed Ali"), item("b", author = "Yusuf")), query = "ali")
+
+        assertEquals(listOf("a"), state.visibleTranslations.map { it.id })
+    }
+
+    @Test
+    fun `visible translations are sorted by name ignoring case`() {
+        val state = TranslationsUiState(
+            translations = listOf(item("a", name = "yusuf"), item("b", name = "Ali"), item("c", name = "pickthall"))
+        )
+
+        assertEquals(listOf("b", "c", "a"), state.visibleTranslations.map { it.id })
+    }
+
+    // endregion
+
+    // region selection
+
+    @Test
+    fun `the selected book id is read from the preferences`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            AppPreferencesManager.persistQuranTranslationBook(application, "a")
+
+            val viewModel = createViewModel()
+
+            assertEquals("a", viewModel.uiState.value.selectedBookId)
+        }
+
+    @Test
+    fun `refreshSelectedBook picks up a selection made elsewhere`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+            AppPreferencesManager.persistQuranTranslationBook(application, "b")
+
+            viewModel.refreshSelectedBook()
+
+            assertEquals("b", viewModel.uiState.value.selectedBookId)
+        }
+
+    @Test
+    fun `the downloaded selected book is selected`() {
+        val selected = item("a", status = NetworkUtil.STATUS_DOWNLOADED)
+
+        assertTrue(TranslationsUiState(selectedBookId = "a").isSelected(selected))
+    }
+
+    @Test
+    fun `the selected book is not selected while it is not downloaded`() {
+        val selected = item("a", status = NetworkUtil.STATUS_DOWNLOADING)
+
+        assertFalse(TranslationsUiState(selectedBookId = "a").isSelected(selected))
+    }
+
+    @Test
+    fun `clicking a downloaded translation persists it as the selected book`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(localBooks = listOf(downloaded("a")))
+
+            viewModel.onTranslationClick(viewModel.uiState.value.translations.single())
+
+            assertEquals("a", AppPreferencesManager.getQuranTranslationBook(application))
+            assertEquals("Book a", AppPreferencesManager.getQuranBookName(application))
+            assertEquals("a", viewModel.uiState.value.selectedBookId)
+        }
+
+    @Test
+    fun `clicking a downloaded translation reports it as Selected`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(localBooks = listOf(downloaded("a")))
+
+            viewModel.events.test {
+                viewModel.onTranslationClick(viewModel.uiState.value.translations.single())
+
+                assertEquals(TranslationsEvent.Selected(downloaded("a")), awaitItem())
+            }
+        }
+
+    @Test
+    fun `clicking a translation that is not downloaded selects nothing`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(remoteBooks = listOf(book("a")))
+
+            viewModel.onTranslationClick(viewModel.uiState.value.translations.single())
+            runCurrent()
+
+            assertEquals(null, AppPreferencesManager.getQuranTranslationBook(application))
+            viewModel.events.test { expectNoEvents() }
+        }
+
+    // endregion
+
+    // region action button
+
+    @Test
+    fun `the action on a book that is not downloaded starts its download`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(remoteBooks = listOf(book("a")))
+
+            viewModel.onActionClick(viewModel.uiState.value.translations.single())
+
+            assertEquals(1, downloaders.created.single().downloadCalls)
+            assertEquals(listOf(downloading("a", 0)), viewModel.rows())
+        }
+
+    @Test
+    fun `the action on a downloading book cancels it`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(remoteBooks = listOf(book("a")))
+            val downloader = startDownload(viewModel, "a")
+
+            viewModel.onActionClick(viewModel.uiState.value.translations.single())
+
+            assertEquals(1, downloader.cancelCalls)
+            assertEquals(listOf(notDownloaded("a")), viewModel.rows())
+        }
+
+    @Test
+    fun `the action on a downloaded book does nothing`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(localBooks = listOf(downloaded("a")))
+
+            viewModel.onActionClick(viewModel.uiState.value.translations.single())
+
+            assertTrue(downloaders.created.isEmpty())
+            assertEquals(listOf(Row("a", NetworkUtil.STATUS_DOWNLOADED, 100)), viewModel.rows())
+        }
+
+    // endregion
+
+    private fun item(
+        id: String,
+        name: String = "Book $id",
+        author: String = "Author $id",
+        status: Int = NetworkUtil.STATUS_NOT_DOWNLOADED
+    ) = DisplayableTranslation(book(id, status, name = name, author = author))
 
     private fun createViewModelForStore() =
         TranslationsViewModel(application, "en", remote, local, downloaders)

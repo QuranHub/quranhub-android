@@ -2,7 +2,6 @@ package app.quranhub.feature.downloads.viewmodel
 
 import android.app.Application
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.feature.downloads.model.DisplayableDownload
@@ -18,6 +17,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /**
  * Base ViewModel for the download listing screens. Each screen loads its
@@ -76,7 +76,7 @@ abstract class BaseDownloadsViewModel(
                 val downloads = withContext(workDispatcher) { loadDownloads() }
                 _uiState.update { it.copy(loading = false, downloads = downloads) }
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to load downloads", e)
+                Timber.e(e, "Failed to load downloads")
                 _uiState.update { it.copy(loading = false, downloads = emptyList()) }
             }
         }
@@ -87,9 +87,5 @@ abstract class BaseDownloadsViewModel(
 
     protected suspend fun emitEvent(event: DownloadsEvent) {
         _events.send(event)
-    }
-
-    companion object {
-        private val TAG = BaseDownloadsViewModel::class.java.simpleName
     }
 }

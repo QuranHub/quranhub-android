@@ -49,6 +49,14 @@ object AudioPlaybackStateHolder {
     private val _state = MutableStateFlow(AudioPlaybackUpdate(AudioPlaybackState.STOPPED, seq))
     val state: StateFlow<AudioPlaybackUpdate> = _state.asStateFlow()
 
+    /** True only while [app.quranhub.feature.mushaf.audio_manager.AyaAudioService] lives in this process. */
+    @Volatile
+    var serviceRunning: Boolean = false
+
+    /** True only while the service in this process is playing, not paused. */
+    @Volatile
+    var audioPlaying: Boolean = false
+
     fun update(state: AudioPlaybackState) {
         _state.value = AudioPlaybackUpdate(state, ++seq)
     }
@@ -56,6 +64,8 @@ object AudioPlaybackStateHolder {
     @VisibleForTesting
     fun reset() {
         seq = 0
+        serviceRunning = false
+        audioPlaying = false
         _state.value = AudioPlaybackUpdate(AudioPlaybackState.STOPPED, seq)
     }
 }

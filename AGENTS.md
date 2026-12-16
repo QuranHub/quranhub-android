@@ -14,17 +14,17 @@ QuranHub Android app: a Quran reader (Hafs & Warsh mushaf, audio recitations, ta
 
 Single source tree under `app/src/main/java/app/quranhub/`:
 
-- `feature/` — one package per feature, depending on `core/` only (never on each other, except Activity-navigation edges listed below):
+- `feature/` — one package per feature, depending on `core/` only (never on each other; `feature/main` wires them together):
   - `feature/mushaf` — Quran page reader (see its `AGENTS.md`).
-  - `feature/downloads` — tafsir/translation/audio download lists + manager activity.
-  - `feature/settings` — app settings. Note: `view_mushaf_*` layouts belong here, not to mushaf.
+  - `feature/downloads` — tafsir/translation/audio download lists and the downloads manager screen.
+  - `feature/settings` — app settings.
   - `feature/onboarding` — first-run wizard.
-  - `feature/main` — app shell/host: `MainActivity` navigation hub + drawer. It is the only package allowed to reference other features (it hosts their fragments and routes navigation).
+  - `feature/main` — app shell/host: the single `MainActivity`, the Navigation 3 host + drawer, and `MainViewModel` (back stack, launch destination). It is the only package allowed to reference other features (it maps destination keys to their screens).
 - `core/` — shared code, must never import from `feature/`:
   - `core/data` — Room DBs/DAOs/entities, prefs, repositories, downloaders, audio-download + messaging services, shared Quran metadata models.
   - `core/common` — app-wide utils, `base/` activities/services, typed flow holders (`flowholder/`: audio playback state, download-finished).
-  - `core/ui` — shared dialogs (incl. reciter/audio-amount pickers + their ViewModels), shared widgets (`widget/SafeViewPager`, use it instead of plain `ViewPager`), shared Compose options list (`dialogs/OptionsList`), toolbar/search contracts, drawer helper.
-- Navigation between features uses explicit Activity `Intent`s and the `feature/main` host (fragment swaps); there is no navigation graph. `res/` stays flat (Android constraint).
+  - `core/ui` — shared Compose dialogs (`dialogs/`: options list, reciter/audio-amount pickers with their ViewModels in `viewmodel/`, delete confirmation, `ScreenFractionDialog` sizing), the search field (`widget/`), the theme (`theme/`) and `util/appViewModel`.
+- Single Activity on Navigation 3: `MainViewModel` owns the back stack (Parcelable `Destination` keys in `SavedStateHandle`), `MainNavHost` shows it in a `NavDisplay` inside a Material3 `ModalNavigationDrawer`, and each feature exposes an `XxxDestination` composable taking navigation lambdas. No Fragments, no other Activities. `res/` stays flat (Android constraint).
 
 ## Intent Layer
 
@@ -46,8 +46,8 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ### Global Invariants
 
-- Compose for all new UI; XML is being removed; no new XML layouts. No DI framework.
-- **Thin Android shells (hard rule):** Activities, Fragments, Services, BroadcastReceivers and composables stay thin — they wire inputs and render state. All logic lives in plain Kotlin classes without Android framework types, tested on the plain JVM. Robolectric is not used: if a test seems to need it, the code under test has an Android dependency that belongs behind an interface.
+- All UI is Compose; there are no XML layouts, Fragments or ViewBinding, and none may be added. No DI framework.
+- **Thin Android shells (hard rule):** The Activity, Services, BroadcastReceivers and composables stay thin — they wire inputs and render state. All logic lives in plain Kotlin classes without Android framework types, tested on the plain JVM. Robolectric is not used: if a test seems to need it, the code under test has an Android dependency that belongs behind an interface.
 - Presentation layer is MVVM: every screen's state lives in a ViewModel exposed as StateFlow, one-time events through Channels; coroutines + Flows are the only async idiom (RxJava, EventBus, and MVP presenters/view-interfaces are fully removed — do not reintroduce them).
 - Asset-backed DBs (`MushafDatabase`, `TranslationDatabase`) keep `@Database(version) = 2`; migrate via the `RoomAsset.databaseBuilder` version argument only.
 - `UserDatabase` schema is exported to committed `app/schemas/` — bump version + export schema on any change.
@@ -66,17 +66,18 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Architecture notes (not obvious from filenames)
 
-- Compose for all new UI; XML is being removed; no new XML layouts (remaining screens still use ViewBinding until migrated; DataBinding is off). Kotlin-only sources.
-- Compose screens: a stateless `XxxScreen(state, onEvent…)` composable plus a thin `XxxRoute(viewModel, …)` that collects the ViewModel's `StateFlow` with `collectAsStateWithLifecycle` and handles one-time Channel events in a `LaunchedEffect` (see `feature/settings/SettingsScreen.kt`). While the host is still a View Activity/Fragment, it returns a `ComposeView`; dialogs stay `DialogFragment`s hosting Compose content (`core/ui/dialogs`).
-- Compose theme: `core/ui/theme/QuranhubTheme.kt` — hand-written Material3 light scheme from the XML colours and the `main_font` (Droid Kufi) typography, light only. Use plain dp/sp, never `dimensionResource(R.dimen._Nsdp)`: sdp is scaled from sw300, so convert at sw360 as `_Nsdp` ≈ `(N × 1.2).dp` rounded (`_16sdp` → `19.dp`), and take text sizes from `values-sw360dp/dimens.xml` (`text_14` → `14.sp`).
+- All UI is Compose; `res/` keeps only resources (values, drawables, fonts, `xml/` configs). ViewBinding and DataBinding are off. Kotlin-only sources.
+- No Views remain. `BaseActivity` is a `ComponentActivity`, and the window themes `AppTheme`/`SplashTheme` (`res/values/styles.xml`) have the platform parent `android:Theme.Material.Light.NoActionBar`; they only set the window background, status bar and font. `appcompat` is not a dependency of the app or `:lib:prdownloader-service`, but firebase-perf pulls it in (and Coil pulls `appcompat-resources`), so a leftover `androidx.appcompat` import still compiles: don't add one. The notification-permission snackbar is a Compose `SnackbarHost` in `MainNavHost`, fired by `MainViewModel.notificationPermissionDenied`.
+- Compose screens: a stateless `XxxScreen(state, onEvent…)` composable plus a thin `XxxRoute(viewModel, …)` that collects the ViewModel's `StateFlow` with `collectAsStateWithLifecycle` and handles one-time Channel events in a `LaunchedEffect` (see `feature/settings/SettingsScreen.kt`). Each screen's `XxxDestination` builds its ViewModels (`core/ui/util/appViewModel`, scoped to the Nav3 entry) and calls the route; dialogs are composables sized by `ScreenFractionDialog` and opened from screen state (`core/ui/dialogs`).
+- Compose theme: `core/ui/theme/QuranhubTheme.kt` — hand-written Material3 light scheme from the XML colours and the `main_font` (Droid Kufi) typography, light only. Use plain dp/sp; there are no dimension resources.
 - No DI framework; wiring is manual (ViewModels via `viewModelScope` + factory DSL). Cross-component communication uses explicit, typed flow holders (e.g. `core/common/flowholder/AudioPlaybackStateHolder`, `core/common/flowholder/DownloadFinishedHolder`) — not events or implicit channels. Async uses coroutines + Flows only.
 - `feature/` is feature-organized (`main` shell, `mushaf`, `settings`, `downloads`, `onboarding`); `core/data` splits into `local` (Room), `remote` (api.quranhub.app REST), `repository`, `service` (FCM, audio downloader).
-- Entry point `QuranhubApplication` is a `MultiDexApplication`. It re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic.
+- Entry point `QuranhubApplication` (also Coil's `SingletonImageLoader.Factory`; `core/common/image/GlideCacheFetcher` serves images from the old Glide disk cache, no Glide dependency) re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic.
 - Firebase: `app/google-services.json` is committed. Crashlytics is toggled via the `enableCrashlytics` manifest placeholder (true in release, false in debug), not by build-type-specific code. Likewise, Firebase Performance's logcat output (`firebase_performance_logcat_enabled`) is driven by the `enablePerfLogcat` placeholder (true in debug, false in release) so release builds don't log from the main thread.
 
 ## Testing
 
-JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verifyPaparazziDebug`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). `android.util.Log` calls return defaults instead of throwing (a test-source shadow, see Snapshot tests).
+JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verifyPaparazziDebug`). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). Production code logs through Timber, never `android.util.Log` (see Snapshot tests); only debug builds plant a tree, so logging is a no-op in tests.
 
 ### Conventions
 
@@ -84,14 +85,14 @@ JVM unit tests only (`app/src/test`, no emulator; CI runs `./gradlew build verif
 - **One behavior per test.** Arrange / act / assert; no logic (loops, `if`) in assertions.
 - **Coroutines and Flows:** use `runTest` and Turbine (`flow.test { awaitItem() … }`) for `StateFlow`/`Flow`/`Channel`. Never `Thread.sleep`, `delay` on the real clock, or `runBlocking` in new tests; use the test scheduler (`advanceUntilIdle()`, `runCurrent()`).
 - **Fakes over mocks** for interactors and repositories (they are interfaces): write a small in-memory fake and assert on resulting state. Use MockK only for what can't be faked cheaply (`Application`, framework classes) or to verify an interaction that is itself the behavior.
-- **Not worth testing:** trivial getters/setters and data-class plumbing, Android framework wiring (Activities, Fragments, Services, `onCreate` lifecycles), view/adapter binding code, third-party library behavior. Extract logic out of those into plain classes and test that instead.
+- **Not worth testing:** trivial getters/setters and data-class plumbing, Android framework wiring (the Activity, Services, `onCreate` lifecycles), composable wiring, third-party library behavior. Extract logic out of those into plain classes and test that instead.
 - **Characterize bugs before fixing:** when a test exposes a real bug, pin current behavior in a test whose name starts with `KNOWN ISSUE` (e.g. ``fun `KNOWN ISSUE superseded load emits a spurious failure`()``) and fix the bug in a separate PR, which flips the test to the correct behavior. (Alternatively `@Ignore("#issue")` the desired behavior.)
 - **Mutation-check new tests:** after writing tests for a piece of logic, temporarily break the production code (flip a condition, drop a branch) and confirm at least one test fails; then revert. A test that still passes proves nothing.
 
 ### Snapshot tests (Paparazzi)
 
 - Compose screens and dialogs get Paparazzi snapshot tests, using `snapshotPaparazzi()` / `snapshotPaparazzi(ArabicRtl)` from `testutil/SnapshotTest.kt` (pinned to render at SDK 36 through Paparazzi's environment, since AGP rejects `testOptions.targetSdk` on app modules). Snapshot the stateless `XxxScreen`/content composable, not the route.
-- Snapshot and unit tests share one test JVM. Paparazzi's layoutlib puts a real `android.jar` on the test classpath whose natives are bound only once a Paparazzi rule starts, so `app/src/test/java/android/util/Log.java` and `android/app/Instrumentation.java` shadow the two framework classes unit tests touch (`Log`'s logging methods return defaults, but `Log.isLoggable` stays native and only works after a snapshot test has run, so production code under unit test must not call it; `Instrumentation` has only `getContext`/`getTargetContext`). If a unit test hits `UnsatisfiedLinkError` from another framework class, keep that class out of the test rather than adding more shadows.
+- Snapshot and unit tests share one test JVM. Paparazzi's layoutlib puts a real `android.jar` on the test classpath whose natives are bound only once a Paparazzi rule starts, so any `android.util.Log` call in code under unit test throws `UnsatisfiedLinkError` unless a snapshot test ran first: log through `timber.log.Timber` instead. `app/src/test/java/android/app/Instrumentation.java` shadows the one framework class a test mocks (`UserDatabaseMigrationTest`'s `MigrationTestHelper` needs it; it has only `getContext`/`getTargetContext`). If a unit test hits `UnsatisfiedLinkError` from another framework class, keep that class out of the test rather than adding more shadows.
 - Goldens live in `app/src/test/snapshots/` and are tracked with Git LFS (`.gitattributes`). Record them locally with `./gradlew recordPaparazziDebug` and commit them with the change; CI only verifies. macOS and Linux renders differ by at most one colour level on some edge pixels, within Paparazzi's tolerance, so recording rewrites PNGs whose screen did not change: commit only the goldens of screens you changed or added.
 - CI (`android.yml`) runs `./gradlew build verifyPaparazziDebug`; plain `testDebugUnitTest` runs snapshot tests without comparing them.
 

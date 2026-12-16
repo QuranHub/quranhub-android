@@ -52,6 +52,10 @@ object SharedPrefsUtils {
         getSharedPreference(context).edit().remove(key).apply()
     }
 
+    fun contains(context: Context, key: String): Boolean {
+        return getSharedPreference(context).contains(key)
+    }
+
     fun clearAll(context: Context) {
         getSharedPreference(context).edit().clear().apply()
     }

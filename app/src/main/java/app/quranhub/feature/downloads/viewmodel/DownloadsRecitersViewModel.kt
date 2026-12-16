@@ -1,7 +1,6 @@
 package app.quranhub.feature.downloads.viewmodel
 
 import android.app.Application
-import android.util.Log
 import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Reciter
@@ -19,6 +18,7 @@ import app.quranhub.feature.downloads.model.DisplayableDownload
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 class DownloadsRecitersViewModel @JvmOverloads constructor(
     application: Application,
@@ -55,7 +55,7 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
                 )
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to retrieve reciters from RecitationsRepository.")
+            Timber.e("Failed to retrieve reciters from RecitationsRepository.")
             retrieveLocalReciters()
         }
 
@@ -85,7 +85,7 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
                 audioDeletion.deleteReciter(recitationId, reciters[position].id)
                 refresh()
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to delete reciter audio", e)
+                Timber.e(e, "Failed to delete reciter audio")
             }
         }
     }
@@ -109,12 +109,8 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
                     DownloadsEvent.OpenAudioDownloadAmountDialog(recitationId, reciter.id)
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to register reciter for download", e)
+                Timber.e(e, "Failed to register reciter for download")
             }
         }
-    }
-
-    companion object {
-        private val TAG = DownloadsRecitersViewModel::class.java.simpleName
     }
 }

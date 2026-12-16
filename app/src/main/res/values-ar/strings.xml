@@ -442,7 +442,6 @@
 
     <string name="app_lang_setting_dialog_title">اختر لغة البرنامج</string>
     <string name="recitation_setting_dialog_title">اختر رواية القرآن</string>
-    <string name="title_activity_first_time_wizard">الإعدادت الأولية</string>
     <string name="first_wizard_title_app_language_step">اختر لغة واجهة المستخدم</string>
     <string name="first_wizard_title_translation_languages_step">اختر لغة تراجم القرآن</string>
     <string name="first_wizard_title_recitations_step">اختر رواية القرآن</string>
