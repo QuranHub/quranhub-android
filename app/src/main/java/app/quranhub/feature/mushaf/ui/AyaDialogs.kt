@@ -32,6 +32,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -534,22 +535,23 @@ internal fun PlayButton(playing: Boolean, onClick: () -> Unit) {
 internal fun PlaybackBar(playback: Playback, onSeek: (Int) -> Unit, modifier: Modifier = Modifier) {
     var dragged by remember { mutableStateOf<Float?>(null) }
     val max = playback.duration.coerceAtLeast(1).toFloat()
+    val state = remember(max) { SliderState(trackRange = 0f..max) }
+    state.value = dragged ?: playback.position.coerceIn(0, playback.duration).toFloat()
     Slider(
-        value = dragged ?: playback.position.coerceIn(0, playback.duration).toFloat(),
+        state = state,
         onValueChange = { dragged = it },
         onValueChangeFinished = {
             dragged?.let { onSeek(it.toInt()) }
             dragged = null
         },
         modifier = modifier.width(168.dp).height(12.dp),
-        valueRange = 0f..max,
         thumb = {},
-        track = { state ->
+        track = {
             val shape = RoundedCornerShape(8.dp)
             Box(Modifier.fillMaxWidth().height(12.dp).background(Color.White, shape)) {
                 Box(
                     Modifier
-                        .fillMaxWidth(state.value / state.valueRange.endInclusive)
+                        .fillMaxWidth(it.value / it.trackRange.endInclusive)
                         .fillMaxHeight()
                         .background(QuranhubColors.Accent, shape)
                 )
