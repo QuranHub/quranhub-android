@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -186,6 +187,7 @@ private fun BookmarkRow(
             BookmarkTypeIcon(
                 bookmark.bookmarkType,
                 bookmark.colorIndex,
+                if (isEditMode) stringResource(R.string.add_bookmark) else null,
                 Modifier
                     .padding(start = 24.dp)
                     .size(32.dp)
@@ -232,9 +234,9 @@ private fun BookmarkRow(
 }
 
 @Composable
-private fun BookmarkTypeIcon(type: Int, colorIndex: Int, modifier: Modifier = Modifier) {
+private fun BookmarkTypeIcon(type: Int, colorIndex: Int, contentDescription: String?, modifier: Modifier = Modifier) {
     val (icon, tint) = bookmarkTypeIcon(type, colorIndex, onPrimary = false)
-    Image(painterResource(icon), contentDescription = null, modifier = modifier, colorFilter = tint)
+    Image(painterResource(icon), contentDescription = contentDescription, modifier = modifier, colorFilter = tint)
 }
 
 /** Bookmark [type]'s icon, and the tint of a custom type's colour; [onPrimary] picks the variant for a primary background. */
@@ -341,7 +343,7 @@ internal fun BookmarkTypeOption(type: BookmarkType, position: Int, selected: Boo
         else -> R.drawable.bookmark_gold to type.bookmarkTypeName.orEmpty()
     }
     val colors = integerArrayResource(R.array.bookmark_colors)
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp)) {
+    Column(Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick).padding(horizontal = 14.dp)) {
         Row(Modifier.padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painterResource(icon),
