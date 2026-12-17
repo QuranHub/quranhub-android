@@ -14,7 +14,7 @@ import app.quranhub.feature.mushaf.ReaderRobot
 import app.quranhub.testutil.SeedRule
 import app.quranhub.testutil.TIMEOUT_MS
 import app.quranhub.testutil.assertScreen
-import app.quranhub.testutil.onboarded
+import app.quranhub.testutil.onboardedOnPage
 import app.quranhub.testutil.pressBack
 import app.quranhub.testutil.string
 import org.junit.Assert.assertEquals
@@ -27,7 +27,7 @@ class RecitationSwitchTest {
     private val app = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(SeedRule(::onboarded)).around(app)
+    val rules: RuleChain = RuleChain.outerRule(SeedRule(onboardedOnPage(224))).around(app)
 
     @OptIn(ExperimentalTestApi::class)
     private fun chooseRecitation(name: Int) {
@@ -40,20 +40,20 @@ class RecitationSwitchTest {
     }
 
     @Test
-    fun switching_to_warsh_and_back_reopens_the_reader() {
-        val reader = ReaderRobot(app).assertPage(1)
+    fun switching_to_warsh_and_back_keeps_the_page_number() {
+        val reader = ReaderRobot(app).assertPage(224)
         reader.openDrawer().open(R.string.settings_menu)
         app.assertScreen("Settings")
 
         chooseRecitation(R.string.warsh_recitation)
         assertEquals(Constants.Recitation.WARSH_ID, AppPreferencesManager.getRecitationSetting(app.activity))
         app.pressBack()
-        reader.assertPage(1)
+        reader.assertPage(224)
 
         reader.openDrawer().open(R.string.settings_menu)
         chooseRecitation(R.string.hafs_recitation)
         assertEquals(Constants.Recitation.HAFS_ID, AppPreferencesManager.getRecitationSetting(app.activity))
         app.pressBack()
-        reader.assertPage(1)
+        reader.assertPage(224)
     }
 }
