@@ -51,11 +51,8 @@ class QuranAudioDownloaderService : PRDownloaderService() {
         val recitationId = startIntent.getIntExtra(EXTRA_RECITATION_ID, -1)
         val reciterId = startIntent.getStringExtra(EXTRA_RECITER_ID)
         if (startAyaId == -1 || endAyaId == -1 || recitationId == -1 || reciterId == null) {
-            throw RuntimeException(
-                "MISSING INTENT EXTRAS: You must put EXTRA_START_AYA_ID," +
-                        " EXTRA_END_AYA_ID, EXTRA_RECITATION_ID & EXTRA_RECITER_ID intent extras to the" +
-                        " start intent of QuranAudioDownloaderService."
-            )
+            Timber.e("Missing intent extras; QuranAudioDownloaderService needs start/end aya, recitation and reciter ids")
+            return emptyArray()
         }
         val dirPath = QuranAudioFileUtils.getLocalDirPath(this, recitationId, reciterId)
         if (dirPath == null) {
@@ -68,8 +65,12 @@ class QuranAudioDownloaderService : PRDownloaderService() {
         val downloadRequestInfos: MutableList<DownloadRequestInfo> = ArrayList()
         for (ayaId in startAyaId..endAyaId) {
             val aya = ayaDao.findAyaById(ayaId)
+            if (aya == null) {
+                Timber.w("No aya with id $ayaId; skipping its download")
+                continue
+            }
             val urlPath = QuranAudioDownloadUtils.getDownloadUrlPath(
-                recitationId, reciterId, aya!!.sura, aya.suraAya
+                recitationId, reciterId, aya.sura, aya.suraAya
             )
             if (urlPath == null) {
                 Timber.w("No download URL for recitation $recitationId, reciter $reciterId, aya $ayaId; skipping download of ayas $startAyaId..$endAyaId")
@@ -128,22 +129,19 @@ class QuranAudioDownloaderService : PRDownloaderService() {
     override fun onDownloadComplete(downloadRequestInfo: DownloadRequestInfo) {
         Timber.d("onDownloadComplete :: downloadRequestInfo=$downloadRequestInfo")
         serviceScope.launch {
-            val recitationId = downloadRequestInfo.extraInfo!!.getInt(
-                DRI_EXTRA_INFO_RECITATION_ID
-            )
-            val reciterId = downloadRequestInfo.extraInfo!!.getString(
-                DRI_EXTRA_INFO_RECITER_ID
-            )
-            val ayaId = downloadRequestInfo.extraInfo!!.getInt(DRI_EXTRA_INFO_AYA_ID)
+            val extraInfo = downloadRequestInfo.extraInfo ?: return@launch
+            val recitationId = extraInfo.getInt(DRI_EXTRA_INFO_RECITATION_ID)
+            val reciterId = extraInfo.getString(DRI_EXTRA_INFO_RECITER_ID)
+            val ayaId = extraInfo.getInt(DRI_EXTRA_INFO_AYA_ID)
             val mushafDatabase = MushafDatabase.getInstance(this@QuranAudioDownloaderService)
             val userDatabase = UserDatabase.getInstance(this@QuranAudioDownloaderService)
-            val aya = mushafDatabase.ayaDao.findAyaById(ayaId)
+            val aya = mushafDatabase.ayaDao.findAyaById(ayaId) ?: return@launch
             val filePath = (QuranAudioFileUtils.getLocalRelativeDirPath(recitationId, reciterId)
                     + downloadRequestInfo.fileName)
             val sheikhRecitationId = userDatabase.reciterRecitationDao
                 .getSheikhRecitationId(recitationId, reciterId)
             val quranAudio = QuranAudio(
-                page = aya!!.page, sura = aya.sura, aya = aya.suraAya,
+                page = aya.page, sura = aya.sura, aya = aya.suraAya,
                 ayaId = ayaId, filePath = filePath, sheikhRecitationId = sheikhRecitationId
             )
             userDatabase.quranAudioDao.insert(quranAudio)
@@ -191,13 +189,17 @@ class QuranAudioDownloaderService : PRDownloaderService() {
                 val ayaDao = MushafDatabase.getInstance(context).ayaDao
                 val startAyaId = ayaDao.getFirstAyaInSura(suraId)?.id
                 val endAyaId = ayaDao.getLastAyaInSura(suraId)?.id
+                if (startAyaId == null || endAyaId == null) {
+                    Timber.w("No ayas found for sura $suraId; download not started")
+                    return@launch
+                }
                 withContext(Dispatchers.Main) {
                     downloadAyaRange(
                         context,
                         recitationId,
                         reciterId,
-                        startAyaId!!,
-                        endAyaId!!
+                        startAyaId,
+                        endAyaId
                     )
                 }
             }
