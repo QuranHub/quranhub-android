@@ -11,6 +11,11 @@ fun onboarded(context: Context) {
     AppPreferencesManager.markFirstTimeWizardDone(context)
     AppPreferencesManager.markShowcaseStepSeen(context, AppPreferencesManager.SHOWCASE_SURA_NAME)
     AppPreferencesManager.markShowcaseStepSeen(context, AppPreferencesManager.SHOWCASE_AYA_LONG_CLICK)
+    notificationsAllowed(context)
+}
+
+/** Grants the notification permission, so its dialog doesn't cover the app after onboarding. */
+fun notificationsAllowed(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         InstrumentationRegistry.getInstrumentation().uiAutomation
             .grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)

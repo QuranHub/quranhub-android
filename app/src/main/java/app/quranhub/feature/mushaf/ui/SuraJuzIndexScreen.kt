@@ -130,7 +130,7 @@ fun SuraJuzIndexScreen(
     Column(Modifier.fillMaxSize().background(Color.White)) {
         ListToolbar {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
-                ToolbarIcon(R.drawable.ic_menu_white_24dp, null, onMenuClick)
+                ToolbarIcon(R.drawable.ic_menu_white_24dp, stringResource(R.string.menu), onMenuClick)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                     IndexTabs(selectedTab, onTabSelected)
                 }

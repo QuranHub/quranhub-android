@@ -113,6 +113,7 @@ JVM unit tests in `app/src/test` (CI runs `./gradlew build verifyPaparazziDebug 
 - `QuranhubTestRunner` swaps in `TestQuranhubApplication`, whose Coil `FakeImageLoaderEngine` returns a blank page for every image, so the reader works offline. `QuranhubApplication` is `open` only for this.
 - AndroidX Test Orchestrator with `clearPackageData` wipes app data before every test. Seed state with `SeedRule` placed outside the compose rule (`RuleChain.outerRule(SeedRule { … }).around(composeRule)`) so it runs before `MainActivity` starts; `testutil/Seeds.kt` holds the shared seeds (`onboarded` skips onboarding and the coach marks and grants notifications).
 - Compose UI Test (`createAndroidComposeRule<MainActivity>`) for app UI; UiAutomator only for system UI. No Espresso, no `Thread.sleep`: wait with `waitUntil…` (5 s timeout).
+- Find UI elements by text, content description or state description, as TalkBack would. Check which screen is on top with `assertScreen("Settings")`, which matches the test tag `MainNavHost` puts on each back stack entry (its destination's class name). The reader pager's `stateDescription` is the localized "Page N" (`ReaderRobot.assertPage`). Robots live in the package of the screen they drive (`feature/mushaf/ReaderRobot`, `feature/main/DrawerRobot`).
 - Test method names use snake_case: backtick names with spaces don't compile for Android below API 30.
 
 ### ViewModel seam convention

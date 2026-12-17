@@ -47,6 +47,7 @@
     <string name="bookmark_filter_header">Menampilkan sesuai warna batas</string>
     <string name="all_bookmark">Semua batas</string>
     <string name="back">Kembali</string>
+    <string name="menu">Menu</string>
     <string name="show">Menampilkan sesuai warna batas</string>
     <string name="msg_no_bookmarks">Tidak ada batas yang tersedia</string>
     <string name="no_internet">Pastikan tersambung dengan internet</string>
