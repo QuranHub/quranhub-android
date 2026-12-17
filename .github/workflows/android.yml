@@ -6,6 +6,9 @@ on:
   # No branch filter, so stacked PRs targeting another PR's branch also get the build check.
   pull_request:
 
+permissions:
+  contents: read
+
 # Master builds must finish: they save the Gradle cache that PR builds restore.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
