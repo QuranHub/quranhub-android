@@ -8,7 +8,7 @@ QuranHub Android app: a Quran reader (Hafs & Warsh mushaf, audio recitations, ta
 
 ## Git workflow
 
-**Never commit directly to `master`.** `master` is branch-protected. Always create a new branch off `master` (e.g. `<area>/<short-description>`), commit changes there, push it, and open a PR targeting `master` (PRs must pass the required `build` status check before merge).
+**Never commit directly to `master`.** `master` is branch-protected. Always create a new branch off `master` (e.g. `<area>/<short-description>`), commit changes there, push it, and open a PR targeting `master` (PRs must pass the required `build`, `unit-and-snapshot-tests` and `instrumented-tests-compile` status checks before merge).
 
 ## Package layout (packaging by feature)
 
@@ -56,7 +56,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 ## Toolchain & commands
 
 - Java 21 source/target compatibility (CI runs Temurin JDK 25), Gradle 9.9.3 wrapper, AGP 9.5.3, Kotlin 2.4.21, KSP 2.3.14. compileSdk 37.1 / targetSdk 37 / minSdk 24. Versions live in `gradle/libs.versions.toml` and `gradle/wrapper/gradle-wrapper.properties`; check them there if this line looks stale.
-- Verify changes with `./gradlew build verifyPaparazziDebug assembleDebugAndroidTest` — this is exactly what CI runs (GitHub Actions `android.yml`, master push/PR only). `lint` has `abortOnError = false`, so lint failures don't fail the build.
+- Verify changes with `./gradlew build verifyPaparazziDebug assembleDebugAndroidTest` — CI covers the same tasks (GitHub Actions `android.yml`, master push/PR only) in three parallel jobs: `build` runs `assemble lint`, `unit-and-snapshot-tests` runs `test verifyPaparazziDebug`, `instrumented-tests-compile` runs `assembleDebugAndroidTest`. `lint` has `abortOnError = false`, so lint failures don't fail the build.
 - Local unit tests live in `app/src/test` and run with `./gradlew testDebugUnitTest` (also part of `./gradlew build`). The suite is being built up area by area (tracking issue #379). Instrumented tests live in `app/src/androidTest`; CI compiles them but doesn't run them. See **Testing** below.
 
 ## Modules
@@ -77,7 +77,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 
 ## Testing
 
-JVM unit tests in `app/src/test` (CI runs `./gradlew build verifyPaparazziDebug assembleDebugAndroidTest`), plus instrumented tests in `app/src/androidTest` that run only locally (see Instrumented tests below). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). Production code logs through Timber, never `android.util.Log` (see Snapshot tests); only debug builds plant a tree, so logging is a no-op in tests.
+JVM unit tests in `app/src/test` (CI runs them in its `unit-and-snapshot-tests` job), plus instrumented tests in `app/src/androidTest` that run only locally (see Instrumented tests below). Test dependencies: JUnit 4, `kotlinx-coroutines-test`, Turbine, MockK, and `room-testing` + `sqlite-bundled-jvm` for the Room tests only (see Room testing below). Production code logs through Timber, never `android.util.Log` (see Snapshot tests); only debug builds plant a tree, so logging is a no-op in tests.
 
 ### Conventions
 
@@ -94,7 +94,7 @@ JVM unit tests in `app/src/test` (CI runs `./gradlew build verifyPaparazziDebug 
 - Compose screens and dialogs get Paparazzi snapshot tests, using `snapshotPaparazzi()` / `snapshotPaparazzi(ArabicRtl)` from `testutil/SnapshotTest.kt` (pinned to render at SDK 36 through Paparazzi's environment, since AGP rejects `testOptions.targetSdk` on app modules). Snapshot the stateless `XxxScreen`/content composable, not the route.
 - Snapshot and unit tests share one test JVM. Paparazzi's layoutlib puts a real `android.jar` on the test classpath whose natives are bound only once a Paparazzi rule starts, so any `android.util.Log` call in code under unit test throws `UnsatisfiedLinkError` unless a snapshot test ran first: log through `timber.log.Timber` instead. `app/src/test/java/android/app/Instrumentation.java` shadows the one framework class a test mocks (`UserDatabaseMigrationTest`'s `MigrationTestHelper` needs it; it has only `getContext`/`getTargetContext`). If a unit test hits `UnsatisfiedLinkError` from another framework class, keep that class out of the test rather than adding more shadows.
 - Goldens live in `app/src/test/snapshots/` and are tracked with Git LFS (`.gitattributes`). Record them locally with `./gradlew recordPaparazziDebug` and commit them with the change; CI only verifies. macOS and Linux renders differ by at most one colour level on some edge pixels, within Paparazzi's tolerance, so recording rewrites PNGs whose screen did not change: commit only the goldens of screens you changed or added.
-- CI (`android.yml`) runs `./gradlew build verifyPaparazziDebug`; plain `testDebugUnitTest` runs snapshot tests without comparing them.
+- CI (`android.yml`) runs `./gradlew test verifyPaparazziDebug` in its `unit-and-snapshot-tests` job; plain `testDebugUnitTest` runs snapshot tests without comparing them.
 
 ### Helpers (`app/src/test/java/app/quranhub/testutil/`)
 

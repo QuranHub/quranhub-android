@@ -12,14 +12,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-
+  # These names are required status checks in the master ruleset.
+  ci:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: build
+            tasks: assemble lint
+          - name: unit-and-snapshot-tests
+            tasks: test verifyPaparazziDebug
+            lfs: true
+          - name: instrumented-tests-compile
+            tasks: assembleDebugAndroidTest
 
     steps:
     - uses: actions/checkout@v7
       with:
-        lfs: true
+        lfs: ${{ matrix.lfs || false }}
     - name: set up JDK 21
       uses: actions/setup-java@v6
       with:
@@ -30,5 +42,5 @@ jobs:
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
-    - name: Build with Gradle, verify Paparazzi snapshots and compile instrumented tests
-      run: ./gradlew build verifyPaparazziDebug assembleDebugAndroidTest
+    - name: Run ${{ matrix.tasks }}
+      run: ./gradlew ${{ matrix.tasks }}
