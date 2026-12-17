@@ -13,7 +13,7 @@ class TestQuranhubApplication : QuranhubApplication() {
             .components { add(FakeImageLoaderEngine.Builder().default(ColorImage(PAGE_COLOR, 1024, 1656)).build()) }
             .build()
 
-    private companion object {
+    companion object {
         const val PAGE_COLOR = 0xFFFFFFF0.toInt()
     }
 }
