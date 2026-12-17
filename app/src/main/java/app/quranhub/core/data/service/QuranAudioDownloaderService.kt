@@ -71,12 +71,16 @@ class QuranAudioDownloaderService : PRDownloaderService() {
             val urlPath = QuranAudioDownloadUtils.getDownloadUrlPath(
                 recitationId, reciterId, aya!!.sura, aya.suraAya
             )
+            if (urlPath == null) {
+                Timber.w("No download URL for recitation $recitationId, reciter $reciterId, aya $ayaId; skipping download of ayas $startAyaId..$endAyaId")
+                return emptyArray()
+            }
             val extraInfo = Bundle()
             extraInfo.putInt(DRI_EXTRA_INFO_AYA_ID, ayaId)
             extraInfo.putInt(DRI_EXTRA_INFO_RECITATION_ID, recitationId)
             extraInfo.putString(DRI_EXTRA_INFO_RECITER_ID, reciterId)
             downloadRequestInfos.add(
-                DownloadRequestInfo.Builder(urlPath!!, true)
+                DownloadRequestInfo.Builder(urlPath, true)
                     .setDirPath(dirPath)
                     .setExtraInfo(extraInfo)
                     .build()
