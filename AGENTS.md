@@ -115,6 +115,9 @@ JVM unit tests in `app/src/test` (CI runs them in its `unit-and-snapshot-tests` 
 - Compose UI Test (`createAndroidComposeRule<MainActivity>`) for app UI; UiAutomator only for system UI. No Espresso, no `Thread.sleep`: wait with `waitUntil…` (5 s timeout).
 - Find UI elements by text, content description or state description, as TalkBack would. Check which screen is on top with `assertScreen("Settings")`, which matches the test tag `MainNavHost` puts on each back stack entry (its destination's class name). The reader pager's `stateDescription` is the localized "Page N" (`ReaderRobot.assertPage`). Robots live in the package of the screen they drive (`feature/mushaf/ReaderRobot`, `feature/main/DrawerRobot`).
 - Test method names use snake_case: backtick names with spaces don't compile for Android below API 30.
+- Seed bookmarks and notes with `testutil/UserData.kt` (blocking DAO calls, fine on the instrumentation thread) and read the result back from the database. What the UI draws without semantics (the aya highlight) is checked by counting pixels in `captureToImage()` (`testutil/Pixels.kt`); the fake page is `0xFFFFFFF0`.
+- Process death: clear the activity's `viewModelStore` and then `scenario.recreate()` (`ProcessDeathTest`). A plain `recreate()` keeps the ViewModels and proves nothing about saved state. Never change device-wide settings such as "Don't keep activities" from a test.
+- Rotate with `activity.requestedOrientation`; the reader's seek bar exists only in portrait, so wait on it to know the new layout is up.
 
 ### ViewModel seam convention
 

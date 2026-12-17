@@ -21,3 +21,9 @@ fun notificationsAllowed(context: Context) {
             .grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
     }
 }
+
+/** Onboarded, with the reader set to reopen on [page]. */
+fun onboardedOnPage(page: Int): (Context) -> Unit = { context ->
+    onboarded(context)
+    AppPreferencesManager.persistLastReadPage(context, page)
+}
