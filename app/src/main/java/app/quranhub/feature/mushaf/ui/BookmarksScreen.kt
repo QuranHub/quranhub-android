@@ -187,7 +187,7 @@ private fun BookmarkRow(
             BookmarkTypeIcon(
                 bookmark.bookmarkType,
                 bookmark.colorIndex,
-                if (isEditMode) stringResource(R.string.add_bookmark) else null,
+                if (isEditMode) stringResource(R.string.choose_bookmark_type) else null,
                 Modifier
                     .padding(start = 24.dp)
                     .size(32.dp)
@@ -213,7 +213,7 @@ private fun BookmarkRow(
             Modifier.fillMaxWidth().footerBackground().padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.chapter), Modifier.padding(start = 12.dp), style = small)
+            Text(stringResource(R.string.juz), Modifier.padding(start = 12.dp), style = small)
             Text(formatNumber(bookmark.guz2Number), Modifier.padding(start = 2.dp), style = small)
             Text(stringResource(R.string.hizb), Modifier.padding(start = 12.dp), style = small)
             Text(formatNumber(bookmark.hizbNumber), Modifier.padding(start = 2.dp), style = small)

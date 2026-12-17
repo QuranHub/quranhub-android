@@ -15,7 +15,7 @@
     <string name="notes_dialog">Notas</string>
     <string name="tafseer_dialog">Interpretación</string>
     <string name="listen_dialog">Escuchar</string>
-    <string name="add_fav">Añadir</string>
+    <string name="add_note_button">Añadir</string>
     <string name="fasil_dialog">Marcador</string>
     <string name="share_dialog">Compartir</string>
     <string name="page_info_failed">Error en obtención de datos de página del Noble Corán</string>
@@ -33,12 +33,12 @@
     <string name="sura">Sura</string>
     <string name="page_num">Página %s</string>
     <string name="ayas_num">%s verso</string>
-    <string name="aya_goz2">Parte %s</string>
+    <string name="juz_num">Parte %s</string>
     <string name="aya_num">%s Verso</string>
 
     <string name="sura_index_failed">Fallo al revisar el índice de las suras </string>
     <string name="aya">Versículo </string>
-    <string name="chapter">Parte</string>
+    <string name="juz">Parte</string>
     <string name="hizb">Hizb</string>
     <string name="rub3">Cuarto</string>
     <string name="page">Página</string>
@@ -60,7 +60,7 @@
     <string name="storage_perm">Esta aplicación necesita acceder a su almacenamiento para abrir el expediente </string>
     <string name="accept_perm">Por favor apruebe el permiso </string>
     <string name="file_not_exist">Expediente no encontrado</string>
-    <string name="title_activity_settings">Configuraciones </string>
+    <string name="settings_title">Configuraciones </string>
     <string name="settings_category_language">Idioma </string>
     <string name="settings_category_recitation">Configuraciones de leer</string>
     <string name="settings_category_sound">Configuraciones del sonido </string>
@@ -89,11 +89,11 @@
     <string name="next">Siguiente </string>
     <string name="finish">Terminar </string>
     <string name="suras">Suras</string>
-    <string name="chapters">Partes</string>
+    <string name="juzs">Partes</string>
     <string name="all_hezb">Todos hizb</string>
     <string name="all_quarters">Todos cuarto</string>
     <string name="first_wizard_title_translation_languages_step">Elegir el idioma de las traducciones del Corán</string>
-    <string name="first_wizard_hint_app_langauge">Puede cambiar el idioma de la aplicación  luego a través de los ajustes </string>
+    <string name="first_wizard_hint_app_language">Puede cambiar el idioma de la aplicación  luego a través de los ajustes </string>
     <string name="first_wizard_hint_translation_languages">Puede cambiar el dioma de las traducciones  luego a  través de los ajustes </string>
     <string name="tafseer_text">Traducción </string>
     <string name="more">Más</string>

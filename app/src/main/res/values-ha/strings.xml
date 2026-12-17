@@ -15,7 +15,7 @@
     <string name="notes_dialog">bayanai na</string>
     <string name="tafseer_dialog">fassara</string>
     <string name="listen_dialog">sauraro</string>
-    <string name="add_fav">kari</string>
+    <string name="add_note_button">kari</string>
     <string name="fasil_dialog">alamomi</string>
     <string name="share_dialog">raba</string>
     <string name="page_info_failed">kuskure wajen samun shafin Al Kur\'ani</string>
@@ -32,13 +32,13 @@
     <string name="sura_index">wajen surori</string>
     <string name="page_num">shafuka %s</string>
     <string name="ayas_num">%s ayoyi</string>
-    <string name="aya_goz2">izu %s</string>
+    <string name="juz_num">izu %s</string>
     <string name="aya_num">Ayoyi %s</string>
 
     <string name="sura_index_failed">Kasawar samun asalin Surah</string>
     <string name="aya">aya</string>
     <string name="sura">Chapter</string>
-    <string name="chapter">izu</string>
+    <string name="juz">izu</string>
     <string name="hizb">Hizb</string>
     <string name="rub3">kwata</string>
     <string name="page">shafi</string>
@@ -60,7 +60,7 @@
     <string name="storage_perm">wannan aikace-aikace na bukatar izinin duba ajiyar cikin wayan ku don don bude fayil din</string>
     <string name="accept_perm">don allah ka ba da izini</string>
     <string name="file_not_exist">ba a ga fayil din ba</string>
-    <string name="title_activity_settings">saitunan</string>
+    <string name="settings_title">saitunan</string>
     <string name="settings_category_language">harshen</string>
     <string name="settings_category_recitation">saitin karatu</string>
     <string name="settings_category_sound">saitin sauti</string>
@@ -89,11 +89,11 @@
     <string name="next">da wadannan</string>
     <string name="finish">karewa</string>
     <string name="suras">Surahs</string>
-    <string name="chapters">Izu</string>
+    <string name="juzs">Izu</string>
     <string name="all_hezb">Duk hizb</string>
     <string name="all_quarters">Duk kwata</string>
     <string name="first_wizard_title_translation_languages_step">Zabi harshen fassarar Alkur\'ani</string>
-    <string name="first_wizard_hint_app_langauge">Za ka iya canza harshen dandamalin anjima daga Saituna</string>
+    <string name="first_wizard_hint_app_language">Za ka iya canza harshen dandamalin anjima daga Saituna</string>
     <string name="first_wizard_hint_translation_languages">Ka iya canza harshen fassara anjima a daga saituna</string>
     <string name="tafseer_text">Fassara</string>
     <string name="more">Kari</string>

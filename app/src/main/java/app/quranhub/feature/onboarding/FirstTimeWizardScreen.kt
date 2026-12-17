@@ -296,7 +296,7 @@ private fun stepTitle(step: Int) = when (step) {
 }
 
 private fun stepHint(step: Int) = when (step) {
-    FIRST_STEP -> R.string.first_wizard_hint_app_langauge
+    FIRST_STEP -> R.string.first_wizard_hint_app_language
     TRANSLATIONS_STEP -> R.string.first_wizard_hint_translation_languages
     else -> R.string.first_wizard_hint_recitations
 }

@@ -191,7 +191,7 @@ internal fun AddBookmarkContent(
 ) {
     // DialogFrame fills its bounds, so cap them at the content's height.
     DialogFrame(
-        stringResource(R.string.add_bookmark),
+        stringResource(R.string.choose_bookmark_type),
         Modifier.height(IntrinsicSize.Min),
         titleFontSize = 18.sp,
         titleStartPadding = 14.dp,
@@ -452,7 +452,7 @@ internal fun AyaRecorderContent(seconds: Int, onStopClick: () -> Unit) {
         Modifier.background(QuranhubColors.Primary, RoundedCornerShape(10.dp)).height(IntrinsicSize.Min).padding(7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.recordering), Modifier.padding(start = 10.dp), color = Color.White, fontSize = 14.sp)
+        Text(stringResource(R.string.recording), Modifier.padding(start = 10.dp), color = Color.White, fontSize = 14.sp)
         Text(elapsedTime(seconds), Modifier.padding(start = 10.dp), color = Color.White, fontSize = 14.sp)
         VerticalShadow(Modifier.padding(start = 34.dp))
         Row(Modifier.clickable(onClick = onStopClick), verticalAlignment = Alignment.CenterVertically) {

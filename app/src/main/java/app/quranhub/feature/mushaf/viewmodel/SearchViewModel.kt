@@ -104,7 +104,7 @@ class SearchViewModel @JvmOverloads constructor(
         _picker.value = when (val filter = pickerFilter) {
             SearchFilter.Juz -> OptionPicker(
                 filter,
-                R.string.chapters,
+                R.string.juzs,
                 filters.juzChoices(context.getString(R.string.all_guz2), names(R.array.agza2_name)),
             )
             SearchFilter.Sura -> OptionPicker(

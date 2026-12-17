@@ -15,7 +15,7 @@
     <string name="notes_dialog">Perhatian</string>
     <string name="tafseer_dialog">Tafsir</string>
     <string name="listen_dialog">Mendengarkan</string>
-    <string name="add_fav">Tambahkan</string>
+    <string name="add_note_button">Tambahkan</string>
     <string name="fasil_dialog">Jeda</string>
     <string name="share_dialog">Ikut serta</string>
     <string name="page_info_failed">Terjadi kesalahan dalam membuka keterangan halaman al-Qur\'an</string>
@@ -34,12 +34,12 @@
     <string name="sura_index">Daftar surat</string>
     <string name="page_num">Halaman %s</string>
     <string name="ayas_num">%s ayat</string>
-    <string name="aya_goz2">Juz %s</string>
+    <string name="juz_num">Juz %s</string>
     <string name="aya_num">%s Ayat</string>
 
     <string name="sura_index_failed">Terjadi kesalahan dalam memilih halaman surat</string>
     <string name="aya">Ayat</string>
-    <string name="chapter">Juz</string>
+    <string name="juz">Juz</string>
     <string name="sura">Surat</string>
     <string name="hizb">Hizib</string>
     <string name="rub3">Rubu\'</string>
@@ -62,7 +62,7 @@
     <string name="storage_perm"> Aplikasi ini membutuhkan  memori khusus untuk membuka file </string>
     <string name="accept_perm">silahkan sepakati untuk setuju</string>
     <string name="file_not_exist">file tidak ditemukan</string>
-    <string name="title_activity_settings">pengaturan</string>
+    <string name="settings_title">pengaturan</string>
     <string name="settings_category_language">bahasa</string>
     <string name="settings_category_recitation">pengaturan baca</string>
     <string name="settings_category_sound">pengaturan suara</string>
@@ -91,11 +91,11 @@
     <string name="next">selanjutnya</string>
     <string name="finish">selesai</string>
     <string name="suras">Surat</string>
-    <string name="chapters">Juz</string>
+    <string name="juzs">Juz</string>
     <string name="all_hezb">Semua Hizib</string>
     <string name="all_quarters">Semua Rubu\'</string>
     <string name="first_wizard_title_translation_languages_step">Pilih bahasa terjemahan Quran</string>
-    <string name="first_wizard_hint_app_langauge">Anda dapat mengubah bahasa aplikasi nanti dari pengaturan.</string>
+    <string name="first_wizard_hint_app_language">Anda dapat mengubah bahasa aplikasi nanti dari pengaturan.</string>
     <string name="first_wizard_hint_translation_languages">Anda dapat mengubah bahasa terjemahan nanti dari pengaturan.</string>
     <string name="tafseer_text">Terjemahan</string>
     <string name="more">Lebih banyak</string>
@@ -474,7 +474,7 @@
     <string name="empty_bookmarks_list">Tidak ada bookmark</string>
     <string name="add_note">Tambahkan catatan</string>
     <string name="general_comment">Komentar</string>
-    <string name="momerize_mistake">Hafal</string>
+    <string name="memorize_mistake">Hafal</string>
     <string name="tajweed_mistake">Tajwid</string>
     <string name="write_here">Tulis di sini</string>
     <string name="add_voice">Tambahkan perekam suara</string>
@@ -493,9 +493,9 @@
     <string name="showcase_title_aya_longclick">Sentuh dan tahan ayat untuk memberi sorot dan menampilkan lebih banyak opsi</string>
     <string name="edit_note">Edit catatan</string>
     <string name="note_edited">Catatan berhasil diedit</string>
-    <string name="recordering">Perekaman</string>
+    <string name="recording">Perekaman</string>
     <string name="stop_recording">Berhenti merekam</string>
-    <string name="title_activity_downloads_manager">Manajer unduhan</string>
+    <string name="downloads_manager_title">Manajer unduhan</string>
     <string name="download_service_notification_channel_name">Unduhan berkas</string>
     <string name="download_service_notification_channel_description">Notifikasi tentang unduhan berkas yang sedang berlangsung</string>
     <string name="msg_download_no_reciter">Silakan pilih qari terlebih dahulu!</string>
@@ -514,7 +514,7 @@
     <string name="invalid_repeat_interval">Nomor surah \'Dari\' tidak boleh lebih besar dari nomor surah \'Ke\'</string>
     <string name="enter_repeat_interval">Silakan masukkan nomor ayat \'Dari\' dan \'Ke\'</string>
     <string name="msg_quran_audio_download_started">Berkas audio sedang diunduh di latar belakang</string>
-    <string name="add_bookmark">Pilih tipe bookmark</string>
+    <string name="choose_bookmark_type">Pilih tipe bookmark</string>
     <string name="add_custom_bookmark">Tambahkan bookmark kustom</string>
     <string name="enter_bookmark_type">Masukkan judul tipe bookmark</string>
     <string name="enter_bookmark_title">Silakan masukkan judul bookmark</string>
@@ -528,7 +528,7 @@
     <string name="description_manage_recitations_downloads">Kelola file audio bacaan Al-Quran. Pilih bacaan untuk melihat dan mengelola qari yang tersedia.</string>
     <string name="description_manage_reciters_downloads">Kelola file audio qari Al-Quran. Pilih qari untuk melihat dan mengelola surah individual.</string>
     <string name="description_manage_suras_downloads">Kelola file audio surah Al-Quran.</string>
-    <string name="title_activity_downloads_manager_edit_enabled">Hapus file audio</string>
+    <string name="downloads_manager_edit_title">Hapus file audio</string>
     <string name="cancel">Batal</string>
     <string name="download">Unduh</string>
     <string name="title_dialog_audio_download_amount">Unduh audio Al-Quran</string>
