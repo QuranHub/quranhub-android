@@ -141,7 +141,7 @@ fun SettingsTopBar(onNavigateUp: () -> Unit) {
             )
         }
         Text(
-            text = stringResource(R.string.title_activity_settings),
+            text = stringResource(R.string.settings_title),
             modifier = Modifier.weight(1f).padding(start = 20.dp),
             color = Color.White,
             style = MaterialTheme.typography.titleLarge,

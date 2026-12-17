@@ -16,7 +16,7 @@
     <string name="notes_dialog">Notes</string>
     <string name="tafseer_dialog">Explain</string>
     <string name="listen_dialog">Listen</string>
-    <string name="add_fav">Add</string>
+    <string name="add_note_button">Add</string>
     <string name="fasil_dialog">Bookmark</string>
     <string name="share_dialog">Share</string>
     <string name="page_info_failed">Error getting the page info of the Quran!</string>
@@ -35,7 +35,7 @@
     <string name="page_num">Page  %s</string>
     <string name="ayas_num">%s Verses</string>
     <string name="aya_num">Verse %s</string>
-    <string name="aya_goz2">Juz\'  %s</string>
+    <string name="juz_num">Juz\'  %s</string>
     <string name="download_file">is downloading…</string>
 
 
@@ -43,7 +43,7 @@
     <string name="sura_index">Surah index</string>
     <string name="sura_index_failed">Failure in fetching index of surah!</string>
     <string name="aya">Verse</string>
-    <string name="chapter">Juz\'</string>
+    <string name="juz">Juz\'</string>
     <string name="hizb">Hizb</string>
     <string name="rub3">Quarter</string>
     <string name="page">Page</string>
@@ -417,7 +417,7 @@
 
     <string name="accept_perm">Please accept the permission.</string>
     <string name="file_not_exist">The file is not exist</string>
-    <string name="title_activity_settings">Settings</string>
+    <string name="settings_title">Settings</string>
     <string name="settings_category_language">Language</string>
     <string name="settings_category_recitation">Recitation settings</string>
     <string name="settings_category_sound">Sound settings</string>
@@ -455,7 +455,7 @@
 
     <string name="first_wizard_title_translation_languages_step">Choose Quran translations language</string>
     <string name="first_wizard_title_recitations_step">Choose Quran recitation</string>
-    <string name="first_wizard_hint_app_langauge">You can change the app language later from the settings.</string>
+    <string name="first_wizard_hint_app_language">You can change the app language later from the settings.</string>
     <string name="first_wizard_hint_translation_languages">You can change the translations language later from the settings.</string>
     <string name="tafseer_text">Translation</string>
     <string name="more">More</string>
@@ -476,7 +476,7 @@
     <string name="search_failed">Failed to get search result!</string>
     <string name="all_sura">All surahs</string>
     <string name="all_guz2">All juz\'s</string>
-    <string name="chapters">Juz\'s</string>
+    <string name="juzs">Juz\'s</string>
     <string name="all_hezb">All hizbs</string>
     <string name="all_quarters">All quarters</string>
     <string name="select_hezb_first">You should select hizb first</string>
@@ -486,7 +486,7 @@
     <string name="empty_bookmarks_list">No Bookmarks</string>
     <string name="add_note">Add note</string>
     <string name="general_comment">Comment</string>
-    <string name="momerize_mistake">Memorize</string>
+    <string name="memorize_mistake">Memorize</string>
     <string name="tajweed_mistake">Tajweed</string>
     <string name="write_here">Write here</string>
     <string name="add_voice">Add voice recorder</string>
@@ -505,9 +505,9 @@
     <string name="showcase_title_aya_longclick">Touch &amp; hold any aya to highlight it &amp; show more options</string>
     <string name="edit_note">Edit note</string>
     <string name="note_edited">Note edited successfully</string>
-    <string name="recordering">Recording</string>
+    <string name="recording">Recording</string>
     <string name="stop_recording">Stop recording</string>
-    <string name="title_activity_downloads_manager">Downloads Manager</string>
+    <string name="downloads_manager_title">Downloads Manager</string>
     <string name="download_service_notification_channel_name">File downloads</string>
     <string name="download_service_notification_channel_description">Notifications about ongoing file downloads</string>
     <string name="msg_download_no_reciter">Please choose a reciter first!</string>
@@ -526,7 +526,7 @@
     <string name="invalid_repeat_interval">From sura must not be bigger than To sura</string>
     <string name="enter_repeat_interval">Please enter from aya and to aya</string>
     <string name="msg_quran_audio_download_started">Audio files are being downloaded in the background</string>
-    <string name="add_bookmark">Choose bookmark type</string>
+    <string name="choose_bookmark_type">Choose bookmark type</string>
     <string name="add_custom_bookmark">Add custom bookmark</string>
     <string name="enter_bookmark_type">Enter bookmark type title</string>
     <string name="enter_bookmark_title">Please enter bookmark title</string>
@@ -541,7 +541,7 @@
     <string name="description_manage_recitations_downloads">Manage Quran recitations audio files. Choose a recitation to view and manage its available reciters.</string>
     <string name="description_manage_reciters_downloads">Manage Quran reciters audio files. Choose a reciter to view and manage individual suras.</string>
     <string name="description_manage_suras_downloads">Manage Quran suras audio files.</string>
-    <string name="title_activity_downloads_manager_edit_enabled">Delete audio files</string>
+    <string name="downloads_manager_edit_title">Delete audio files</string>
     <string name="cancel">Cancel</string>
     <string name="download">Download</string>
     <string name="title_dialog_audio_download_amount">Quran audio download</string>

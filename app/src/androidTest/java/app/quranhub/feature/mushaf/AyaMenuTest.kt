@@ -31,7 +31,7 @@ class AyaMenuTest {
 
         app.waitUntilExactlyOneExists(hasText(app.string(R.string.fasil_dialog)), TIMEOUT_MS)
         app.onNodeWithText(app.string(R.string.fasil_dialog)).performClick()
-        app.waitUntilExactlyOneExists(hasText(app.string(R.string.add_bookmark)), TIMEOUT_MS)
+        app.waitUntilExactlyOneExists(hasText(app.string(R.string.choose_bookmark_type)), TIMEOUT_MS)
         app.onNodeWithText(app.string(R.string.fasil_memorize)).performClick()
         app.onNodeWithText(app.string(R.string.add)).performClick()
 

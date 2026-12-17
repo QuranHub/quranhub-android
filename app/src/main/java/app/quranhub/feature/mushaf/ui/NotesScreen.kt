@@ -128,7 +128,7 @@ fun NotesScreen(
                 else -> {
                     val noteTypes = listOf(
                         stringResource(R.string.general_comment),
-                        stringResource(R.string.momerize_mistake),
+                        stringResource(R.string.memorize_mistake),
                         stringResource(R.string.tajweed_mistake),
                     )
                     val suraNames = stringArrayResource(R.array.sura_name)
@@ -211,7 +211,7 @@ internal fun NotesFilterDialogContent(selectedFilter: Int, onFilterSelected: (In
     val options = listOf(
         R.string.all_types,
         R.string.general_comment,
-        R.string.momerize_mistake,
+        R.string.memorize_mistake,
         R.string.tajweed_mistake,
     )
     DialogFrame(

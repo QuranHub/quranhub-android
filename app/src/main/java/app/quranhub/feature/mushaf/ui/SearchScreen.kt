@@ -151,7 +151,7 @@ fun SearchScreen(
 @Composable
 private fun SearchFilterBar(filters: SearchFilters, onFilterClick: (SearchFilter) -> Unit) {
     val labels = mapOf(
-        SearchFilter.Juz to filterLabel(filters.juz, R.string.chapter, R.array.agza2_name) { it.substringAfter(' ') },
+        SearchFilter.Juz to filterLabel(filters.juz, R.string.juz, R.array.agza2_name) { it.substringAfter(' ') },
         SearchFilter.Sura to filterLabel(filters.sura, R.string.sura, R.array.sura_name),
         SearchFilter.Hizb to filterLabel(filters.hizb, R.string.hizb, R.array.hezb_name),
         SearchFilter.Quarter to filterLabel(filters.quarter, R.string.rub3, R.array.quarter_name),
@@ -207,7 +207,7 @@ internal fun AyaSearchRow(aya: SearchModel, onClick: () -> Unit) {
             Modifier.fillMaxWidth().footerBackground().padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.chapter), Modifier.padding(start = 12.dp), style = small)
+            Text(stringResource(R.string.juz), Modifier.padding(start = 12.dp), style = small)
             Text(aya.juz.toString(), Modifier.padding(start = 2.dp), style = small)
             Text(stringResource(R.string.hizb), Modifier.padding(start = 12.dp), style = small)
             Text(aya.hezb.toString(), Modifier.padding(start = 2.dp), style = small)

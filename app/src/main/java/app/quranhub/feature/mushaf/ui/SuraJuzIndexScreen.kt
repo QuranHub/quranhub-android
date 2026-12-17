@@ -243,7 +243,7 @@ private fun SuraRow(sura: SuraIndexModelMapper, onClick: () -> Unit) {
             Text(sura.suraType.orEmpty(), Modifier.padding(start = 8.dp), style = text)
             Text(stringResource(R.string.aya_num, sura.numOfAya.orEmpty()), Modifier.padding(start = 12.dp), style = text)
             Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.aya_goz2, sura.guz.orEmpty()), Modifier.padding(end = 12.dp), style = text)
+            Text(stringResource(R.string.juz_num, sura.guz.orEmpty()), Modifier.padding(end = 12.dp), style = text)
         }
         HorizontalDivider(Modifier.padding(horizontal = 12.dp), thickness = 0.4.dp, color = QuranhubColors.DarkGrey)
     }

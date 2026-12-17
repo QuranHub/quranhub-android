@@ -15,7 +15,7 @@
     <string name="notes_dialog">ملاحظات</string>
     <string name="tafseer_dialog">تفسير</string>
     <string name="listen_dialog">استماع</string>
-    <string name="add_fav">أضف</string>
+    <string name="add_note_button">أضف</string>
     <string name="sura">سُورة</string>
     <string name="fasil_dialog">فاصل</string>
     <string name="share_dialog">مشاركة</string>c
@@ -36,10 +36,10 @@
     <string name="page_num">صفحة  %s</string>
     <string name="ayas_num">عدد الآيات  %s</string>
     <string name="aya_num">الآيه %s</string>
-    <string name="aya_goz2">الجزء  %s</string>
+    <string name="juz_num">الجزء  %s</string>
     <string name="sura_index_failed">حدث فشل فى جلب فهرس السور</string>
     <string name="aya">آية</string>
-    <string name="chapter">جزء</string>
+    <string name="juz">جزء</string>
     <string name="hizb">حزب</string>
     <string name="rub3">ربع</string>
     <string name="page">صفحة</string>
@@ -418,7 +418,7 @@
         <item>الربع الرابع</item>
     </string-array>
 
-    <string name="title_activity_settings">الإعدادات</string>
+    <string name="settings_title">الإعدادات</string>
     <string name="settings_category_language">اللغة</string>
     <string name="settings_category_recitation">إعدادات القراءة</string>
     <string name="settings_category_sound">إعدادات الصوت</string>
@@ -446,7 +446,7 @@
     <string name="first_wizard_title_app_language_step">اختر لغة واجهة المستخدم</string>
     <string name="first_wizard_title_translation_languages_step">اختر لغة تراجم القرآن</string>
     <string name="first_wizard_title_recitations_step">اختر رواية القرآن</string>
-    <string name="first_wizard_hint_app_langauge">يمكنك تغيير لغة البرنامج فيما بعد من الإعدادات.</string>
+    <string name="first_wizard_hint_app_language">يمكنك تغيير لغة البرنامج فيما بعد من الإعدادات.</string>
     <string name="first_wizard_hint_translation_languages">يمكنك تغيير لغة التراجم فيما بعد من الإعدادات.</string>
     <string name="first_wizard_hint_recitations">يمكنك تغيير الرواية فيما بعد من الإعدادات.</string>
     <string name="no_space">لا توجد مساحة كافيه لتنزيل هذا الملف</string>
@@ -469,7 +469,7 @@
     <string name="all_sura">كل السُور</string>
     <string name="share_using">المشاركه بواسطة</string>
     <string name="all_guz2">كل الأجزاء</string>
-    <string name="chapters">الأجزاء</string>
+    <string name="juzs">الأجزاء</string>
     <string name="all_hezb">كل الأحزاب</string>
     <string name="all_quarters">كل الأرباع</string>
     <string name="select_hezb_first">يجب اختيار الحزب أولا</string>
@@ -478,7 +478,7 @@
     <string name="empty_bookmarks_list">لا يوجد فواصل</string>
     <string name="add_note">اضافه ملاحظه</string>
     <string name="general_comment">تعليق عام</string>
-    <string name="momerize_mistake">خطأ حفظ</string>
+    <string name="memorize_mistake">خطأ حفظ</string>
     <string name="tajweed_mistake">خطأ تجويد</string>
     <string name="write_here">اكتب هنا</string>
     <string name="add_voice">اضف تسجيل صوتى</string>
@@ -497,9 +497,9 @@
     <string name="showcase_title_aya_longclick">قم بالنقر المطول على أي آية لتظليلها وإظهار المزيد من الخيارات</string>
     <string name="edit_note">تعديل الملاحظة</string>
     <string name="note_edited">تم تعديل الملاحظة بنجاح</string>
-    <string name="recordering">جاري التسجيل</string>
+    <string name="recording">جاري التسجيل</string>
     <string name="stop_recording">إيقاف التسجيل</string>
-    <string name="title_activity_downloads_manager">إدارة التنزيلات</string>
+    <string name="downloads_manager_title">إدارة التنزيلات</string>
     <string name="download_service_notification_channel_name">تحميلات الملفات</string>
     <string name="download_service_notification_channel_description">إشعارات عن عمليات تحميل الملفات الجارية</string>
     <string name="msg_download_no_reciter">رجاءاً قم باختيار قارئ أولا!</string>
@@ -518,7 +518,7 @@
     <string name="invalid_repeat_interval">بداية السورة يجب أن تكون أصغر من نهاية السورة</string>
     <string name="enter_repeat_interval">من فضلك أدخل من الآيه و إلى الآيه</string>
     <string name="msg_quran_audio_download_started">يتم تنزيل الملفات الصوتية في الخلفية</string>
-    <string name="add_bookmark">اختر نوع الفاصل</string>
+    <string name="choose_bookmark_type">اختر نوع الفاصل</string>
     <string name="add_custom_bookmark">اضف فاصل خاص</string>
     <string name="enter_bookmark_type">ادخل اسم الفاصل</string>
     <string name="enter_bookmark_title">من فضلك ادخل اسم الفاصل</string>
@@ -533,7 +533,7 @@
     <string name="description_manage_recitations_downloads">إدارة ملفات الصوتيات الخاصة بروايات القرآن. قم باختيار رواية لعرض وإدارة القرّاء المتاحين لها.</string>
     <string name="description_manage_reciters_downloads">إدارة ملفات الصوتيات الخاصة بقرّاء القرآن. قم باختيار قارئ لعرض وإدارة السور منفصلةً.</string>
     <string name="description_manage_suras_downloads">إدارة ملفات الصوتيات الخاصة بسور القرآن.</string>
-    <string name="title_activity_downloads_manager_edit_enabled">حذف ملفات الصوتيات</string>
+    <string name="downloads_manager_edit_title">حذف ملفات الصوتيات</string>
     <string name="cancel">إلغاء</string>
     <string name="download">تنزيل</string>
     <string name="title_dialog_audio_download_amount">تنزيل صوتيات القرآن</string>

@@ -15,7 +15,7 @@
     <string name="notes_dialog">Notes</string>
     <string name="tafseer_dialog">Interprétation</string>
     <string name="listen_dialog">Écouter</string>
-    <string name="add_fav">Ajouter</string>
+    <string name="add_note_button">Ajouter</string>
     <string name="fasil_dialog">Mise en pause</string>
     <string name="share_dialog">Partager</string>
     <string name="page_info_failed">Une erreur s\'est produite lors de l\'accès aux données de la page du Coran !</string>
@@ -35,12 +35,12 @@
     <string name="sura_index">Sourtes</string>
     <string name="page_num">Page %s</string>
     <string name="ayas_num">%s versets</string>
-    <string name="aya_goz2">Partie %s</string>
+    <string name="juz_num">Partie %s</string>
     <string name="aya_num">%s Verset</string>
 
     <string name="sura_index_failed">Impossible d\'ouvrir l\'index des Sourates</string>
     <string name="aya">Versetn</string>
-    <string name="chapter">Partie</string>
+    <string name="juz">Partie</string>
     <string name="hizb">Section</string>
     <string name="rub3">Quart</string>
     <string name="page">Page</string>
@@ -62,7 +62,7 @@
     <string name="storage_perm">Cette application a besoin d\'accéder à votre espace de stockage pour ouvrir le fichier.</string>
     <string name="accept_perm">S\'il vous plaît accepter la permission</string>
     <string name="file_not_exist">Le fichier n\'existe pas</string>
-    <string name="title_activity_settings">Paramètres</string>
+    <string name="settings_title">Paramètres</string>
     <string name="settings_category_language">Langue</string>
     <string name="settings_category_recitation">Paramètres de lecture</string>
     <string name="settings_category_sound">Paramètres sonores</string>
@@ -91,11 +91,11 @@
     <string name="next">Suivant</string>
     <string name="finish">Fermer</string>
     <string name="suras">Sourates</string>
-    <string name="chapters">Parties</string>
+    <string name="juzs">Parties</string>
     <string name="all_hezb">Toutes sections</string>
     <string name="all_quarters">Toutes quarts</string>
     <string name="first_wizard_title_translation_languages_step">Choisissez la langue de traduction du Coran</string>
-    <string name="first_wizard_hint_app_langauge">Vous pouvez modifier la langue de l\'application ultérieurement à partir des paramètres.</string>
+    <string name="first_wizard_hint_app_language">Vous pouvez modifier la langue de l\'application ultérieurement à partir des paramètres.</string>
     <string name="first_wizard_hint_translation_languages">Vous pouvez modifier la langue de traduction ultérieurement à partir des paramètres.</string>
     <string name="tafseer_text">Traduction</string>
     <string name="more">Plus</string>
@@ -471,7 +471,7 @@
     <string name="empty_bookmarks_list">Pas de marque-pages</string>
     <string name="add_note">Ajouter une note</string>
     <string name="general_comment">commentaire</string>
-    <string name="momerize_mistake">mémoriser</string>
+    <string name="memorize_mistake">mémoriser</string>
     <string name="tajweed_mistake">tajwid</string>
     <string name="write_here">Écrivez ici</string>
     <string name="add_voice">Ajouter un enregistreur vocal</string>
@@ -490,9 +490,9 @@
     <string name="showcase_title_aya_longclick">Appuyez et maintenez n\'importe quelle ayah pour la mettre en surbrillance et afficher plus d\'options</string>
     <string name="edit_note">Modifier la note</string>
     <string name="note_edited">La note a été modifiée avec succès</string>
-    <string name="recordering">Enregistrement</string>
+    <string name="recording">Enregistrement</string>
     <string name="stop_recording">Arrêter l\'enregistrement</string>
-    <string name="title_activity_downloads_manager">Gestionnaire de téléchargements</string>
+    <string name="downloads_manager_title">Gestionnaire de téléchargements</string>
     <string name="download_service_notification_channel_name">Téléchargements de fichiers</string>
     <string name="download_service_notification_channel_description">Notifications sur les téléchargements de fichiers en cours</string>
     <string name="msg_download_no_reciter">Veuillez d\'abord choisir un récitateur !</string>
@@ -511,7 +511,7 @@
     <string name="invalid_repeat_interval">La sourate de départ ne doit pas être supérieure à la sourate d\'arrivée</string>
     <string name="enter_repeat_interval">Veuillez entrer de l\'ayah et à l\'ayah</string>
     <string name="msg_quran_audio_download_started">Les fichiers audio sont en cours de téléchargement en arrière-plan</string>
-    <string name="add_bookmark">Choisissez le type de marque-page</string>
+    <string name="choose_bookmark_type">Choisissez le type de marque-page</string>
     <string name="add_custom_bookmark">Ajouter un marque-page personnalisé</string>
     <string name="enter_bookmark_type">Entrez le titre du type de marque-page</string>
     <string name="enter_bookmark_title">Veuillez entrer le titre du marque-page</string>
@@ -525,7 +525,7 @@
     <string name="description_manage_recitations_downloads">Gérez les fichiers audio des récitations du Coran. Choisissez une récitation pour voir et gérer ses récitants disponibles</string>
     <string name="description_manage_reciters_downloads">Gérez les fichiers audio des récitants du Coran. Choisissez un récitateur pour voir et gérer les sourates individuelles</string>
     <string name="description_manage_suras_downloads">Gérez les fichiers audio des sourates du Coran</string>
-    <string name="title_activity_downloads_manager_edit_enabled">Supprimer les fichiers audio</string>
+    <string name="downloads_manager_edit_title">Supprimer les fichiers audio</string>
     <string name="cancel">Annuler</string>
     <string name="download">Télécharger</string>
     <string name="title_dialog_audio_download_amount">Téléchargement audio du Coran</string>

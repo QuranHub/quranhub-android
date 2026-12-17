@@ -119,7 +119,7 @@ internal fun rememberRecordPermissionRequest(onGranted: () -> Unit): () -> Unit 
     }
 }
 
-private val NoteTypes = listOf(R.string.general_comment, R.string.momerize_mistake, R.string.tajweed_mistake)
+private val NoteTypes = listOf(R.string.general_comment, R.string.memorize_mistake, R.string.tajweed_mistake)
 
 @Composable
 internal fun NoteEditorContent(
@@ -181,7 +181,7 @@ internal fun NoteEditorContent(
         }
         Row(Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 10.dp)) {
             DialogButton(
-                stringResource(if (editor.editing) R.string.save else R.string.add_fav),
+                stringResource(if (editor.editing) R.string.save else R.string.add_note_button),
                 enabled = true,
                 onClick = onSaveClick,
             )

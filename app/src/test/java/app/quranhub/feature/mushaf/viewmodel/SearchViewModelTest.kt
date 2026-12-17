@@ -64,7 +64,7 @@ class SearchViewModelTest {
         viewModel.openPicker(SearchFilter.Juz)
 
         assertEquals(
-            OptionPicker(SearchFilter.Juz, R.string.chapters, FilterChoices(listOf(allJuz) + juzNames, allJuz)),
+            OptionPicker(SearchFilter.Juz, R.string.juzs, FilterChoices(listOf(allJuz) + juzNames, allJuz)),
             viewModel.picker.value,
         )
     }

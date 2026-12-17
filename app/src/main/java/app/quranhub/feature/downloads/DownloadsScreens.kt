@@ -93,8 +93,8 @@ fun DownloadsManagerScreen(
             }
             Text(
                 text = stringResource(
-                    if (editable) R.string.title_activity_downloads_manager_edit_enabled
-                    else R.string.title_activity_downloads_manager
+                    if (editable) R.string.downloads_manager_edit_title
+                    else R.string.downloads_manager_title
                 ),
                 modifier = Modifier.weight(1f).padding(start = 8.dp),
                 color = Color.White,

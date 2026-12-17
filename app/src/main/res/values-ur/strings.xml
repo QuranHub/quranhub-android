@@ -15,7 +15,7 @@
     <string name="notes_dialog">نوٹس</string>
     <string name="tafseer_dialog">تفسیر</string>
     <string name="listen_dialog">سنیے</string>
-    <string name="add_fav">اضافہ کیجیے</string>
+    <string name="add_note_button">اضافہ کیجیے</string>
     <string name="fasil_dialog">وقفہ</string>
     <string name="share_dialog">اشتراک کریں</string>
     <string name="page_info_failed">قرآن کریم کا صفحہ حاصل کرنے میں خرابی آگئی ہے۔</string>
@@ -33,12 +33,12 @@
     <string name="sura_index">سورتوں کی فہرست</string>
     <string name="page_num">صفحہ %s</string>
     <string name="ayas_num">آیه %s</string>
-    <string name="aya_goz2">پارہ %s</string>
+    <string name="juz_num">پارہ %s</string>
 
     <string name="aya_num">آیه %s</string>
     <string name="sura_index_failed">سورتوں کی فہرست نہیں نکالی جاسکی</string>
     <string name="aya">آیت </string>
-    <string name="chapter">جزو</string>
+    <string name="juz">جزو</string>
     <string name="hizb">حزب</string>
     <string name="rub3">چوتھائی</string>
     <string name="page">صفحہ</string>
@@ -60,7 +60,7 @@
     <string name="storage_perm">اس فائل کو فائل کھولنے کے لئے آپ کی اسٹوریج تک رسائی کی ضرورت ہے</string>
     <string name="accept_perm">برائے مہربانی اجازت منظور کریں</string>
     <string name="file_not_exist">فائل موجود نہیں ہے</string>
-    <string name="title_activity_settings">ترتیبات</string>
+    <string name="settings_title">ترتیبات</string>
     <string name="settings_category_language">زبان</string>
     <string name="settings_category_recitation">پڑھنے کی ترتیبات</string>
     <string name="settings_category_sound">آواز کی ترتیبات</string>
@@ -89,11 +89,11 @@
     <string name="next">اگلا</string>
     <string name="finish">بند کریں</string>
     <string name="suras">سورتوں</string>
-    <string name="chapters">پاروں</string>
+    <string name="juzs">پاروں</string>
     <string name="all_hezb">تمام حزب</string>
     <string name="all_quarters">تمام چوتھائی</string>
     <string name="first_wizard_title_translation_languages_step">ترجمے کی زبان کا انتخاب کریں</string>
-    <string name="first_wizard_hint_app_langauge">آپ ایپ کی زبان بعد میں ترتیبات سے تبدیل کر سکتے ہیں</string>
+    <string name="first_wizard_hint_app_language">آپ ایپ کی زبان بعد میں ترتیبات سے تبدیل کر سکتے ہیں</string>
     <string name="first_wizard_hint_translation_languages">آپ ترجمے کی زبان بعد میں ترتیبات سے تبدیل کر سکتے ہیں</string>
     <string name="tafseer_text">ترجمہ</string>
     <string name="more">مزید</string>
