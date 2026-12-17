@@ -8,7 +8,7 @@ QuranHub Android app: a Quran reader (Hafs & Warsh mushaf, audio recitations, ta
 
 ## Git workflow
 
-**Never commit directly to `master`.** `master` is branch-protected. Always create a new branch off `master` (e.g. `<area>/<short-description>`), commit changes there, push it, and open a PR targeting `master` (PRs must pass the required `build` status check before merge).
+**Never commit directly to `master`.** `master` is branch-protected. Always create a new branch off `master` (e.g. `<area>/<short-description>`), commit changes there, push it, and open a PR targeting `master` (PRs must pass the required `build`, `unit-and-snapshot-tests` and `instrumented-tests-compile` status checks before merge).
 
 ## Package layout (packaging by feature)
 

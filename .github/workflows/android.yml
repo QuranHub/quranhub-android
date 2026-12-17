@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The `build` name is a required status check in the master ruleset.
+  # These names are required status checks in the master ruleset.
   ci:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
