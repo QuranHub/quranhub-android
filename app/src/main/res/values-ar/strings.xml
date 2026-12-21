@@ -466,6 +466,14 @@
     <string name="choose_book">اختر الكتاب</string>
     <string name="no_search_result">لا يوجد نتيجة للبحث!</string>
     <string name="search_failed">حدث فشل في الحصول على نتائج البحث!</string>
+    <plurals name="search_results_count">
+        <item quantity="zero">لا توجد نتائج</item>
+        <item quantity="one">نتيجة واحدة</item>
+        <item quantity="two">نتيجتان</item>
+        <item quantity="few">%s نتائج</item>
+        <item quantity="many">%s نتيجة</item>
+        <item quantity="other">%s نتيجة</item>
+    </plurals>
     <string name="all_sura">كل السُور</string>
     <string name="share_using">المشاركه بواسطة</string>
     <string name="all_guz2">كل الأجزاء</string>

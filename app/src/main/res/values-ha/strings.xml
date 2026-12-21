@@ -110,6 +110,10 @@
     <string name="choose_book">Zabi littafi</string>
     <string name="no_search_result">Babu sakamakon bincike!</string>
     <string name="search_failed">Ba a yi nasarar samun sakamakon bincike ba!</string>
+    <plurals name="search_results_count">
+        <item quantity="one">Sakamako %s</item>
+        <item quantity="other">Sakamako %s</item>
+    </plurals>
     <string name="all_sura">Dukan Surori</string>
     <string name="all_guz2">Dukan Juzozi</string>
     <string name="select_hezb_first">Yakamata ka fara da zabin Hizb</string>

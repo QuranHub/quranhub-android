@@ -112,6 +112,9 @@
     <string name="choose_book">Pilih buku</string>
     <string name="no_search_result">Tidak ada hasil pencarian!</string>
     <string name="search_failed">Gagal mendapatkan hasil pencarian!</string>
+    <plurals name="search_results_count">
+        <item quantity="other">%s hasil</item>
+    </plurals>
     <string name="all_sura">Semua surah</string>
     <string name="all_guz2">Semua juz \'s</string>
     <string name="select_hezb_first">Anda harus memilih hizb dahulu</string>

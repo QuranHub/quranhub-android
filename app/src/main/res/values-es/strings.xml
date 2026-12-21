@@ -110,6 +110,11 @@
     <string name="choose_book">Elegir el libro </string>
     <string name="no_search_result">No hay ningún resultado de búsqueda!</string>
     <string name="search_failed">Error al obtener el resultado de la búsqueda!</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%s resultado</item>
+        <item quantity="many">%s resultados</item>
+        <item quantity="other">%s resultados</item>
+    </plurals>
     <string name="all_sura">Todas las Suras </string>
     <string name="all_guz2">Todas las Partes </string>
     <string name="select_hezb_first">Debes seleccionar Hizb primero </string>

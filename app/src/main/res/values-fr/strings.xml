@@ -112,6 +112,11 @@
     <string name="choose_book">Choisissez un livre</string>
     <string name="no_search_result">Il n\'y a pas de résultat de recherche!</string>
     <string name="search_failed">Impossible d\'obtenir le résultat de la recherche!</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%s résultat</item>
+        <item quantity="many">%s résultats</item>
+        <item quantity="other">%s résultats</item>
+    </plurals>
     <string name="all_sura">Toutes les sourates</string>
     <string name="all_guz2">Tous les juz\'s</string>
     <string name="select_hezb_first">Vous devriez d\'abord choisir le hizb</string>

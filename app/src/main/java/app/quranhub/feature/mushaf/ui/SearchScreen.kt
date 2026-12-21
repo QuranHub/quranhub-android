@@ -32,8 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -139,13 +143,35 @@ fun SearchScreen(
             if (results.isEmpty()) {
                 if (!state.loading) EmptyListMessage(stringResource(R.string.no_search_result), 16.sp, SecondaryText)
             } else {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
-                    items(results) { AyaSearchRow(it) { onResultClick(it) } }
+                Column(Modifier.fillMaxSize()) {
+                    SearchResultCount(results.size)
+                    LazyColumn(
+                        Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = WindowInsets.navigationBars.asPaddingValues(),
+                    ) {
+                        items(results) { AyaSearchRow(it) { onResultClick(it) } }
+                    }
                 }
             }
             if (state.loading) ListLoading()
         }
     }
+}
+
+/**
+ * How many ayas the list below shows. It stays while a newer search loads, like the list itself, so the
+ * list doesn't jump on every keystroke; TalkBack reads it out when it changes.
+ */
+@Composable
+internal fun SearchResultCount(count: Int) {
+    Text(
+        pluralStringResource(R.plurals.search_results_count, count, count.toString()),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        style = listText(14.sp, SecondaryText),
+    )
 }
 
 @Composable
