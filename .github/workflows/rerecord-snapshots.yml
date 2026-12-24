@@ -1,0 +1,194 @@
+name: Re-record snapshots
+
+# Someone with write access comments "/rerecord-snapshots" on a PR: the Paparazzi golden images are
+# recorded on Linux and the changed ones are committed to the PR's branch.
+# issue_comment always runs the copy of this file on master.
+on:
+  issue_comment:
+    types: [ created ]
+
+permissions: {}
+
+jobs:
+  authorize:
+    if: >-
+      github.event.issue.pull_request && github.event.issue.state == 'open' &&
+      startsWith(github.event.comment.body, '/rerecord-snapshots')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    outputs:
+      # Empty unless the request is accepted. Every later job works on this exact commit.
+      sha: ${{ steps.check.outputs.sha }}
+      branch: ${{ steps.check.outputs.branch }}
+    steps:
+      - name: Check the command, the commenter and the PR
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENTER: ${{ github.event.comment.user.login }}
+        run: |
+          react() {
+            gh api --silent "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content="$1"
+          }
+
+          [[ $COMMENT_BODY =~ ^/rerecord-snapshots[[:space:]]*$ ]] || exit 0
+
+          permission=$(gh api "repos/$GH_REPO/collaborators/$COMMENTER/permission" --jq .permission)
+          if [[ $permission != admin && $permission != write ]]; then
+            react -1
+            exit 0
+          fi
+
+          pr=$(gh api "repos/$GH_REPO/pulls/$PR")
+          if [[ $(jq -r '.head.repo.full_name' <<< "$pr") != "$GH_REPO" ]]; then
+            gh api --silent "repos/$GH_REPO/issues/$PR/comments" -f body="\`/rerecord-snapshots\` can't push to a fork, so it only works on branches of this repository. Record the images with \`./gradlew recordPaparazziDebug\` and push them to the fork instead."
+            exit 0
+          fi
+
+          react eyes
+          {
+            echo "sha=$(jq -r .head.sha <<< "$pr")"
+            echo "branch=$(jq -r .head.ref <<< "$pr")"
+          } >> "$GITHUB_OUTPUT"
+
+  # Runs the PR's code, so it gets no write token and must not save to the cache master builds use.
+  record:
+    needs: authorize
+    if: needs.authorize.outputs.sha
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.collect.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.authorize.outputs.sha }}
+          lfs: true
+          persist-credentials: false
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+      - name: Record the golden images
+        run: ./gradlew recordPaparazziDebug
+
+      - name: Collect the changed images
+        id: collect
+        env:
+          GOLDENS: ${{ runner.temp }}/goldens
+        run: |
+          mkdir "$GOLDENS"
+          git ls-files -z --modified --others --exclude-standard -- 'app/src/test/snapshots/*.png' |
+            xargs -0 -r cp --parents -t "$GOLDENS"
+          echo "changed=$(find "$GOLDENS" -type f | wc -l)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.collect.outputs.changed > 0
+        with:
+          name: goldens
+          path: ${{ runner.temp }}/goldens
+          retention-days: 1
+
+  # Has the write token, so it never runs or even checks out anything from the PR.
+  publish:
+    needs: [ authorize, record ]
+    if: ${{ !cancelled() && needs.authorize.outputs.sha }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      # Master, not the PR: the commit is built on the PR's commit in the index alone.
+      - uses: actions/checkout@v7
+        if: needs.record.outputs.changed > 0
+      - uses: actions/download-artifact@v8
+        if: needs.record.outputs.changed > 0
+        with:
+          name: goldens
+          path: ${{ runner.temp }}/goldens
+
+      - name: Commit and push the images
+        id: commit
+        if: needs.record.outputs.changed > 0
+        env:
+          GOLDENS: ${{ runner.temp }}/goldens
+          SHA: ${{ needs.authorize.outputs.sha }}
+          BRANCH: ${{ needs.authorize.outputs.branch }}
+          COMMENT_URL: ${{ github.event.comment.html_url }}
+        run: |
+          # The files come from a job that ran the PR's code: accept golden images and nothing else.
+          unexpected=$(cd "$GOLDENS" && find . ! -type d ! \( -type f -regextype posix-extended \
+            -regex '\./app/src/test/snapshots/(images|videos)/[^/]+\.png' \))
+          if [[ -n $unexpected ]]; then
+            echo "::error::The recording produced files that aren't golden images"
+            exit 1
+          fi
+
+          if [[ $(git ls-remote origin "refs/heads/$BRANCH" | cut -f1) != "$SHA" ]]; then
+            echo "result=moved" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git lfs install --local
+          git config user.name "Abdallah-Abdelazim"
+          git config user.email "abdallah.abdelazim@hotmail.com"
+          git fetch --depth 1 origin "$SHA"
+          git update-ref --no-deref HEAD "$SHA"
+          git read-tree "$SHA"
+          cp -R --remove-destination "$GOLDENS/app" .
+          (cd "$GOLDENS" && find app -type f -print0) | xargs -0 git add --
+          git diff --cached --name-only -z | while IFS= read -r -d '' file; do
+            if ! git cat-file blob ":$file" | git lfs pointer --check --stdin; then
+              echo "::error::A golden image isn't tracked by Git LFS"
+              exit 1
+            fi
+          done
+          count=$(git diff --cached --name-only | wc -l)
+          git commit -m "Re-record Paparazzi snapshot tests golden images" -m "Requested in $COMMENT_URL"
+          # No force: if the branch moved in the meantime, the push is refused.
+          git push origin "HEAD:refs/heads/$BRANCH"
+          {
+            echo "result=pushed"
+            echo "count=$count"
+            echo "sha=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Report on the PR
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          SHA: ${{ needs.authorize.outputs.sha }}
+          RECORD: ${{ needs.record.result }}
+          CHANGED: ${{ needs.record.outputs.changed }}
+          RESULT: ${{ steps.commit.outputs.result }}
+          COUNT: ${{ steps.commit.outputs.count }}
+          COMMIT: ${{ steps.commit.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ $RESULT == pushed ]]; then
+            body="Re-recorded golden images: $COUNT, in $COMMIT. Look them over, then press **Approve workflows to run** in the merge box, because GitHub holds the checks on commits pushed by a workflow."
+          elif [[ $RESULT == moved ]]; then
+            body="The branch changed while the images were being recorded, so nothing was committed. Comment \`/rerecord-snapshots\` again to record its latest commit."
+          elif [[ $RECORD == success && $CHANGED == 0 ]]; then
+            body="The golden images already match what CI renders for $SHA, so there is nothing to commit."
+          else
+            body="Re-recording the golden images failed and nothing was committed. [See the run]($RUN_URL)."
+          fi
+          gh api --silent "repos/$GH_REPO/issues/$PR/comments" -f body="$body"
