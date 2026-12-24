@@ -52,6 +52,11 @@ Also, refer to the repository's [project boards](https://github.com/QuranHub/qur
 #### Code Style Guidelines
 We follow the code style guidelines outlined in [Ribot's Project & Code Guidelines](https://github.com/ribot/android-guidelines/blob/master/project_and_code_guidelines.md).
 
+#### Snapshot Tests
+CI compares the app's screens with the golden images in `app/src/test/snapshots/`. If your change alters a screen, update them in one of two ways:
+- Run `./gradlew recordPaparazziDebug` locally and commit the images of the screens you changed (they are stored with [Git LFS](https://git-lfs.com)).
+- Comment `/rerecord-snapshots` on the pull request, and CI records the images on Linux, then commits to its branch every image that comes out different. This needs write access to this repository, and doesn't work on pull requests from forks.
+
 #### Versioning
 We use  [SemVer](http://semver.org/)  for versioning.
 
