@@ -15,7 +15,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class Guz2IndexViewModel(application: Application) : AndroidViewModel(application) {
+class Guz2IndexViewModel @JvmOverloads constructor(
+    application: Application,
+    private val guz2IndexInteractor: Guz2IndexInteractor = Guz2IndexInteractorImp(application)
+) : AndroidViewModel(application) {
 
     data class JuzIndexUiState(
         val loading: Boolean = true,
@@ -27,8 +30,6 @@ class Guz2IndexViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     class IndexItemClickEvent(val page: Int)
-
-    private val guz2IndexInteractor: Guz2IndexInteractor = Guz2IndexInteractorImp(application)
 
     private val _uiState = MutableStateFlow(JuzIndexUiState())
     val uiState: StateFlow<JuzIndexUiState> = _uiState.asStateFlow()
