@@ -78,6 +78,8 @@ android {
         unitTests {
             // Framework stubs missing from layoutlib return defaults instead of throwing on the JVM
             isReturnDefaultValues = true
+            // UserDatabaseMigrationTest reads these files directly, so Gradle can't see them as inputs
+            all { it.inputs.dir("schemas").withPathSensitivity(PathSensitivity.RELATIVE) }
         }
     }
 }
