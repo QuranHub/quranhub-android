@@ -110,6 +110,10 @@
     <string name="choose_book">کتاب کا انتخاب کریں</string>
     <string name="no_search_result">آپکی تلاش کے کوئی نتائج نہیں</string>
     <string name="search_failed">آپکی تلاش کے نتائج حاصل نہیں ہو سکے</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%s نتیجہ</item>
+        <item quantity="other">%s نتائج</item>
+    </plurals>
     <string name="all_sura">تمام سورتیں</string>
     <string name="all_guz2">تمام پارے</string>
     <string name="select_hezb_first">پہلے حزب کا انتخاب کیجئے</string>

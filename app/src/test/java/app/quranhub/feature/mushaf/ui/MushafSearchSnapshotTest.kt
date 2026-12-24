@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -90,6 +91,9 @@ class MushafSearchSnapshotTest {
     fun `search loading`() = paparazzi.search(SearchUiState(loading = true), query = "الله")
 
     @Test
+    fun `search result counts`() = paparazzi.resultCounts(1, 3, 25)
+
+    @Test
     fun `topics`() = paparazzi.topics(Topics)
 
     @Test
@@ -128,6 +132,10 @@ class MushafSearchArabicSnapshotTest {
     @Test
     fun `search empty in Arabic`() = paparazzi.search(SearchUiState(results = emptyList()), rtl = true)
 
+    /** One count per Arabic plural form: one, two, few, many and other. */
+    @Test
+    fun `search result counts in Arabic`() = paparazzi.resultCounts(1, 2, 3, 11, 100, rtl = true)
+
     @Test
     fun `topics in Arabic`() = paparazzi.topics(ArabicTopics, rtl = true)
 
@@ -154,6 +162,10 @@ private fun Paparazzi.search(
     rtl: Boolean = false,
 ) = screen(rtl) {
     SearchScreen(state, query, filters, filtersShown, {}, {}, {}, {}, {})
+}
+
+private fun Paparazzi.resultCounts(vararg counts: Int, rtl: Boolean = false) = screen(rtl) {
+    Column { counts.forEach { SearchResultCount(it) } }
 }
 
 private fun Paparazzi.topics(state: SubjectsUiState, rtl: Boolean = false) = screen(rtl) {
