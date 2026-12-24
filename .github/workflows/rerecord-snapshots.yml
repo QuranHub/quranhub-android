@@ -84,10 +84,8 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
-      # The property leaves a golden alone while verifyPaparazziDebug would still accept it, so
-      # images recorded on macOS aren't rewritten for invisible rendering differences.
       - name: Record the golden images
-        run: ./gradlew recordPaparazziDebug -Papp.cash.paparazzi.overwriteOnMaxPercentDifference=true
+        run: ./gradlew recordPaparazziDebug
 
       - name: Collect the changed images
         id: collect
