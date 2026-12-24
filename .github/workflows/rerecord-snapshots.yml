@@ -37,7 +37,8 @@ jobs:
             gh api --silent "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content="$1"
           }
 
-          [[ $COMMENT_BODY =~ ^/rerecord-snapshots[[:space:]]*$ ]] || exit 0
+          # Only the first line has to be the command: tools can add a signature below it.
+          [[ ${COMMENT_BODY%%$'\n'*} =~ ^/rerecord-snapshots[[:space:]]*$ ]] || exit 0
 
           permission=$(gh api "repos/$GH_REPO/collaborators/$COMMENTER/permission" --jq .permission)
           if [[ $permission != admin && $permission != write ]]; then
