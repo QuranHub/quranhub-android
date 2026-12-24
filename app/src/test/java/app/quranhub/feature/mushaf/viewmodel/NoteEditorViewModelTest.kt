@@ -408,18 +408,29 @@ class NoteEditorViewModelTest {
     }
 
     @Test
+    fun `a recording can't be removed during a save`() = runTest(mainDispatcherRule.dispatcher) {
+        recordVoiceNote()
+
+        viewModel.save()
+        viewModel.removeRecording()
+        runCurrent()
+
+        assertEquals("new audio", recording(7).readText())
+    }
+
+    @Test
     fun `leaving the screen during a save still saves the note`() = runTest(mainDispatcherRule.dispatcher) {
-        val moved = CompletableDeferred<Unit>()
-        notes.onSave = { moved.await() }
+        val inserted = CompletableDeferred<Unit>()
+        notes.onSave = { inserted.await() }
         recordVoiceNote()
         viewModel.save()
         runCurrent()
 
         viewModel.viewModelScope.cancel()
-        moved.complete(Unit)
+        inserted.complete(Unit)
         runCurrent()
 
-        assertEquals(1, notes.saved.size)
+        assertEquals(1 to true, notes.saved.size to recording(7).exists())
     }
 
     @Test

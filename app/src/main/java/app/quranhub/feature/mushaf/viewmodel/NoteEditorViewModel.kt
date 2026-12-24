@@ -133,6 +133,7 @@ class NoteEditorViewModel @JvmOverloads constructor(
     }
 
     fun removeRecording() {
+        if (saving?.isActive == true) return
         playback.release()
         recording.discard()
         update { it.copy(audio = NoteAudio.None) }
@@ -149,7 +150,7 @@ class NoteEditorViewModel @JvmOverloads constructor(
         }
         saving = viewModelScope.launch {
             try {
-                // Leaving the screen must not save the recording without its note.
+                // Leaving the screen must not save the note without its recording.
                 withContext(NonCancellable) { save(editor) }
             } catch (e: Exception) {
                 Timber.e(e, "Failed to save the note")
