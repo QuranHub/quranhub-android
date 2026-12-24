@@ -60,6 +60,7 @@ class AyaPlaylist(
     }
 
     fun pause() {
+        if (ayaId == 0) return
         publish(playing = false)
         player.pause()
     }

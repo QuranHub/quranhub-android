@@ -72,6 +72,8 @@ class MushafViewModel @JvmOverloads constructor(
         val ayaPage: Int = 0,
         /** Whether that aya has a recording of the user. */
         val hasRecorder: Boolean = false,
+        /** Whether the page and the highlight still have to go to that aya. */
+        val readerBehind: Boolean = false,
     ) {
         /** Whether the audio plays on into the pages the reader turns to. */
         val followsPages: Boolean get() = open && playing
@@ -419,9 +421,13 @@ class MushafViewModel @JvmOverloads constructor(
         }
     }
 
+    fun onReaderCaughtUp() = updateAudioPopup { it.copy(readerBehind = false) }
+
     /** Points the audio popup at [aya] and looks up its recording. */
-    fun setAudioAya(aya: Aya) {
-        updateAudioPopup { it.copy(ayaId = aya.id, ayaPage = aya.page, hasRecorder = false) }
+    fun setAudioAya(aya: Aya, readerBehind: Boolean = false) {
+        updateAudioPopup {
+            it.copy(ayaId = aya.id, ayaPage = aya.page, hasRecorder = false, readerBehind = readerBehind)
+        }
         viewModelScope.launch {
             try {
                 setAudioHasRecorder(aya.id, interactor.checkAyaHasRecorder(aya.id) != null)

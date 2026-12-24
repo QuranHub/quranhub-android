@@ -80,7 +80,7 @@ class ReaderAudio(
         launch { player.missingAudio.collect(::onAudioMissing) }
         launch { player.playback.collect { if (it == null) mushaf.stopAudio() else mushaf.setAudioPlaying(it.playing) } }
         player.playback.map { it?.ayaId }.distinctUntilChanged().collectLatest { ayaId ->
-            if (ayaId != null && ayaId != popup.ayaId) showAudioAya(ayaId)
+            if (ayaId != null && (ayaId != popup.ayaId || popup.readerBehind)) showAudioAya(ayaId)
         }
     }
 
@@ -119,7 +119,7 @@ class ReaderAudio(
     fun openRepeat() = mushaf.openRepeat(selectedAya)
 
     suspend fun startRepeat(repeat: RepeatModel) {
-        mushaf.closeTranslation()
+        showPopup()
         player.play(repeat.fromAyaId, repeat)
         showAudioAya(repeat.fromAyaId)
     }
@@ -163,10 +163,12 @@ class ReaderAudio(
     private suspend fun showAudioAya(ayaId: Int) {
         if (!popup.open) return
         val aya = mushaf.getAya(ayaId) ?: return
-        mushaf.setAudioAya(aya)
+        mushaf.setAudioAya(aya, readerBehind = true)
         val pageBefore = page
         combine(pages.uiState, mushaf.uiState, ::usesHighlightedAya).first { inUse -> !inUse }
-        val userWentOn = popup.ayaId != ayaId || page != pageBefore || pages.waitsToPlay
+        mushaf.onReaderCaughtUp()
+        val userTurnedAway = page != pageBefore && page != aya.page
+        val userWentOn = popup.ayaId != ayaId || userTurnedAway || pages.waitsToPlay
         if (userWentOn) return
         pages.highlightAyaOn(aya.page, ayaId)
         mushaf.goToPage(aya.page, animate = abs(aya.page - page) == 1)

@@ -426,6 +426,63 @@ class ReaderAudioTest {
         assertEquals(6, page)
     }
 
+    @Test
+    fun `the highlight still catches up when the reader left the screen meanwhile`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(11)
+        pages.onLongPress(page = 5, index = 2, menuY = 0)
+        playOn(12, playing = false)
+        following.cancel()
+        runCurrent()
+        follow(audio)
+
+        pages.dismissActionsMenu()
+        runCurrent()
+
+        assertEquals(aya(12), pages.selectedAyaOn(5))
+    }
+
+    @Test
+    fun `the page still catches up when a rotation closes the tafsir`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(13)
+        mushaf.openTranslation(aya(13))
+        runCurrent()
+        playOn(500, playing = false)
+        following.cancel()
+        mushaf.closeTranslation()
+        runCurrent()
+
+        follow(newReaderAudio())
+
+        assertEquals(80, page)
+    }
+
+    @Test
+    fun `a reader that caught up stays where the user goes`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(11)
+        playOn(12, playing = false)
+        pages.highlightAyaOn(5, 13)
+        following.cancel()
+        runCurrent()
+
+        follow(audio)
+
+        assertEquals(aya(13), pages.selectedAyaOn(5))
+    }
+
+    @Test
+    fun `turning to the playing aya's page highlights it`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(13)
+        mushaf.openTranslation(aya(13))
+        runCurrent()
+        playOn(14)
+        playOn(15)
+
+        audio.turnTo(6)
+        runCurrent()
+
+        assertEquals(aya(15, page = 6), pages.selectedAyaOn(6))
+    }
+
     // endregion
 
     // region the user turns the page
@@ -497,6 +554,17 @@ class ReaderAudioTest {
         audio.startRepeat(repeat)
 
         assertEquals(6, page)
+    }
+
+    @Test
+    fun `a repeat started after the audio stopped opens the popup on its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        player.playback.value = null
+        runCurrent()
+
+        audio.startRepeat(repeat)
+
+        assertEquals(true to 6, popup.open to page)
     }
 
     @Test

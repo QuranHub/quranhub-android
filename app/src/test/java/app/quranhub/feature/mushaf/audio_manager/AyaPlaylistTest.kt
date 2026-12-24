@@ -114,6 +114,13 @@ class AyaPlaylistTest {
     }
 
     @Test
+    fun `pausing before any aya was played has nothing to pause`() = runTest {
+        playlist().pause()
+
+        assertNull(playback)
+    }
+
+    @Test
     fun `an interruption shows the aya paused`() = runTest {
         playing(5).onInterrupted()
 
