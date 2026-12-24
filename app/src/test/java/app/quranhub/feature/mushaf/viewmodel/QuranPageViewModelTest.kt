@@ -15,6 +15,8 @@ import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -764,6 +766,42 @@ class QuranPageViewModelTest {
 
             assertNotNull(viewModel.uiState.value.bookmarkPicker)
         }
+
+    @Test
+    fun `the actions menu stays until the bookmark picker takes its place`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya()
+        assertNotNull(viewModel.uiState.value.actionsMenuY)
+
+        viewModel.uiState.map { it.actionsMenuY != null || it.bookmarkPicker != null }.distinctUntilChanged().test {
+            viewModel.onBookmarkAction()
+            runCurrent()
+
+            assertEquals(true, awaitItem())
+            expectNoEvents()
+        }
+        assertNull(viewModel.uiState.value.actionsMenuY)
+    }
+
+    @Test
+    fun `the actions menu closes when a bookmark is removed`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.bookmarkTypeByAya[7] = BookmarkModel(1, 0)
+        val viewModel = createViewModelWithSelectedAya(aya(7))
+
+        viewModel.onBookmarkAction()
+
+        assertNull(viewModel.uiState.value.actionsMenuY)
+    }
+
+    @Test
+    fun `the actions menu closes when the bookmark types can't be loaded`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModelWithSelectedAya()
+        interactor.onGetBookmarkTypes = { throw IllegalStateException("db closed") }
+
+        viewModel.onBookmarkAction()
+        runCurrent()
+
+        assertNull(viewModel.uiState.value.actionsMenuY)
+    }
 
     // endregion
 

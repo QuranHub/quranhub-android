@@ -2,7 +2,6 @@ package app.quranhub.core.common.util
 
 import android.content.Context
 import android.content.res.Configuration
-import android.view.View
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import java.util.Locale
 import timber.log.Timber
@@ -52,10 +51,5 @@ object LocaleUtils {
     @JvmStatic
     fun formatNumber(num: Int): String {
         return formatNumber(num.toString())
-    }
-
-    @JvmStatic
-    fun isRTL(context: Context): Boolean {
-        return context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
     }
 }

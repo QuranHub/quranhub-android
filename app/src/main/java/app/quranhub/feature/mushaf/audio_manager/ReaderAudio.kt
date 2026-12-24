@@ -5,12 +5,16 @@ import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
+import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafUiState
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
+import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.QuranPageUiState
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -115,6 +119,7 @@ class ReaderAudio(
     fun openRepeat() = mushaf.openRepeat(selectedAya)
 
     suspend fun startRepeat(repeat: RepeatModel) {
+        mushaf.closeTranslation()
         player.play(repeat.fromAyaId, repeat)
         showAudioAya(repeat.fromAyaId)
     }
@@ -159,17 +164,18 @@ class ReaderAudio(
         if (!popup.open) return
         val aya = mushaf.getAya(ayaId) ?: return
         mushaf.setAudioAya(aya)
-        if (userIsBusy()) return
+        val pageBefore = page
+        combine(pages.uiState, mushaf.uiState, ::usesHighlightedAya).first { inUse -> !inUse }
+        val userWentOn = popup.ayaId != ayaId || page != pageBefore || pages.waitsToPlay
+        if (userWentOn) return
         pages.highlightAyaOn(aya.page, ayaId)
         mushaf.goToPage(aya.page, animate = abs(aya.page - page) == 1)
     }
 
-    /** Whether the highlighted aya is in use, or the user turned to a page whose first aya is about to play. */
-    private fun userIsBusy(): Boolean {
-        val state = pages.uiState.value
-        return state.actionsMenuY != null || state.bookmarkPicker != null || pages.waitsToPlay ||
-            mushaf.uiState.value.translation.open
-    }
+    /** Whether a menu, dialog or panel about the highlighted aya is open or about to open. */
+    private fun usesHighlightedAya(pages: QuranPageUiState, mushaf: MushafUiState) =
+        pages.actionsMenuY != null || pages.bookmarkPicker != null ||
+            mushaf.translation.open || mushaf.translation.loading
 
     private suspend fun onAudioMissing(ayaId: Int) {
         if (!popup.open || player.playback.value?.ayaId != ayaId) return

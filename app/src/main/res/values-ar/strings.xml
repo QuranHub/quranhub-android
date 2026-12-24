@@ -62,7 +62,7 @@
     <string name="note_not_saved">تعذّر حفظ الملاحظة. حاول مرة أخرى.</string>
     <string name="file_not_exist">لم يتم الحصول على الملف</string>
     <string name="prev">السابق</string>
-    <string name="pause">وقف</string>
+    <string name="pause">إيقاف مؤقت</string>
 
     <string-array name="subject_name">
         <item>قصاص و حدود</item>

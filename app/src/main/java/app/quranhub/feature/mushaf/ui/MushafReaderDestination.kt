@@ -175,7 +175,8 @@ fun MushafReaderDestination(
             }
         },
         onAyaAction = { action ->
-            pageViewModel.dismissActionsMenu()
+            // The bookmark action closes the menu itself, so the highlight can't move on before its picker opens.
+            if (action != AyaAction.Bookmark) pageViewModel.dismissActionsMenu()
             val selectedAya = pageViewModel.selectedAyaOn(viewModel.uiState.value.page)
             when (action) {
                 AyaAction.Share -> selectedAya?.let {

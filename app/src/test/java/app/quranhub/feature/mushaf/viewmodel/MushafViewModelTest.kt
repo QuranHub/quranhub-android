@@ -734,6 +734,31 @@ class MushafViewModelTest {
     }
 
     @Test
+    fun `the translation panel stops loading when the tafseer is missing`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.translation.loading)
+    }
+
+    @Test
+    fun `the translation panel stops loading when the tafseer fails`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "t1")
+        interactor.tafseerBooks["t1"] = book("t1")
+        interactor.onGetAyaTafseer = { throw IllegalStateException("db closed") }
+        val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertFalse(viewModel.uiState.value.translation.loading)
+    }
+
+    @Test
     fun `selecting a translation book opens its translation database`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
 

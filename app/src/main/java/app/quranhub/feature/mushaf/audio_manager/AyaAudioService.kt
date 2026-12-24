@@ -69,7 +69,7 @@ class AyaAudioService : MediaSessionService() {
             .build()
         playlist = AyaPlaylist(scope, DownloadedAyaAudio(this), ExoAyaPlayer(this, player))
         player.addListener(PlaylistListener(playlist))
-        session = MediaSession.Builder(this, SessionPlayer(player, playlist))
+        session = MediaSession.Builder(this, SessionPlayer(player, playlist, onStop = ::stopSelf))
             .setSessionActivity(readerIntent())
             .setCallback(StopCallback())
             .setMediaButtonPreferences(
@@ -88,23 +88,26 @@ class AyaAudioService : MediaSessionService() {
                 .build()
                 .apply { setSmallIcon(R.drawable.play_ayha_action_white_ic) }
         )
-        addSession(session)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         when (intent?.action) {
-            ACTION_PLAY -> playlist.play(
-                intent.getIntExtra(EXTRA_AYA_ID, 1),
-                IntentCompat.getParcelableExtra(intent, EXTRA_REPEAT, RepeatModel::class.java),
-            )
+            ACTION_PLAY -> {
+                addSession(session)
+                playlist.play(
+                    intent.getIntExtra(EXTRA_AYA_ID, 1),
+                    IntentCompat.getParcelableExtra(intent, EXTRA_REPEAT, RepeatModel::class.java),
+                )
+            }
             ACTION_RESUME -> playlist.resume()
             ACTION_PAUSE -> playlist.pause()
         }
         return START_NOT_STICKY
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
+    // Null when a headset button starts the service with no aya to resume: Media3 then stops it without a crash.
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session.takeIf(::isSessionAdded)
 
     override fun onDestroy() {
         scope.cancel()
@@ -178,7 +181,11 @@ private class PlaylistListener(private val playlist: AyaPlaylist) : Player.Liste
 
 /** The player the media session controls: each media item is one aya, so its next and previous go to [playlist]. */
 @OptIn(UnstableApi::class)
-private class SessionPlayer(player: Player, private val playlist: AyaPlaylist) : ForwardingSimpleBasePlayer(player) {
+private class SessionPlayer(
+    player: Player,
+    private val playlist: AyaPlaylist,
+    private val onStop: () -> Unit,
+) : ForwardingSimpleBasePlayer(player) {
 
     override fun getState(): State {
         val state = super.getState()
@@ -193,6 +200,12 @@ private class SessionPlayer(player: Player, private val playlist: AyaPlaylist) :
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         if (playWhenReady) playlist.resume() else playlist.pause()
+        return Futures.immediateVoidFuture()
+    }
+
+    /** Also how a swiped away notification reaches the player. */
+    override fun handleStop(): ListenableFuture<*> {
+        onStop()
         return Futures.immediateVoidFuture()
     }
 

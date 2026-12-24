@@ -64,7 +64,7 @@ class AyaPlaylist(
         player.pause()
     }
 
-    /** The system paused the player, as for a call or unplugged headphones. */
+    /** The system paused the player, as when another app takes over or the headphones are unplugged. */
     fun onInterrupted() = publish(playing = false)
 
     fun onFailed() {
@@ -81,14 +81,15 @@ class AyaPlaylist(
             loaded = false
             pause()
         } else {
-            load(next.ayaId, next.delaySeconds)
+            // It also ends when the user seeks to its end while it is paused.
+            load(next.ayaId, next.delaySeconds, playing)
         }
     }
 
-    private fun load(ayaId: Int, delaySeconds: Int) {
+    private fun load(ayaId: Int, delaySeconds: Int, playing: Boolean = true) {
         this.ayaId = ayaId
         loaded = false
-        publish(playing = true)
+        publish(playing)
         loading?.cancel()
         loading = scope.launch {
             val audio = find(ayaId)
@@ -99,7 +100,7 @@ class AyaPlaylist(
             }
             loaded = true
             player.load(audio, delaySeconds)
-            if (playing) player.play()
+            if (this@AyaPlaylist.playing) player.play()
         }
     }
 

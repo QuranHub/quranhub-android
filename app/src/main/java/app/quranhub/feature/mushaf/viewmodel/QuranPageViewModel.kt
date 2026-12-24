@@ -165,7 +165,9 @@ class QuranPageViewModel @JvmOverloads constructor(
 
     /** The actions menu's bookmark action removes the selected aya's bookmark, or picks one to add. */
     fun onBookmarkAction() {
-        if (_uiState.value.selectedAyaBookmarkType != null) removeBookmark() else loadBookmarkTypes()
+        if (_uiState.value.selectedAyaBookmarkType == null) return loadBookmarkTypes()
+        dismissActionsMenu()
+        removeBookmark()
     }
 
     /** Moves the selection to the neighbouring aya on [page]; null when it is at the page edge. */
@@ -287,13 +289,15 @@ class QuranPageViewModel @JvmOverloads constructor(
         }
     }
 
+    /** Opens the bookmark picker in place of the actions menu. */
     fun loadBookmarkTypes() {
         viewModelScope.launch {
             try {
                 val types = quranPageInteractor.getBookmarkTypes()
-                _uiState.update { it.copy(bookmarkTypes = types, bookmarkPicker = BookmarkPicker()) }
+                _uiState.update { it.copy(bookmarkTypes = types, bookmarkPicker = BookmarkPicker(), actionsMenuY = null) }
             } catch (e: Exception) {
                 Timber.e(e, "loadBookmarkTypes error")
+                dismissActionsMenu()
             }
         }
     }

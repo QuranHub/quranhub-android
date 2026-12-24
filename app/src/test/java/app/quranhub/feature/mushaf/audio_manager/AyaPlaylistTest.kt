@@ -183,6 +183,18 @@ class AyaPlaylistTest {
     }
 
     @Test
+    fun `an aya that ends while paused goes on to the next one without playing it`() = runTest {
+        val playlist = playing(5)
+        playlist.pause()
+        player.commands.clear()
+
+        playlist.onEnded()
+        runCurrent()
+
+        assertEquals(listOf("load 6.mp3") to AyaPlayback(6, playing = false), player.commands to playback)
+    }
+
+    @Test
     fun `the player pauses after the Quran's last aya`() = runTest {
         playing(Constants.Quran.NUM_OF_VERSES).onEnded()
 

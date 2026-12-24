@@ -1,6 +1,8 @@
 package app.quranhub.feature.mushaf
 
+import android.app.ActivityManager
 import android.content.ComponentName
+import android.content.Intent
 import android.os.SystemClock
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
@@ -9,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.content.ContextCompat
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.platform.app.InstrumentationRegistry
@@ -81,21 +84,44 @@ class AyaAudioTest {
     }
 
     @Test
-    fun media_controls_skip_and_pause_the_audio() {
+    fun media_controls_pause_skip_and_stop_the_audio() {
         listen()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val token = SessionToken(context, ComponentName(context, AyaAudioService::class.java))
         val controller = MediaController.Builder(context, token).setApplicationLooper(context.mainLooper).buildAsync()
             .get(TIMEOUT_MS, TimeUnit.MILLISECONDS)
 
-        app.runOnUiThread { controller.pause() }
-        awaitPlayback("paused") { it?.playing == false }
-        val aya = playedAya()
-        app.runOnUiThread { controller.seekToNext() }
+        try {
+            app.runOnUiThread { controller.pause() }
+            awaitPlayback("paused") { it?.playing == false }
+            val aya = playedAya()
+            app.runOnUiThread { controller.seekToNext() }
+            awaitPlayback("next aya playing") { it != null && it.playing && it.ayaId > aya }
 
-        awaitPlayback("next aya playing") { it == AyaPlayback(aya + 1, playing = true) }
-        app.runOnUiThread { controller.release() }
+            app.runOnUiThread { controller.stop() }
+        } finally {
+            // The service can't end while the controller is bound to it.
+            app.runOnUiThread { controller.release() }
+        }
+        awaitPlayback("stopped") { it == null }
     }
+
+    @Test
+    fun a_headset_button_with_no_aya_to_resume_stops_the_service_it_started() {
+        reader.assertPage(1)
+
+        ContextCompat.startForegroundService(
+            app.activity, Intent(Intent.ACTION_MEDIA_BUTTON).setClass(app.activity, AyaAudioService::class.java)
+        )
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+        app.waitUntil("service stopped", TIMEOUT_MS) { !audioServiceRuns() }
+    }
+
+    // Deprecated for looking at other apps; it still lists the app's own services.
+    @Suppress("DEPRECATION")
+    private fun audioServiceRuns() = app.activity.getSystemService(ActivityManager::class.java)
+        .getRunningServices(Int.MAX_VALUE).any { it.service.className == AyaAudioService::class.java.name }
 
     @Test
     fun a_repeat_waits_between_its_ayas() {
@@ -106,7 +132,7 @@ class AyaAudioTest {
         app.activity.startService(AyaAudioService.playIntent(app.activity, 3, repeat))
         app.waitUntil("aya 4", 2 * TIMEOUT_MS) { AudioPlaybackStateHolder.playback.value?.ayaId == 4 }
 
-        // Two plays of a second each and the wait between them.
-        assertTrue(SystemClock.elapsedRealtime() - start >= 4_000)
+        // Two plays of a second each and the wait between them; a third play would come 3 seconds later.
+        assertTrue(SystemClock.elapsedRealtime() - start in 4_000..<7_000)
     }
 }

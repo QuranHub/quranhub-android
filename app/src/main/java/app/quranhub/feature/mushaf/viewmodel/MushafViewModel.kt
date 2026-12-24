@@ -360,9 +360,11 @@ class MushafViewModel @JvmOverloads constructor(
                     showTafseer(tafseer)
                 } else {
                     Timber.d("getAyaTafseer: Tafseer not found")
+                    updateTranslation { it.copy(loading = false) }
                 }
             } catch (e: Exception) {
                 Timber.e(e, "getAyaTafseer: ")
+                updateTranslation { it.copy(loading = false) }
                 _events.send(MushafEvent.ShowMessage(context.getString(R.string.page_info_failed)))
             }
         }

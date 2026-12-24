@@ -5,6 +5,8 @@ import app.cash.turbine.test
 import app.quranhub.core.common.flowholder.AyaPlayback
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Aya
+import app.quranhub.core.data.local.entity.TranslationBook
+import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.viewmodel.FakeMus7fInteractor
 import app.quranhub.feature.mushaf.viewmodel.FakeQuranPageInteractor
@@ -15,6 +17,7 @@ import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
 import io.mockk.every
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -347,6 +350,82 @@ class ReaderAudioTest {
         assertEquals(5, page)
     }
 
+    @Test
+    fun `the page stays while its tafsir loads`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(13)
+        AppPreferencesManager.persistQuranTranslationBook(application, "t1")
+        mushafInteractor.onGetTafseerBook = { CompletableDeferred<TranslationBook>().await() }
+        mushaf.openTranslation(aya(13))
+
+        playOn(14)
+
+        assertEquals(5, page)
+    }
+
+    @Test
+    fun `the highlight catches up with the audio once the menu closes`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(11)
+        pages.onLongPress(page = 5, index = 2, menuY = 0)
+        playOn(12)
+
+        pages.dismissActionsMenu()
+        runCurrent()
+
+        assertEquals(aya(12), pages.selectedAyaOn(5))
+    }
+
+    @Test
+    fun `the page catches up with the audio once the tafsir closes`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(13)
+        mushaf.openTranslation(aya(13))
+        runCurrent()
+        playOn(14)
+        playOn(500)
+
+        mushaf.closeTranslation()
+        runCurrent()
+
+        assertEquals(80, page)
+    }
+
+    @Test
+    fun `an aya selected while the audio stays put keeps the highlight`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(11)
+        pages.onLongPress(page = 5, index = 2, menuY = 0)
+
+        pages.dismissActionsMenu()
+        runCurrent()
+
+        assertEquals(aya(13), pages.selectedAyaOn(5))
+    }
+
+    @Test
+    fun `listening to the aya whose menu was open keeps the highlight on it`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(11)
+        pages.onLongPress(page = 5, index = 2, menuY = 0)
+        playOn(12)
+        player.startsLate = true
+
+        pages.dismissActionsMenu()
+        audio.listen()
+        runCurrent()
+
+        assertEquals(aya(13), pages.selectedAyaOn(5))
+    }
+
+    @Test
+    fun `a page the user turned to while the tafsir was open stays`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(11)
+        mushaf.openTranslation(aya(11))
+        runCurrent()
+        playOn(12, playing = false)
+
+        audio.turnTo(6)
+        runCurrent()
+
+        assertEquals(6, page)
+    }
+
     // endregion
 
     // region the user turns the page
@@ -405,6 +484,17 @@ class ReaderAudioTest {
     @Test
     fun `a repeat turns to its first aya`() = runTest(mainDispatcherRule.dispatcher) {
         readerPlaying(12).startRepeat(repeat)
+
+        assertEquals(6, page)
+    }
+
+    @Test
+    fun `a repeat started over an open tafsir turns to its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        mushaf.openTranslation(aya(12))
+        runCurrent()
+
+        audio.startRepeat(repeat)
 
         assertEquals(6, page)
     }
@@ -620,13 +710,16 @@ class ReaderAudioTest {
 private class FakePlayer : AyaAudioPlayer {
     val commands = mutableListOf<String>()
 
+    /** Whether [playback] doesn't yet show what [play] asked for, as while the service starts. */
+    var startsLate = false
+
     override val playback = MutableStateFlow<AyaPlayback?>(null)
     val missing = Channel<Int>(Channel.UNLIMITED)
     override val missingAudio = missing.receiveAsFlow()
 
     override fun play(ayaId: Int, repeat: RepeatModel?) {
         commands += "play $ayaId" + if (repeat != null) " repeat $repeat" else ""
-        playback.value = AyaPlayback(ayaId, playing = true)
+        if (!startsLate) playback.value = AyaPlayback(ayaId, playing = true)
     }
 
     override fun resume() {
