@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.quranhub.R
@@ -226,7 +227,7 @@ private fun SuraRow(sura: SuraIndexModelMapper, onClick: () -> Unit) {
                 } else {
                     text.copy(fontSize = 16.sp)
                 },
-                ornament = Modifier.size(width = 24.dp, height = 29.dp),
+                ornamentSize = DpSize(24.dp, 29.dp),
                 modifier = Modifier.align(Alignment.Center),
                 nameGap = 0.dp,
             )
@@ -310,7 +311,6 @@ private fun QuarterRow(
                 OrnamentedSuraName(
                     suraName,
                     small.copy(fontWeight = FontWeight.Bold),
-                    Modifier.size(16.dp),
                 )
             }
             Text(stringResource(R.string.aya), Modifier.padding(end = 2.dp), style = small)

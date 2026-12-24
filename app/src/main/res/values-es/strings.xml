@@ -50,14 +50,11 @@
     <string name="msg_no_bookmarks">No hay marcadores disponibles </string>
     <string name="no_internet">Compruebe su conexión a internet</string>
     <string name="mushaf">El Noble Corán</string>
-    <string name="no_space">No available space to downloaded this file</string>
 
-    <string name="download_file">Descargando</string>
     <string name="tooltip_quran_night_mode">Activar/Desactivar el modo noche </string>
     <string name="tooltip_quran_search">Buscar en el Corán </string>
     <string name="sura_makya">Sura revelada en Meca </string>
     <string name="sura_madnya">Sura revelada en Medina </string>
-    <string name="storage_perm">Esta aplicación necesita acceder a su almacenamiento para abrir el expediente </string>
     <string name="accept_perm">Por favor apruebe el permiso </string>
     <string name="file_not_exist">Expediente no encontrado</string>
     <string name="settings_title">Configuraciones </string>
@@ -69,16 +66,10 @@
     <string name="setting_app_lang">Idioma de la interfaz de usuario</string>
     <string name="setting_screen_reading_backlight">Iluminar la pantalla durante leer </string>
     <string name="setting_last_read_page">Guardar automáticamente el último sitio leído</string>
-    <string name="setting_reading_warnings">Alertas de leer </string>
-    <string name="setting_reading_alarm">Hora de alerta </string>
     <string name="setting_quran_reader">Sonido del recitador automático </string>
-    <string name="setting_audio_download_manager">Gestión de descargar los sonidos </string>
     <string name="setting_about_app_version">Sobre la versión de la aplicación</string>
     <string name="setting_share_app">Compartir la aplicación</string>
     <string name="data_failed">Fallo en obtener los datos </string>
-    <string name="open_file">Abrir el expediente en </string>
-    <string name="in_this_app">Dentro del programa </string>
-    <string name="out_this_app">Programa externo </string>
     <string name="hafs_recitation">Hafs citando a A\'sem</string>
     <string name="warsh_recitation">Warsh citando a Nafe’a</string>
     <string name="app_lang_setting_dialog_title">Elegir el idioma del programa </string>
@@ -98,10 +89,8 @@
     <string name="tafseer_text">Traducción </string>
     <string name="more">Más</string>
     <string name="collapse">Colapso </string>
-    <string name="translation_text">Traducción </string>
     <string name="translations_dialog_title">Elegir traducción /libro de tafseer </string>
     <string name="error_translations_web_service">Error al obtener las traducciones disponibles para descargar!</string>
-    <string name="translation_dowload_permission_rationale">La aplicación necesita permiso para descargar el archivo de traducción</string>
     <string name="error_download_translation">¡Descarga fallida!</string>
     <string name="setting_quran_translation_lang">Idioma de traducción del Corán</string>
     <string name="translation_lang_setting_dialog_title">Elegir el idioma de la traducción del Corán</string>

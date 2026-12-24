@@ -245,7 +245,6 @@ internal fun AyaSearchRow(aya: SearchModel, onClick: () -> Unit) {
             OrnamentedSuraName(
                 stringArrayResource(R.array.sura_name)[aya.sura - 1],
                 small.copy(fontWeight = FontWeight.Bold),
-                Modifier.size(16.dp),
                 Modifier.padding(horizontal = 8.dp),
             )
             Spacer(Modifier.weight(0.6f))

@@ -166,6 +166,7 @@ private enum class SearchPicker { Hizb, Quarter }
 @Composable
 fun SearchDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
     val viewModel = appViewModel { SearchViewModel(it) }
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     var picker by rememberSaveable { mutableStateOf<SearchPicker?>(null) }
@@ -173,7 +174,6 @@ fun SearchDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
         viewModel = viewModel,
         onMenuClick = onMenuClick,
         onFilterClick = { filter ->
-            val filters = viewModel.filters.value
             when (filter) {
                 SearchFilter.Juz, SearchFilter.Sura -> viewModel.openPicker(filter)
                 SearchFilter.Hizb ->
@@ -193,7 +193,7 @@ fun SearchDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
         SearchPicker.Hizb -> OptionsListDialog(
             title = stringResource(R.string.hizb),
             options = listOf(stringResource(R.string.all_hezb)) + stringArrayResource(R.array.hezb_name),
-            selectedIndex = viewModel.filters.value.hizb,
+            selectedIndex = filters.hizb,
             onPick = {
                 viewModel.pickHizb(it)
                 picker = null
@@ -203,7 +203,7 @@ fun SearchDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
         SearchPicker.Quarter -> OptionsListDialog(
             title = stringResource(R.string.rub3),
             options = listOf(stringResource(R.string.all_quarters)) + stringArrayResource(R.array.quarter_name),
-            selectedIndex = viewModel.filters.value.quarter,
+            selectedIndex = filters.quarter,
             onPick = {
                 viewModel.pickQuarter(it)
                 picker = null

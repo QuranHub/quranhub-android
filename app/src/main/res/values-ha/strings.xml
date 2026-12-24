@@ -50,14 +50,11 @@
     <string name="msg_no_bookmarks">babu alamomi a nan</string>
     <string name="no_internet">ka duba hadin intanet</string>
     <string name="mushaf">Al Kur\'ani</string>
-    <string name="no_space">No available space to downloaded this file</string>
 
-    <string name="download_file">saukewa</string>
     <string name="tooltip_quran_night_mode">kunna/kashe yanayin dare</string>
     <string name="tooltip_quran_search">bincike a cikin Al Qur\'ani</string>
     <string name="sura_makya">makkan</string>
     <string name="sura_madnya">madinah</string>
-    <string name="storage_perm">wannan aikace-aikace na bukatar izinin duba ajiyar cikin wayan ku don don bude fayil din</string>
     <string name="accept_perm">don allah ka ba da izini</string>
     <string name="file_not_exist">ba a ga fayil din ba</string>
     <string name="settings_title">saitunan</string>
@@ -69,16 +66,10 @@
     <string name="setting_app_lang">harshen mai dubawa</string>
     <string name="setting_screen_reading_backlight">juyawa hasken allo yayin karatun</string>
     <string name="setting_last_read_page">ajiyar atomatic daga shafin da aka karanto karshe</string>
-    <string name="setting_reading_warnings">bayanin kula akan karatun</string>
-    <string name="setting_reading_alarm">lokacin Alam</string>
     <string name="setting_quran_reader">sautin karatun atomatic</string>
-    <string name="setting_audio_download_manager">mai sauke sauti</string>
     <string name="setting_about_app_version">a kan aikace-aikace</string>
     <string name="setting_share_app">ka raba wannan aikace-aikace</string>
     <string name="data_failed">an kasa samun bayanai</string>
-    <string name="open_file">bude fayil a</string>
-    <string name="in_this_app">a cikin software</string>
-    <string name="out_this_app">software da ke waje</string>
     <string name="hafs_recitation">Hafs from Asem</string>
     <string name="warsh_recitation">Warsh from Nafe\'</string>
     <string name="app_lang_setting_dialog_title">zabi harshen software</string>
@@ -98,10 +89,8 @@
     <string name="tafseer_text">Fassara</string>
     <string name="more">Kari</string>
     <string name="collapse">Rushe</string>
-    <string name="translation_text">Fassara</string>
     <string name="translations_dialog_title">Zabi Fassara/Littafin Tafsir</string>
     <string name="error_translations_web_service">Ba a yi nasarar samun fassarori don saukewa ba!</string>
-    <string name="translation_dowload_permission_rationale">Dandamalin na bukatar izini don sauke shafin fasara</string>
     <string name="error_download_translation">Ba a yi nasarar saukewa ba!</string>
     <string name="setting_quran_translation_lang">Harshen fassarar Alkur\'ani</string>
     <string name="translation_lang_setting_dialog_title">Zabi harshen fassarar Alkur\'ani</string>

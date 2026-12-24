@@ -150,7 +150,6 @@ class NoteEditorViewModel @JvmOverloads constructor(
     override fun onCleared() {
         recording.release()
         playback.release()
-        super.onCleared()
     }
 
     private fun release() {

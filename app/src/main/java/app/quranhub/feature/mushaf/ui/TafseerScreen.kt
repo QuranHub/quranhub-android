@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -80,6 +81,7 @@ fun TafseerRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -88,7 +90,7 @@ fun TafseerRoute(
                     TafseerEvent.NoDownloadedBooks -> R.string.no_downloaded_books
                     TafseerEvent.DataLoadFailed -> R.string.data_failed
                 }
-                Toast.makeText(context, context.getString(message), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, resources.getString(message), Toast.LENGTH_LONG).show()
             }
         }
     }

@@ -50,14 +50,11 @@
     <string name="msg_no_bookmarks">کوئی وقفہ موجود نہیں</string>
     <string name="no_internet">انٹرنیٹ چیک کیجیے</string>
     <string name="mushaf">قرآن کریم</string>
-    <string name="no_space">No available space to downloaded this file</string>
 
-    <string name="download_file">لوڈنگ ہورہی ہے</string>
     <string name="tooltip_quran_night_mode">نائٹ موڈ آن / آف کیجیے</string>
     <string name="tooltip_quran_search">قرآن مجید میں تلاش</string>
     <string name="sura_makya">مکی</string>
     <string name="sura_madnya">مدنی</string>
-    <string name="storage_perm">اس فائل کو فائل کھولنے کے لئے آپ کی اسٹوریج تک رسائی کی ضرورت ہے</string>
     <string name="accept_perm">برائے مہربانی اجازت منظور کریں</string>
     <string name="file_not_exist">فائل موجود نہیں ہے</string>
     <string name="settings_title">ترتیبات</string>
@@ -69,16 +66,10 @@
     <string name="setting_app_lang">صارف کی زبان</string>
     <string name="setting_screen_reading_backlight">پڑھنے کے دوران اسکرین کی روشنی</string>
     <string name="setting_last_read_page">آخری پڑھنے کا مقام کو آٹو سیو کریں</string>
-    <string name="setting_reading_warnings">پڑھنے سے متعلق تنبیہات</string>
-    <string name="setting_reading_alarm">تنبیہہ کا وقت</string>
     <string name="setting_quran_reader">آٹومیٹک قاری کی آواز</string>
-    <string name="setting_audio_download_manager">آواز ڈاؤن لوڈز کی ترتیبات </string>
     <string name="setting_about_app_version">ایپ کے ورژن کے بارے میں</string>
     <string name="setting_share_app">ایپ شیئر کیجیے</string>
     <string name="data_failed">ڈیٹا حاصل نہیں ہوسکا</string>
-    <string name="open_file">فائل کھولیے</string>
-    <string name="in_this_app">پروگرام میں</string>
-    <string name="out_this_app">بیرونی پروگرام</string>
     <string name="hafs_recitation">حفص عن عاصم</string>
     <string name="warsh_recitation">ورش عن نافع</string>
     <string name="app_lang_setting_dialog_title">پروگرام کی زبان کا انتخاب</string>
@@ -98,10 +89,8 @@
     <string name="tafseer_text">ترجمہ</string>
     <string name="more">مزید</string>
     <string name="collapse">بند کریں</string>
-    <string name="translation_text">ترجمہ</string>
     <string name="translations_dialog_title">ترجمہ/تفسیر کی کتاب کا انتخاب کریں</string>
     <string name="error_translations_web_service">ڈاؤنلوڈ کیلئے میسر ترجمہ حاصل نہیں ہو سکا</string>
-    <string name="translation_dowload_permission_rationale">ترجمے والی فائل ڈاؤنلوڈ کرنے کیلئے اس ایپ کو اجازت درکار ہے</string>
     <string name="error_download_translation">ڈاؤنلوڈ ناکام رہا</string>
     <string name="setting_quran_translation_lang">قرآنی ترجمے کی زبان</string>
     <string name="translation_lang_setting_dialog_title">قرآنی ترجمے کی زبان کا انتخاب کریں</string>

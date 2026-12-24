@@ -58,9 +58,7 @@
     <string name="tooltip_quran_night_mode">تشغيل\\إيقاف الوضع الليلي</string>
     <string name="tooltip_quran_search">بحث في القرآن</string>
     <string name="accept_perm">من فضلك قم بالموافقه على الإذن</string>
-    <string name="storage_perm">يحتاج هذا التطبيق إلى الوصول إلى التخزين الخاص بك لفتح الملف.</string>
     <string name="file_not_exist">لم يتم الحصول على الملف</string>
-    <string name="download_file">جارى تحميله...</string>
     <string name="prev">السابق</string>
     <string name="pause">وقف</string>
 
@@ -427,16 +425,10 @@
     <string name="setting_app_lang">لغة واجهة المستخدم</string>
     <string name="setting_screen_reading_backlight">إضاءة الشاشة أثناء القراءة</string>
     <string name="setting_last_read_page">حفظ تلقائي لآخر موقع قراءة</string>
-    <string name="setting_reading_warnings">تنبيهات القراءة</string>
-    <string name="setting_reading_alarm">وقت التنبيه</string>
     <string name="setting_quran_reader">صوت القارئ التلقائي</string>
-    <string name="setting_audio_download_manager">إدارة تنزيلات الأصوات</string>
     <string name="setting_about_app_version">عن نسخة التطبيق</string>
     <string name="setting_share_app">شارك التطبيق</string>
     <string name="data_failed">فشل فى جلب البيانات</string>
-    <string name="open_file">فتح الملف في</string>
-    <string name="in_this_app">داخل البرنامج</string>
-    <string name="out_this_app">برنامج خارجي</string>
 
     <string name="hafs_recitation">حفص عن عاصم</string>
     <string name="warsh_recitation">ورش عن نافع</string>
@@ -449,15 +441,12 @@
     <string name="first_wizard_hint_app_language">يمكنك تغيير لغة البرنامج فيما بعد من الإعدادات.</string>
     <string name="first_wizard_hint_translation_languages">يمكنك تغيير لغة التراجم فيما بعد من الإعدادات.</string>
     <string name="first_wizard_hint_recitations">يمكنك تغيير الرواية فيما بعد من الإعدادات.</string>
-    <string name="no_space">لا توجد مساحة كافيه لتنزيل هذا الملف</string>
     <string name="tafseer_text">التفسير</string>
     <string name="more">المزيد</string>
     <string name="collapse">أقل</string>
-    <string name="translation_text">التفسير</string>
     <string name="suras">السُور</string>
     <string name="translations_dialog_title">اختر كتاب التفسير/الترجمة</string>
     <string name="error_translations_web_service">حدث فشل في تحميل التراجم المتاحة للتنزيل!</string>
-    <string name="translation_dowload_permission_rationale">البرنامج يحتاج الإذن لتنزيل ملفات الترجمة.</string>
     <string name="error_download_translation">فشل تحميل الترجمة/التفسير!</string>
     <string name="setting_quran_translation_lang">لغة ترجمة/تفسير القرآن.</string>
     <string name="translation_lang_setting_dialog_title">اختر لغة ترجمة/تفسير القرآن</string>
@@ -499,7 +488,6 @@
     <string name="save">حفظ</string>
     <string name="all_types">كل الانواع</string>
     <string name="note_filter">عرض حسب نوع الملاحظه</string>
-    <string name="books">التراجم</string>
     <string name="no_notes">لا يوجد ملاحظات</string>
     <string name="showcase_title_sura_index">انقر على اسم السورة للذهاب إلى فهرس السور</string>
     <string name="showcase_title_aya_longclick">قم بالنقر المطول على أي آية لتظليلها وإظهار المزيد من الخيارات</string>
@@ -536,7 +524,6 @@
     <string name="msg_downloaded_reciters_only">يُعرَض القرَّاء الذين سبق تحميلهم فقط</string>
     <string name="msg_internet_connection_failed">تعذَّر الاتصال بالإنترنت</string>
     <string name="select">اختيار</string>
-    <string name="error_general">حدث خطأ ما!</string>
     <string name="no_reciters">لا يوجد قرّاء للرواية المختارة!</string>
     <string name="description_manage_recitations_downloads">إدارة ملفات الصوتيات الخاصة بروايات القرآن. قم باختيار رواية لعرض وإدارة القرّاء المتاحين لها.</string>
     <string name="description_manage_reciters_downloads">إدارة ملفات الصوتيات الخاصة بقرّاء القرآن. قم باختيار قارئ لعرض وإدارة السور منفصلةً.</string>

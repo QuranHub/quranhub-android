@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -165,15 +166,15 @@ internal fun ToolbarIcon(
 internal fun OrnamentedSuraName(
     name: String,
     style: TextStyle,
-    ornament: Modifier,
     modifier: Modifier = Modifier,
+    ornamentSize: DpSize = DpSize(16.dp, 16.dp),
     nameGap: Dp = 2.dp,
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.gold_ornament_surah_mirror_ic), null, ornament)
+            Image(painterResource(R.drawable.gold_ornament_surah_mirror_ic), null, Modifier.size(ornamentSize))
             Text(name, Modifier.padding(horizontal = nameGap), style = style, maxLines = 1)
-            Image(painterResource(R.drawable.gold_ornament_surah_ic), null, ornament)
+            Image(painterResource(R.drawable.gold_ornament_surah_ic), null, Modifier.size(ornamentSize))
         }
     }
 }
