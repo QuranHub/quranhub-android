@@ -21,7 +21,6 @@ import com.downloader.Progress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -129,7 +128,7 @@ class QuranAudioDownloaderService : PRDownloaderService() {
 
     override fun onDownloadComplete(downloadRequestInfo: DownloadRequestInfo) {
         Timber.d("onDownloadComplete :: downloadRequestInfo=$downloadRequestInfo")
-        serviceScope.launch {
+        helperScope.launch {
             val extraInfo = downloadRequestInfo.extraInfo ?: return@launch
             val recitationId = extraInfo.getInt(DRI_EXTRA_INFO_RECITATION_ID)
             val reciterId = extraInfo.getString(DRI_EXTRA_INFO_RECITER_ID)
@@ -162,12 +161,6 @@ class QuranAudioDownloaderService : PRDownloaderService() {
 //        Toast.makeText(this, R.string.toast_download_quran_audio_finished, Toast.LENGTH_SHORT).show();
         DownloadFinishedHolder.notifyFinished()
     }
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    override fun onDestroy() {
-        serviceScope.cancel()
-        super.onDestroy()
-    }
 
     companion object {
         private const val EXTRA_START_AYA_ID = "EXTRA_START_AYA_ID"
@@ -178,7 +171,7 @@ class QuranAudioDownloaderService : PRDownloaderService() {
         private const val DRI_EXTRA_INFO_RECITATION_ID = "DRI_EXTRA_INFO_RECITATION_ID"
         private const val DRI_EXTRA_INFO_RECITER_ID = "DRI_EXTRA_INFO_RECITER_ID"
 
-        // IO scope for resolving the aya range before the service starts
+        // Not cancelled in onDestroy: the library stops the service right after the last file, whose row must still be saved.
         private val helperScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         @JvmStatic

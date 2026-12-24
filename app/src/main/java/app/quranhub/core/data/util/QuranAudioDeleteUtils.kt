@@ -4,13 +4,17 @@ import android.content.Context
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
 
 object QuranAudioDeleteUtils {
 
+    // Leaving the screen must not stop a delete between removing the files and their rows.
+    private val filesAndRows = Dispatchers.IO + NonCancellable
+
     suspend fun deleteRecitationAudio(context: Context, recitationId: Int) {
-        withContext(Dispatchers.IO) {
+        withContext(filesAndRows) {
 
             // 1. delete from file system recitation folder with all of its contents
             val recitationDirPath = QuranAudioFileUtils.getLocalDirPath(context, recitationId)
@@ -37,7 +41,7 @@ object QuranAudioDeleteUtils {
         recitationId: Int,
         reciterId: String
     ) {
-        withContext(Dispatchers.IO) {
+        withContext(filesAndRows) {
 
             // 1. delete from file system the reciter folder for this recitation with all of its contents
             val reciterDirPath = QuranAudioFileUtils.getLocalDirPath(
@@ -63,7 +67,7 @@ object QuranAudioDeleteUtils {
         reciterId: String,
         suraId: Int
     ) {
-        withContext(Dispatchers.IO) {
+        withContext(filesAndRows) {
             val userDatabase = UserDatabase.getInstance(context)
 
             // 1. delete from file system the reciter folder for this recitation with all of its contents
