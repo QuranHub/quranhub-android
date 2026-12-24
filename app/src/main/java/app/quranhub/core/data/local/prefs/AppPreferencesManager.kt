@@ -172,6 +172,10 @@ object AppPreferencesManager {
         saveString(context, PREF_QURAN_TRANSLATION_BOOK, translationBookId)
     }
 
+    fun resetQuranTranslationBook(context: Context) {
+        clearPreference(context, PREF_QURAN_TRANSLATION_BOOK)
+    }
+
     fun getQuranBookDbName(context: Context): String? {
         return getString(context, "book_db_name", null)
     }
