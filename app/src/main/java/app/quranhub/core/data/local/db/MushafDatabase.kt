@@ -54,9 +54,10 @@ abstract class MushafDatabase : RoomDatabase() {
 
         @JvmStatic
         fun getInstance(context: Context): MushafDatabase {
+            val appContext = context.applicationContext
             return instance ?: synchronized(MushafDatabase::class.java) {
                 instance ?: Room.databaseBuilder(
-                    context.applicationContext,
+                    appContext,
                     MushafDatabase::class.java, DATABASE_NAME
                 )
                     .createFromAsset("databases/$DATABASE_NAME")
@@ -64,7 +65,7 @@ abstract class MushafDatabase : RoomDatabase() {
                     .addCallback(object : Callback() {
                         // Runs only if the asset couldn't be copied. Room would never retry over the empty file.
                         override fun onCreate(db: SupportSQLiteDatabase) {
-                            context.applicationContext.deleteDatabase(DATABASE_NAME)
+                            appContext.deleteDatabase(DATABASE_NAME)
                             error("Could not copy $DATABASE_NAME from the assets")
                         }
                     })
