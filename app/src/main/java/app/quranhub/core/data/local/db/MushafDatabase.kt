@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import app.quranhub.core.data.local.dao.AyaDao
 import app.quranhub.core.data.local.dao.AyaQuranSubjectDao
 import app.quranhub.core.data.local.dao.HizbQuarterDao
@@ -21,7 +22,7 @@ import app.quranhub.core.data.local.entity.Sura
 
 /**
  * Read-only Quran metadata, shipped as an asset. To change it, edit the asset, then raise both `version` here
- * and the asset's `PRAGMA user_version`: Room replaces the copy on the device only when the two match.
+ * and the asset's `PRAGMA user_version` to the same number: if they differ, Room opens an empty database.
  */
 @Database(
     entities = [Sura::class, Aya::class, HizbQuarter::class, Juz::class, QuranSubjectCategory::class, QuranSubject::class, AyaQuranSubject::class],
@@ -60,6 +61,13 @@ abstract class MushafDatabase : RoomDatabase() {
                 )
                     .createFromAsset("databases/$DATABASE_NAME")
                     .fallbackToDestructiveMigration(dropAllTables = true)
+                    .addCallback(object : Callback() {
+                        // Runs only if the asset couldn't be copied. Room would never retry over the empty file.
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            context.applicationContext.deleteDatabase(DATABASE_NAME)
+                            error("Could not copy $DATABASE_NAME from the assets")
+                        }
+                    })
                     .build().also { instance = it }
             }
         }
