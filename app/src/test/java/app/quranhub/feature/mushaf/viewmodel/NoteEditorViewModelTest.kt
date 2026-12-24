@@ -200,7 +200,7 @@ class NoteEditorViewModelTest {
 
         viewModel.startRecording()
 
-        assertEquals(NoteAudio.None, viewModel.state.value?.audio)
+        assertEquals(NoteAudio.None to false, viewModel.state.value?.audio to draft.exists())
     }
 
     @Test
@@ -445,6 +445,30 @@ class NoteEditorViewModelTest {
         runCurrent()
 
         assertEquals(NoteEditor(ayaId = 7, editing = false, text = "text"), viewModel.state.value)
+    }
+
+    @Test
+    fun `cancelling after a failed save keeps the old recording`() = runTest(mainDispatcherRule.dispatcher) {
+        notes.onSave = { throw IllegalStateException("disk full") }
+        openVoiceNote()
+        recordAgain()
+        viewModel.save()
+        runCurrent()
+
+        viewModel.cancel()
+
+        assertEquals("old audio" to false, recording(7).readText() to draft.exists())
+    }
+
+    @Test
+    fun `a recording that can't be moved keeps the editor open with it`() = runTest(mainDispatcherRule.dispatcher) {
+        recordVoiceNote()
+        File(recording(7), "in the way").mkdirs()
+
+        viewModel.save()
+        runCurrent()
+
+        assertEquals(NoteAudio.Attached to "new audio", viewModel.state.value?.audio to draft.readText())
     }
 
     @Test

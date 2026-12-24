@@ -15,7 +15,8 @@ class FakeVoiceRecorder : VoiceRecorder {
     var recorded = true
 
     override fun start(path: String): Boolean {
-        if (available) File(path).writeText(audio)
+        // MediaRecorder creates the file before it fails to start.
+        File(path).writeText(if (available) audio else "")
         return available
     }
 

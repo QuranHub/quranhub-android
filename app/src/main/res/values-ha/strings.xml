@@ -56,6 +56,8 @@
     <string name="sura_makya">makkan</string>
     <string name="sura_madnya">madinah</string>
     <string name="accept_perm">don allah ka ba da izini</string>
+    <string name="recording_failed">Ba a iya yin rikodi ba. Sake gwadawa.</string>
+    <string name="note_not_saved">Ba a iya adana bayanin ba. Sake gwadawa.</string>
     <string name="file_not_exist">ba a ga fayil din ba</string>
     <string name="settings_title">saitunan</string>
     <string name="settings_category_language">harshen</string>

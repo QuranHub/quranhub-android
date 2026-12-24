@@ -164,8 +164,9 @@ class NoteEditorViewModel @JvmOverloads constructor(
     private suspend fun save(editor: NoteEditor) {
         val file = recording.file(editor.ayaId)
         if (editor.audio == NoteAudio.Attached) {
-            if (!recording.save(editor.ayaId)) throw IOException("Can't move the recording to $file")
+            // The note first: if it can't be saved, the old recording must stay.
             interactor.saveNote(Note(editor.ayaId, editor.type, editor.text, file.path))
+            if (!recording.save(editor.ayaId)) throw IOException("Can't move the recording to $file")
         } else {
             interactor.saveNote(Note(editor.ayaId, editor.type, editor.text, ""))
             file.delete()
