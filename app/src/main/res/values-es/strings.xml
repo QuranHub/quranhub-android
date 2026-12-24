@@ -32,6 +32,7 @@
     <string name="sura_index">Suras</string>
     <string name="sura">Sura</string>
     <string name="page_num">Página %s</string>
+    <string name="ayas_num">%s verso</string>
     <string name="juz_num">Parte %s</string>
     <string name="aya_num">%s Verso</string>
 

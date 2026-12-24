@@ -34,11 +34,12 @@
     <string name="guz2_index">Parties</string>
     <string name="sura_index">Sourtes</string>
     <string name="page_num">Page %s</string>
+    <string name="ayas_num">%s versets</string>
     <string name="juz_num">Partie %s</string>
     <string name="aya_num">%s Verset</string>
 
     <string name="sura_index_failed">Impossible d\'ouvrir l\'index des Sourates</string>
-    <string name="aya">Versetn</string>
+    <string name="aya">Verset</string>
     <string name="juz">Partie</string>
     <string name="hizb">Section</string>
     <string name="rub3">Quart</string>

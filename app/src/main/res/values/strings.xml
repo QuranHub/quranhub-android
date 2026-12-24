@@ -33,6 +33,7 @@
     <string name="bookmark_removed">Bookmark is removed</string>
     <string name="bookmark_failed_removed">Failure in erasing this bookmark, please try again</string>
     <string name="page_num">Page  %s</string>
+    <string name="ayas_num">%s Verses</string>
     <string name="aya_num">Verse %s</string>
     <string name="juz_num">Juz\'  %s</string>
 
@@ -434,7 +435,7 @@
     <string name="french_language" translatable="false">Français</string>
     <string name="hausa_language" translatable="false">هَوُسَ</string>
     <string name="indonesian_language" translatable="false">Bahasa Indonesia</string>
-    <string name="urdu_language" translatable="false">اردو</string>
+    <string name="urdu_language" translatable="false">Urdu - اردو</string>
 
     <string name="first_wizard_hint_recitations">You can change the recitation later from the settings.</string>
     <string name="hafs_recitation">Hafs from Asim</string>

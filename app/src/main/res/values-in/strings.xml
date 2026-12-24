@@ -33,6 +33,7 @@
     <string name="guz2_index">Halaman juz</string>
     <string name="sura_index">Daftar surat</string>
     <string name="page_num">Halaman %s</string>
+    <string name="ayas_num">%s ayat</string>
     <string name="juz_num">Juz %s</string>
     <string name="aya_num">%s Ayat</string>
 

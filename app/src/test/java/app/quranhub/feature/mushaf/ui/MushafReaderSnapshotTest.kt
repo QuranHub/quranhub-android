@@ -51,6 +51,9 @@ class MushafReaderSnapshotTest {
     fun `reader with the bars shown`() = paparazzi.reader(Reader)
 
     @Test
+    fun `reader with the bars shown at night`() = paparazzi.reader(Reader.copy(nightMode = true))
+
+    @Test
     fun `reader with the bars hidden`() = paparazzi.reader(Reader.copy(barsVisible = false))
 
     @Test

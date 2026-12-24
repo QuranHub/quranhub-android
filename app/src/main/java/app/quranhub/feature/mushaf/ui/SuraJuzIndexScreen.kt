@@ -241,7 +241,7 @@ private fun SuraRow(sura: SuraIndexModelMapper, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(sura.suraType.orEmpty(), Modifier.padding(start = 8.dp), style = text)
-            Text(stringResource(R.string.aya_num, sura.numOfAya.orEmpty()), Modifier.padding(start = 12.dp), style = text)
+            Text(stringResource(R.string.ayas_num, sura.numOfAya.orEmpty()), Modifier.padding(start = 12.dp), style = text)
             Spacer(Modifier.weight(1f))
             Text(stringResource(R.string.juz_num, sura.guz.orEmpty()), Modifier.padding(end = 12.dp), style = text)
         }
@@ -284,8 +284,7 @@ private fun QuarterRow(
                 Modifier.fillMaxWidth().background(QuranhubColors.Primary).padding(1.dp),
                 horizontalArrangement = Arrangement.Center,
             ) {
-                val hizb = (quarter.juz - 1) * HIZBS_IN_JUZ + quarter.hizb
-                listOf(juzName, "${stringResource(R.string.hizb)} ${formatNumber(hizb)}").forEach {
+                listOf(juzName, "${stringResource(R.string.hizb)} ${formatNumber(quarter.hizb)}").forEach {
                     Text(it, Modifier.padding(horizontal = 10.dp), color = Color.White, fontSize = 14.sp)
                 }
             }
@@ -321,8 +320,6 @@ private fun QuarterRow(
         }
     }
 }
-
-private const val HIZBS_IN_JUZ = 2
 
 private fun quarterIndicator(quarter: Int) = when (quarter) {
     1 -> R.drawable.juz2_0

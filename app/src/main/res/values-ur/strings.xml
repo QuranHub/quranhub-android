@@ -32,6 +32,7 @@
     <string name="guz2_index">پاروں کی فہرست</string>
     <string name="sura_index">سورتوں کی فہرست</string>
     <string name="page_num">صفحہ %s</string>
+    <string name="ayas_num">آیه %s</string>
     <string name="juz_num">پارہ %s</string>
 
     <string name="aya_num">آیه %s</string>

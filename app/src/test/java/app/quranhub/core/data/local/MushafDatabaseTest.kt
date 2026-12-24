@@ -6,7 +6,9 @@ import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.testutil.fakeApplication
 import io.mockk.every
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -17,19 +19,35 @@ class MushafDatabaseTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    // No migration fallback here, so opening fails if the asset's version or tables differ from the entities.
-    @Test
-    fun `the bundled database opens with the version and tables Room expects`() = runTest {
+    private val database by lazy {
         val copy = File("src/main/assets/databases/mushaf_metadata.db").copyTo(folder.newFile(), overwrite = true)
         val app = fakeApplication().also { every { it.getDatabasePath(any()) } returns copy }
-        val db = Room.databaseBuilder(app, MushafDatabase::class.java, copy.path)
+        // No migration fallback, so opening fails if the asset's version or tables differ from the entities.
+        Room.databaseBuilder(app, MushafDatabase::class.java, copy.path)
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
             .build()
+    }
 
-        val firstPage = db.ayaDao.getAllInPage(1)
-        db.close()
+    @After
+    fun closeDatabase() = database.close()
 
-        assertEquals((1..7).toList(), firstPage.map { it.id })
+    @Test
+    fun `the bundled database opens with the version and tables Room expects`() = runTest {
+        assertEquals((1..7).toList(), database.ayaDao.getAllInPage(1).map { it.id })
+    }
+
+    @Test
+    fun `the index numbers the hizbs from 1 to 60`() = runTest {
+        val quarters = database.hizbQuarterDao.getAllHizbQuarterDataModel().first()
+
+        assertEquals((1..60).toList(), quarters.map { it.hizb }.distinct())
+    }
+
+    @Test
+    fun `the second juz starts with hizb 3`() = runTest {
+        val firstAyaOfJuz2 = 149
+
+        assertEquals(3, database.hizbQuarterDao.getHizbQuarterDataModelForAya(firstAyaOfJuz2)?.hizb)
     }
 }
