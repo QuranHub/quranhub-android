@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -168,9 +169,10 @@ internal fun SearchResultCount(count: Int) {
         pluralStringResource(R.plurals.search_results_count, count, count.toString()),
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(start = 16.dp, top = 4.dp, end = 16.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
-        style = listText(14.sp, SecondaryText),
+        // Droid Kufi's font padding adds a lot of empty space above and below one line.
+        style = listText(14.sp, SecondaryText).copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
     )
 }
 
