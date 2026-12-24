@@ -10,13 +10,13 @@ import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.feature.mushaf.audio_manager.SharedRepeatModel
 import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
 import app.quranhub.feature.mushaf.interactor.Mus7fInteractorImp
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -43,9 +43,7 @@ class MushafViewModel @JvmOverloads constructor(
             val bookName: String,
             val suraAya: Int,
         ) : MushafEvent
-        /** A repeat group's first aya was found on [page]. */
-        data class RepeatStartLoaded(val page: Int) : MushafEvent
-        data class NotificationAyaLoaded(val aya: Aya) : MushafEvent
+        data class StartRepeat(val repeat: RepeatModel) : MushafEvent
         data class ShowMessage(val message: String) : MushafEvent
         data class PageChanged(val page: Int) : MushafEvent
     }
@@ -69,14 +67,15 @@ class MushafViewModel @JvmOverloads constructor(
     data class AudioPopup(
         val open: Boolean = false,
         val playing: Boolean = false,
+        /** The aya it plays, on [ayaPage]; both 0 until the first one. */
+        val ayaId: Int = 0,
+        val ayaPage: Int = 0,
+        /** Whether that aya has a recording of the user. */
         val hasRecorder: Boolean = false,
     ) {
         /** Whether the audio plays on into the pages the reader turns to. */
         val followsPages: Boolean get() = open && playing
     }
-
-    /** Where a repeat group starts: [suraAya] of [sura], on [page] once that is known (else 0). */
-    data class RepeatStart(val page: Int, val sura: Int, val suraAya: Int)
 
     /** Where the pager should scroll to catch up with the reader's page. */
     data class PagerScroll(val page: Int, val animate: Boolean)
@@ -119,11 +118,6 @@ class MushafViewModel @JvmOverloads constructor(
             zoom = AppPreferencesManager.getQuranPageZoomScaleSetting(application),
             nightMode = AppPreferencesManager.getNightModeSetting(application),
             translation = TranslationPanel(bookName = defaultBookName),
-            audioPopup = AudioPopup(
-                open = savedStateHandle[KEY_AUDIO_POPUP_OPEN] ?: false,
-                playing = savedStateHandle[KEY_AUDIO_PLAYING] ?: false,
-                hasRecorder = savedStateHandle[KEY_AUDIO_HAS_RECORDER] ?: false,
-            ),
         )
     )
     val uiState: StateFlow<MushafUiState> = _uiState.asStateFlow()
@@ -143,6 +137,7 @@ class MushafViewModel @JvmOverloads constructor(
     private var translationBook: TranslationBook? = null
     private var translationAya: Aya? = null
     private var showcaseDone = false
+    private var downloadingAyaId: Int? = null
 
     // A page the pager must reach before its settled pages count as the reader's page again.
     private var pendingPage: Int? = null
@@ -260,21 +255,17 @@ class MushafViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(barsVisible = false) }
     }
 
-    fun dismissAudioPopup() = updateAudioPopup { it.copy(open = false) }
-
     fun setAudioPlaying(playing: Boolean) = updateAudioPopup { it.copy(playing = playing) }
 
-    fun setAudioHasRecorder(hasRecorder: Boolean) = updateAudioPopup { it.copy(hasRecorder = hasRecorder) }
+    /** Says whether [ayaId] has a recording, if the audio popup is still on it. */
+    fun setAudioHasRecorder(ayaId: Int, hasRecorder: Boolean) =
+        updateAudioPopup { if (it.ayaId == ayaId) it.copy(hasRecorder = hasRecorder) else it }
 
     /** The audio stopped: the popup closes and forgets its aya's playback and recording. */
     fun stopAudio() = updateAudioPopup { AudioPopup() }
 
     private fun updateAudioPopup(update: (AudioPopup) -> AudioPopup) {
-        val popup = update(_uiState.value.audioPopup)
-        savedStateHandle[KEY_AUDIO_POPUP_OPEN] = popup.open
-        savedStateHandle[KEY_AUDIO_PLAYING] = popup.playing
-        savedStateHandle[KEY_AUDIO_HAS_RECORDER] = popup.hasRecorder
-        _uiState.update { it.copy(audioPopup = popup) }
+        _uiState.update { it.copy(audioPopup = update(it.audioPopup)) }
     }
 
     fun onTopBarPlaced() {
@@ -421,34 +412,17 @@ class MushafViewModel @JvmOverloads constructor(
                 _events.trySend(MushafEvent.ShowMessage(context.getString(result.message)))
             is AyaRepeatForm.Result.Valid -> {
                 dismissRepeat()
-                startRepeat(result.repeat)
+                _events.trySend(MushafEvent.StartRepeat(result.repeat))
             }
         }
     }
 
-    private fun startRepeat(repeat: RepeatModel) {
-        SharedRepeatModel.repeatModel = repeat
-        SharedRepeatModel.isRepeatModelChanged = true
-        setRepeatFrom(repeat.fromSura, repeat.fromAya)
-        loadRepeatStartPage(repeat.fromAyaId)
-    }
-
-    private fun setRepeatFrom(sura: Int, suraAya: Int) {
-        savedStateHandle[KEY_REPEAT_FROM_SURA] = sura
-        savedStateHandle[KEY_REPEAT_FROM_AYA] = suraAya
-    }
-
-    /** Points the audio popup's recording button at [ayaId] and looks up its recording. */
-    fun checkAyaRecorder(ayaId: Int) {
-        savedStateHandle[KEY_RECORDER_AYA] = ayaId
-        setAudioHasRecorder(false)
+    /** Points the audio popup at [aya] and looks up its recording. */
+    fun setAudioAya(aya: Aya) {
+        updateAudioPopup { it.copy(ayaId = aya.id, ayaPage = aya.page, hasRecorder = false) }
         viewModelScope.launch {
             try {
-                if (interactor.checkAyaHasRecorder(ayaId) != null) {
-                    setAudioHasRecorder(true)
-                } else {
-                    Timber.d("checkAyaHasRecorder: No recorder exist")
-                }
+                setAudioHasRecorder(aya.id, interactor.checkAyaHasRecorder(aya.id) != null)
             } catch (e: Exception) {
                 Timber.e(e, "checkAyaHasRecorder: Error")
             }
@@ -475,59 +449,21 @@ class MushafViewModel @JvmOverloads constructor(
         }
     }
 
-    private fun loadRepeatStartPage(fromAyaId: Int) {
-        viewModelScope.launch {
-            try {
-                val page = interactor.getFromAyaPage(fromAyaId)
-                if (page != null) {
-                    savedStateHandle[KEY_REPEAT_START_PAGE] = page
-                    _events.send(MushafEvent.RepeatStartLoaded(page))
-                } else {
-                    Timber.d("getFromAyaPage: Aya not found")
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "getFromAyaPage error")
-            }
-        }
+    suspend fun getAya(ayaId: Int): Aya? = try {
+        interactor.getAya(ayaId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "getAya error")
+        null
     }
 
-    fun getNotificationAya(ayaId: Int) {
-        viewModelScope.launch {
-            try {
-                val aya = interactor.getAya(ayaId)
-                if (aya != null) {
-                    _events.send(MushafEvent.NotificationAyaLoaded(aya))
-                } else {
-                    Timber.d("getNotificationAya: Aya not found")
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "getNotificationAya error")
-            }
-        }
+    /** Remembers [ayaId] to play once the audio download started for it finishes. */
+    fun onAudioDownloadStarted(ayaId: Int?) {
+        downloadingAyaId = ayaId
     }
 
-    /** The aya whose recording the audio popup checks. */
-    val recorderAyaId: Int get() = savedStateHandle[KEY_RECORDER_AYA] ?: 0
-
-    val repeatStart: RepeatStart
-        get() = RepeatStart(
-            page = savedStateHandle[KEY_REPEAT_START_PAGE] ?: 0,
-            sura = savedStateHandle[KEY_REPEAT_FROM_SURA] ?: 0,
-            suraAya = savedStateHandle[KEY_REPEAT_FROM_AYA] ?: 0,
-        )
-
-    /** Remembers [aya] to play once the audio download started for it finishes. */
-    fun onAudioDownloadStarted(aya: Aya?) {
-        savedStateHandle[KEY_DOWNLOAD_AYA] = aya?.let { intArrayOf(it.sura, it.suraAya, it.page) }
-    }
-
-    /** Repeats from the remembered aya while the audio popup is open, returning that aya's page. */
-    fun onAudioDownloadFinished(): Int? {
-        val (sura, suraAya, page) = savedStateHandle.get<IntArray>(KEY_DOWNLOAD_AYA) ?: return null
-        if (!_uiState.value.audioPopup.open) return null
-        setRepeatFrom(sura, suraAya)
-        return page
-    }
+    fun takeDownloadedAya(): Int? = downloadingAyaId.also { downloadingAyaId = null }
 
     /** True only the first time, so a recreated reader doesn't reapply its opening aya. */
     fun takeOpeningAya(): Boolean {
@@ -539,15 +475,7 @@ class MushafViewModel @JvmOverloads constructor(
     companion object {
         private const val KEY_PAGE = "page"
         private const val SEEK_PAGE_SHOWN_MILLIS = 1000L
-        private const val KEY_AUDIO_POPUP_OPEN = "audio_popup_open"
-        private const val KEY_AUDIO_PLAYING = "audio_playing"
-        private const val KEY_AUDIO_HAS_RECORDER = "audio_has_recorder"
         private const val DEFAULT_BOOK_DB_NAME = "default"
-        private const val KEY_RECORDER_AYA = "aya_id"
-        private const val KEY_REPEAT_START_PAGE = "start_group_page"
-        private const val KEY_REPEAT_FROM_AYA = "first_repeat_aya"
-        private const val KEY_REPEAT_FROM_SURA = "from_sura_downloaded"
-        private const val KEY_DOWNLOAD_AYA = "download_aya"
         private const val KEY_OPENING_AYA_TAKEN = "opening_aya_taken"
 
         /** The saved-state argument holding the page the reader opens on. */

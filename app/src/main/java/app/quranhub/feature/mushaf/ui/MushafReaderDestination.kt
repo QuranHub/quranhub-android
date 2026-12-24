@@ -26,7 +26,6 @@ import app.quranhub.R
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.flowholder.DownloadFinishedHolder
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.core.data.model.SuraVersesNumber
 import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialog
 import app.quranhub.core.ui.dialogs.QuranRecitersDialog
 import app.quranhub.core.ui.util.appViewModel
@@ -34,7 +33,7 @@ import app.quranhub.feature.mushaf.audio_manager.AudioDownloadPrompt
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioPlayer
 import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.audio_manager.ReaderAudio
-import app.quranhub.feature.mushaf.audio_manager.ReaderAudioSettings
+import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.util.IntentUtils
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafEvent
@@ -42,8 +41,6 @@ import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.QuranPageEvent
 import app.quranhub.feature.mushaf.viewmodel.VoiceRecorderViewModel
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
 
@@ -71,13 +68,13 @@ sealed interface ReaderPicker : Parcelable {
 
 /**
  * The Quran reader. [initPage] opens a page, [initAyaId] highlights an aya on it, and
- * [fromNotification] opens the aya the audio service is playing instead.
+ * [playingAya] opens the aya the audio service plays instead.
  */
 @Composable
 fun MushafReaderDestination(
     initPage: Int?,
     initAyaId: Int?,
-    fromNotification: Boolean,
+    playingAya: Boolean,
     drawerOpen: Boolean,
     navigation: ReaderNavigation,
 ) {
@@ -102,32 +99,29 @@ fun MushafReaderDestination(
                 picker = ReaderPicker.DownloadAmount(reciterId, sura)
             }
         }
-        ReaderAudio(viewModel, pageViewModel, player, PrefsReaderAudioSettings(activity), recorderViewModel, downloadPrompt)
+        ReaderAudio(viewModel, pageViewModel, player, recorderViewModel, downloadPrompt) {
+            AppPreferencesManager.getReciterSheikhSetting(activity)
+        }
     }
     val lockPortrait = rememberPortraitLock()
     val currentNavigation by rememberUpdatedState(navigation)
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(audio) {
-        audio.start(initAyaId, fromNotification)
-        onDispose {
-            audio.stop(activity.isChangingConfigurations)
-            viewModel.closeTranslation()
-        }
+        audio.open(initAyaId, playingAya)
+        onDispose { viewModel.closeTranslation() }
     }
     LaunchedEffect(audio, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             launch { DownloadFinishedHolder.finished.collect { audio.onDownloadFinished() } }
-            launch { audio.followPlayback(AudioPlaybackStateHolder.state.map { it.state }) }
-            launch { viewModel.uiState.mapNotNull { it.suraVersesNumbers }.collect(player::prepare) }
+            launch { audio.follow() }
             launch {
                 viewModel.events.collect { event ->
                     when (event) {
                         is MushafEvent.OpenTafseerScreen -> currentNavigation.onOpenTafseer(
                             TafseerArgs(event.suraName, event.sura, event.bookDbName, event.bookName, event.suraAya)
                         )
-                        is MushafEvent.RepeatStartLoaded -> audio.onRepeatStartLoaded(event.page)
-                        is MushafEvent.NotificationAyaLoaded -> audio.onNotificationAya(event.aya)
+                        is MushafEvent.StartRepeat -> audio.startRepeat(event.repeat)
                         is MushafEvent.ShowMessage -> Toast.makeText(activity, event.message, Toast.LENGTH_LONG).show()
                         is MushafEvent.PageChanged -> audio.onPageChanged(event.page)
                     }
@@ -139,15 +133,11 @@ fun MushafReaderDestination(
                         QuranPageEvent.BookmarkRemoved ->
                             Toast.makeText(activity, R.string.bookmark_removed, Toast.LENGTH_SHORT).show()
                         is QuranPageEvent.ShowMessage -> Toast.makeText(activity, event.message, Toast.LENGTH_SHORT).show()
-                        is QuranPageEvent.PlayAya -> audio.playAya(event.aya.id)
-                        QuranPageEvent.NotificationAudioPlaying -> audio.onNotificationAudioPlaying()
+                        is QuranPageEvent.PlayAya -> audio.play(event.aya)
                     }
                 }
             }
         }
-    }
-    LaunchedEffect(drawerOpen) {
-        if (drawerOpen) viewModel.dismissAudioPopup()
     }
 
     val keepScreenOn = remember { AppPreferencesManager.getScreenReadingBacklightSetting(activity) }
@@ -157,12 +147,10 @@ fun MushafReaderDestination(
         pageViewModel = pageViewModel,
         recorderViewModel = recorderViewModel,
         recitationId = viewModel.recitationId,
+        drawerOpen = drawerOpen,
         onAction = { action ->
             when (action) {
-                ReaderAction.Menu -> {
-                    viewModel.dismissAudioPopup()
-                    currentNavigation.onMenuClick()
-                }
+                ReaderAction.Menu -> currentNavigation.onMenuClick()
                 ReaderAction.Sura -> currentNavigation.onSuraClick()
                 ReaderAction.Juz -> currentNavigation.onJuzClick()
                 ReaderAction.Search -> currentNavigation.onSearchClick()
@@ -175,7 +163,7 @@ fun MushafReaderDestination(
                 ReaderAction.AudioPrevious -> audio.skip(forward = false)
                 ReaderAction.AudioPlay -> audio.playOrPause()
                 ReaderAction.AudioNext -> audio.skip(forward = true)
-                ReaderAction.AudioStop -> audio.stopAudio()
+                ReaderAction.AudioStop -> audio.stop()
                 ReaderAction.ShowcaseTap -> viewModel.onShowcaseTapped()
                 ReaderAction.ZoomIn -> viewModel.zoomIn()
                 ReaderAction.ZoomOut -> viewModel.zoomOut()
@@ -195,10 +183,7 @@ fun MushafReaderDestination(
                 }
                 AyaAction.Bookmark -> pageViewModel.onBookmarkAction()
                 AyaAction.Listen -> audio.listen()
-                AyaAction.Tafseer -> selectedAya?.let {
-                    viewModel.dismissAudioPopup()
-                    viewModel.openTranslation(it)
-                }
+                AyaAction.Tafseer -> selectedAya?.let(viewModel::openTranslation)
                 AyaAction.Note -> pageViewModel.uiState.value.selectedAya?.let {
                     noteEditor.open(it.id, pageViewModel.uiState.value.selectedAyaNote)
                     lockPortrait(true)
@@ -245,40 +230,25 @@ private fun stepTafseer(viewModel: MushafViewModel, pageViewModel: QuranPageView
     pageViewModel.stepWithinPage(viewModel.uiState.value.page, forward)?.let(viewModel::stepTranslation)
 }
 
-/** [AyaAudioService] commands; the service reads the aya and sura extras left by earlier commands. */
 private class ServiceAyaAudioPlayer(private val context: Context) : AyaAudioPlayer {
 
-    private var intent: Intent? = null
+    override val playback = AudioPlaybackStateHolder.playback
 
-    fun prepare(suraVerses: ArrayList<SuraVersesNumber>) {
-        if (intent == null) {
-            intent = Intent(context, AyaAudioService::class.java).putExtra(AyaAudioService.SURA_VERSES_KEY, suraVerses)
-        }
+    override val missingAudio = AudioPlaybackStateHolder.missingAudio
+
+    override fun play(ayaId: Int, repeat: RepeatModel?) {
+        context.startService(AyaAudioService.playIntent(context, ayaId, repeat))
     }
 
-    override fun play(ayaId: Int) = send(AyaAudioService.ACTION_PLAY, ayaId)
+    override fun resume() {
+        context.startService(AyaAudioService.resumeIntent(context))
+    }
 
-    override fun skipTo(ayaId: Int, forward: Boolean) =
-        send(if (forward) AyaAudioService.ACTION_NEXT else AyaAudioService.ACTION_PREVIOUS, ayaId)
-
-    override fun resume() = send(AyaAudioService.ACTION_RESUME)
-
-    override fun pause() = send(AyaAudioService.ACTION_PAUSE)
+    override fun pause() {
+        context.startService(AyaAudioService.pauseIntent(context))
+    }
 
     override fun stop() {
-        intent?.let(context::stopService)
+        context.stopService(Intent(context, AyaAudioService::class.java))
     }
-
-    private fun send(action: String, ayaId: Int? = null) {
-        val intent = intent ?: return
-        intent.action = action
-        if (ayaId != null) intent.putExtra(AyaAudioService.AYA_ID_KEY, ayaId)
-        context.startService(intent)
-    }
-}
-
-private class PrefsReaderAudioSettings(private val context: Context) : ReaderAudioSettings {
-    override val audioPlaying: Boolean get() = AudioPlaybackStateHolder.audioPlaying
-
-    override val reciterId: String? get() = AppPreferencesManager.getReciterSheikhSetting(context)
 }

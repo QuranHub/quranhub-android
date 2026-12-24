@@ -31,6 +31,7 @@ fun MushafReaderRoute(
     pageViewModel: QuranPageViewModel,
     recorderViewModel: VoiceRecorderViewModel,
     recitationId: Int,
+    drawerOpen: Boolean,
     onAction: (ReaderAction) -> Unit,
     onAyaAction: (AyaAction) -> Unit,
     onRecordingSaved: (ayaId: Int, path: String) -> Unit,
@@ -38,8 +39,11 @@ fun MushafReaderRoute(
     onTopBarPlaced: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val recorder by recorderViewModel.state.collectAsStateWithLifecycle()
     MushafReaderScreen(
         state = state,
+        // The popup is a window of its own, so it would cover them.
+        showAudioPopup = state.audioPopup.open && !state.translation.open && !drawerOpen && recorder == null,
         showSeekbar = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE,
         onAction = onAction,
         onTopBarPlaced = onTopBarPlaced,

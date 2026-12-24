@@ -70,9 +70,6 @@ class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
     override suspend fun getSuraNumofVerses(): ArrayList<SuraVersesNumber> =
         ArrayList(mushafDatabase.suraDao.getSuraVersesNumber())
 
-    override suspend fun getFromAyaPage(fromAya: Int): Int? =
-        mushafDatabase.ayaDao.getAyaPage(fromAya)
-
     override suspend fun checkAyaHasRecorder(id: Int): String? {
         val recitation = AppPreferencesManager.getRecitationSetting(context)
         return userDatabase.quranAudioDao.getAyaRecorderPath(id, recitation)

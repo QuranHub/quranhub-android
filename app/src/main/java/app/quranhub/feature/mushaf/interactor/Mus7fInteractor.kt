@@ -15,6 +15,5 @@ interface Mus7fInteractor {
     suspend fun saveRecorderPath(ayaId: Int, recorderPath: String)
     suspend fun deleteAyaVoiceRecorder(ayaId: Int)
     suspend fun getSuraNumofVerses(): ArrayList<SuraVersesNumber>
-    suspend fun getFromAyaPage(fromAya: Int): Int?
     suspend fun getAya(currentAyaId: Int): Aya?
 }

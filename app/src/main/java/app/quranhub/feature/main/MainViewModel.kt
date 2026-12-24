@@ -8,9 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.core.data.util.SharedPrefsUtils.getInteger
 import app.quranhub.feature.main.Destination.Reader
-import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.ui.JUZ_INDEX_TAB
 import app.quranhub.feature.mushaf.ui.SURA_INDEX_TAB
 import kotlinx.coroutines.channels.Channel
@@ -66,26 +64,27 @@ class MainViewModel(
      * Builds the launch stack unless one is already restored. [reopenSettings] asks a language
      * restart to reopen Settings; a relaunch from Recents carries it too, so it is ignored there.
      */
-    fun start(fromNotification: Boolean, reopenSettings: Boolean = false, intentFlags: Int = 0) {
+    fun start(reopenSettings: Boolean = false, intentFlags: Int = 0) {
         if (backStack.value.isNotEmpty()) return
         val fromRecents = intentFlags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         setStack(
             when {
                 !AppPreferencesManager.isFirstTimeWizardDone(context) -> Destination.Onboarding
                 reopenSettings && !fromRecents -> Destination.Settings
-                else -> launchReader(fromNotification)
+                else -> launchReader()
             }
         )
     }
 
     /**
-     * A notification tap while running reopens the playing aya. Any other intent that clears the
-     * top, like a message notification's, closes Settings and Downloads as their own activities did.
+     * An intent while an aya plays, like a tap on its notification, reopens that aya. Any other that
+     * clears the top, like a message notification's, closes Settings and Downloads as their own
+     * activities did.
      */
-    fun onNewIntent(fromNotification: Boolean, intentFlags: Int = 0) {
+    fun onNewIntent(intentFlags: Int = 0) {
         if (top == Destination.Onboarding) return
         when {
-            fromNotification || audioServiceRunning() -> setStack(notificationReader())
+            audioServiceRunning() -> setStack(reader(playingAya = true))
             intentFlags and Intent.FLAG_ACTIVITY_CLEAR_TOP != 0 -> {
                 val stack = backStack.value.dropLastWhile { it == Destination.Settings || it == Destination.Downloads }
                 if (stack.isEmpty()) openLaunchReader() else setStack(stack)
@@ -160,27 +159,22 @@ class MainViewModel(
 
     private fun openLaunchReader() {
         selectDrawerItem(DrawerItem.Mushaf)
-        setStack(launchReader(fromNotification = false))
+        setStack(launchReader())
     }
 
-    private fun launchReader(fromNotification: Boolean): Reader = when {
-        fromNotification || audioServiceRunning() -> notificationReader()
+    private fun launchReader(): Reader = when {
+        audioServiceRunning() -> reader(playingAya = true)
         AppPreferencesManager.getLastReadPageSetting(context) -> reader(page = lastReadPage())
         else -> reader()
     }
 
-    private fun notificationReader() = reader(
-        ayaId = getInteger(context, AyaAudioService.AYA_ID_KEY, 1),
-        fromNotification = true,
-    )
-
-    private fun reader(page: Int? = null, ayaId: Int? = null, fromNotification: Boolean = false): Reader {
+    private fun reader(page: Int? = null, ayaId: Int? = null, playingAya: Boolean = false): Reader {
         val visit = savedStateHandle[KEY_NEXT_VISIT] ?: 0
         savedStateHandle[KEY_NEXT_VISIT] = visit + 1
-        return Reader(page, ayaId, fromNotification, visit)
+        return Reader(page, ayaId, playingAya, visit)
     }
 
-    private fun audioServiceRunning() = AudioPlaybackStateHolder.serviceRunning
+    private fun audioServiceRunning() = AudioPlaybackStateHolder.playback.value != null
 
     private fun lastReadPage() = AppPreferencesManager.getLastReadPage(context)
 

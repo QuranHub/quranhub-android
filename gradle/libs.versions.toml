@@ -26,7 +26,7 @@ coreSplashscreen = "1.2.0"
 
 activity = "1.13.1"
 
-media = "1.8.0"
+media3 = "1.11.2"
 
 androidxAnnotation = "1.11.0"
 
@@ -69,7 +69,8 @@ paparazzi = "2.0.0-alpha06"
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 core = { module = "androidx.core:core", version.ref = "core" }
 core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
-media = { module = "androidx.media:media", version.ref = "media" }
+media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }

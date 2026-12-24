@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf.ui
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -115,6 +116,7 @@ private val SecondaryFont = FontFamily(Font(R.font.diwany_thuluth))
 @Composable
 fun MushafReaderScreen(
     state: MushafUiState,
+    showAudioPopup: Boolean,
     showSeekbar: Boolean,
     onAction: (ReaderAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -152,7 +154,7 @@ fun MushafReaderScreen(
             AnimatedVisibility(state.barsVisible, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
                 BottomBar(state, onAction)
             }
-            if (state.audioPopup.open) {
+            if (showAudioPopup) {
                 Popup(
                     alignment = Alignment.BottomCenter,
                     offset = IntOffset(0, -50),
@@ -443,33 +445,45 @@ internal fun AyaAudioBar(popup: AudioPopup, onAction: (ReaderAction) -> Unit) {
         Modifier.shadow(9.dp, shape).background(QuranhubColors.Primary, shape).padding(horizontal = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerIcon(R.drawable.player_loop_white_ic, 30.dp, 2.dp) { onAction(ReaderAction.AudioRepeat) }
+        PlayerIcon(R.drawable.player_loop_white_ic, R.string.repeat, 30.dp, 2.dp) { onAction(ReaderAction.AudioRepeat) }
         Box(
             Modifier.padding(horizontal = 5.dp).size(width = 2.dp, height = 44.dp)
                 .background(Brush.horizontalGradient(listOf(QuranhubColors.DividerShadow, Color.Transparent)))
         )
-        PlayerIcon(R.drawable.ic_reciter, 30.dp, 2.dp) { onAction(ReaderAction.AudioReciter) }
+        PlayerIcon(R.drawable.ic_reciter, R.string.title_dialog_quran_reciter, 30.dp, 2.dp) {
+            onAction(ReaderAction.AudioReciter)
+        }
         PlayerIcon(
-            if (popup.hasRecorder) R.drawable.play_record else R.drawable.player_record_white_ic, 30.dp, 5.dp,
+            if (popup.hasRecorder) R.drawable.play_record else R.drawable.player_record_white_ic,
+            if (popup.hasRecorder) R.string.recording else R.string.add_voice, 30.dp, 5.dp,
         ) { onAction(ReaderAction.AudioRecord) }
         PlayerIcon(
-            if (rtl) R.drawable.player_fast_forward_white_ic else R.drawable.player_fast_rewind_white_ic, 32.dp, 2.dp,
+            if (rtl) R.drawable.player_fast_forward_white_ic else R.drawable.player_fast_rewind_white_ic,
+            R.string.prev, 32.dp, 2.dp,
         ) { onAction(ReaderAction.AudioPrevious) }
         PlayerIcon(
-            if (popup.playing) R.drawable.ic_pause else R.drawable.player_play_white_ic, 32.dp, 0.dp,
+            if (popup.playing) R.drawable.ic_pause else R.drawable.player_play_white_ic,
+            if (popup.playing) R.string.pause else R.string.resume, 32.dp, 0.dp,
         ) { onAction(ReaderAction.AudioPlay) }
         PlayerIcon(
-            if (rtl) R.drawable.player_fast_rewind_white_ic else R.drawable.player_fast_forward_white_ic, 32.dp, 2.dp,
+            if (rtl) R.drawable.player_fast_rewind_white_ic else R.drawable.player_fast_forward_white_ic,
+            R.string.next, 32.dp, 2.dp,
         ) { onAction(ReaderAction.AudioNext) }
-        PlayerIcon(R.drawable.ic_new_close, 30.dp, 5.dp) { onAction(ReaderAction.AudioStop) }
+        PlayerIcon(R.drawable.ic_new_close, R.string.stop, 30.dp, 5.dp) { onAction(ReaderAction.AudioStop) }
     }
 }
 
 @Composable
-private fun PlayerIcon(@DrawableRes icon: Int, height: Dp, padding: Dp, onClick: () -> Unit) {
+private fun PlayerIcon(
+    @DrawableRes icon: Int,
+    @StringRes description: Int,
+    height: Dp,
+    padding: Dp,
+    onClick: () -> Unit,
+) {
     Image(
         painterResource(icon),
-        contentDescription = null,
+        contentDescription = stringResource(description),
         modifier = Modifier.padding(7.dp).height(height).clickable(onClick = onClick).padding(padding),
         contentScale = ContentScale.Fit,
     )

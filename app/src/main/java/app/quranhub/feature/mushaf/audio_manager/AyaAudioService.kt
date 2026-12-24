@@ -1,622 +1,268 @@
 package app.quranhub.feature.mushaf.audio_manager
 
-import app.quranhub.core.data.util.QuranAudioFileUtils
-import android.app.ForegroundServiceStartNotAllowedException
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.drawable.ColorDrawable
-import android.media.MediaPlayer
-import android.media.MediaPlayer.OnCompletionListener
-import android.os.Build
-import android.os.Handler
-import android.os.IBinder
-import android.widget.Toast
-import androidx.core.app.NotificationCompat
-import androidx.core.app.ServiceCompat
+import android.net.Uri
+import android.os.Bundle
+import androidx.annotation.OptIn
+import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.ForwardingSimpleBasePlayer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ConcatenatingMediaSource2
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.SilenceMediaSource
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import app.quranhub.R
-import app.quranhub.core.data.Constants
+import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
+import app.quranhub.core.common.util.LocaleUtils.formatNumber
+import app.quranhub.core.common.util.LocaleUtils.initAppLanguage
+import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.core.common.base.BaseService
+import app.quranhub.core.data.util.QuranAudioFileUtils
 import app.quranhub.feature.main.MainActivity
-import app.quranhub.feature.mushaf.model.AyaIdInfo
-import app.quranhub.core.data.model.SuraVersesNumber
-import app.quranhub.core.common.util.LocaleUtils.isRTL
-import app.quranhub.core.data.util.SharedPrefsUtils.saveInteger
-import app.quranhub.core.common.flowholder.AudioPlaybackState
-import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
-import kotlinx.coroutines.CoroutineScope
+import app.quranhub.feature.mushaf.model.RepeatModel
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import java.io.File
-import android.os.Looper
-import androidx.core.content.IntentCompat
+import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
 
-class AyaAudioService : BaseService(), OnCompletionListener {
+/** Plays ayas with a media session, whose notification and headset buttons drive [AyaPlaylist] too. */
+@OptIn(UnstableApi::class)
+class AyaAudioService : MediaSessionService() {
 
-    private val serviceJob = SupervisorJob()
-    private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
-    private val playerDispatcher = Dispatchers.IO.limitedParallelism(1)
-    private val playerScope = CoroutineScope(SupervisorJob() + playerDispatcher)
-    private var loadAudioJob: Job? = null
-    // Bumped on each aya request, load and stop so stale work cannot start playback.
-    @Volatile
-    private var loadGeneration = 0
-    private var requestedPlayback = RequestedPlayback.STOP
-    private var playAudioDelayRunnable: Runnable? = null
-    private var playAudioHandler: Handler? = null
-    private val repeatPolicy = AyaRepeatPolicy()
-    private var currentAudioPath: String? = null
-    private var fromNotification = false
-    private var mediaPlayer: MediaPlayer? = null
-    private var notificationIcon: Bitmap? = null
-    private var notificationIntent: PendingIntent? = null
-    private var resumeIntent: PendingIntent? = null
-    private var nextIntent: PendingIntent? = null
-    private var prevIntent: PendingIntent? = null
-    private var stopIntent: PendingIntent? = null
-    private var pauseIntent: PendingIntent? = null
-    private var userDatabase: UserDatabase? = null
-    private var currentAyaId = 0
-    private var suraVersesNumberArrayList: ArrayList<SuraVersesNumber>? = null
-    private var ayaIdInfoArrayList: MutableList<AyaIdInfo>? = null
-    private var suras: Array<String> = arrayOf()
-    private var notificationBuilder: NotificationCompat.Builder? = null
-    private var pausedNotificationBuilder: NotificationCompat.Builder? = null
-    private var notificationManager: NotificationManager? = null
+    private val scope = MainScope()
+    private lateinit var player: ExoPlayer
+    private lateinit var playlist: AyaPlaylist
+    private lateinit var session: MediaSession
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(initAppLanguage(newBase))
 
     override fun onCreate() {
+        initAppLanguage(this)
         super.onCreate()
-        createNotification()
-        initPlayer()
-        userDatabase = UserDatabase.getInstance(this)
-    }
-
-    private fun initPlayer() {
-        mediaPlayer = MediaPlayer()
-        mediaPlayer!!.setOnCompletionListener(this)
-    }
-
-    private fun createNotification() {
-        createNotificationChannel()
-        setNotificationIcon()
-        setActionsIntent()
-        notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        if (notificationBuilder == null) {
-            notificationBuilder = NotificationCompat.Builder(
-                this, NOTIFICATION_CHANNEL_ID
-            )
-            notificationBuilder!!.setContentTitle(getString(R.string.app_name))
-                .setContentText(getString(R.string.audio_playing))
-                .setContentTitle(getString(R.string.sura))
-                .setLargeIcon(notificationIcon)
-                .setSmallIcon(R.drawable.play_ayha_action_white_ic)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setContentIntent(notificationIntent)
-                .addAction(
-                    R.drawable.player_fast_rewind_white_ic,
-                    getString(R.string.prev),
-                    prevIntent
-                )
-                .addAction(R.drawable.ic_pause, getString(R.string.pause), pauseIntent)
-                .addAction(
-                    R.drawable.player_fast_forward_white_ic,
-                    getString(R.string.next),
-                    nextIntent
-                )
-                .setStyle(
-                    androidx.media.app.NotificationCompat.MediaStyle()
-                        .setShowActionsInCompactView(0, 1, 2)
-                )
-        }
-        if (pausedNotificationBuilder == null) {
-            pausedNotificationBuilder = NotificationCompat.Builder(
-                this, NOTIFICATION_CHANNEL_ID
-            )
-            pausedNotificationBuilder!!.setContentTitle(getString(R.string.app_name))
-                .setContentText(getString(R.string.audio_playing))
-                .setContentTitle(getString(R.string.sura))
-                .setLargeIcon(notificationIcon)
-                .setSmallIcon(R.drawable.play_ayha_action_white_ic)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setContentIntent(notificationIntent)
-                .addAction(R.drawable.ic_new_close, getString(R.string.stop), stopIntent)
-                .addAction(
-                    R.drawable.player_play_white_ic,
-                    getString(R.string.resume),
-                    resumeIntent
-                )
-                .setStyle(
-                    androidx.media.app.NotificationCompat.MediaStyle()
-                        .setShowActionsInCompactView(0, 1)
-                )
-        }
-    }
-
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name: CharSequence = getString(R.string.audio_playing)
-            val description = getString(R.string.audio_playing_desc)
-            val channel = NotificationChannel(
-                NOTIFICATION_CHANNEL_ID, name, NotificationManager.IMPORTANCE_LOW
-            )
-            channel.description = description
-            val notificationManager = getSystemService(
-                NotificationManager::class.java
-            )
-            notificationManager.createNotificationChannel(channel)
-        }
-    }
-
-    private fun updateNotificationState(isPausd: Boolean) {
-        AudioPlaybackStateHolder.audioPlaying = !isPausd
-        if (isPausd) {
-            notificationManager!!.notify(NOTIFICATION_ID, pausedNotificationBuilder!!.build())
-        } else {
-            notificationManager!!.notify(NOTIFICATION_ID, notificationBuilder!!.build())
-        }
-    }
-
-    private fun updateNotificationContent(isPaused: Boolean, ayaIdInfo: AyaIdInfo) {
-        if (isPaused) {
-            pausedNotificationBuilder!!.setContentTitle(suras[ayaIdInfo.suraNum - 1])
-            pausedNotificationBuilder!!.setContentText(
-                getString(
-                    R.string.aya_num,
-                    ayaIdInfo.ayaNumInSura.toString()
+        val speech = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build()
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(speech, /* handleAudioFocus = */ true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+        playlist = AyaPlaylist(scope, DownloadedAyaAudio(this), ExoAyaPlayer(this, player))
+        player.addListener(PlaylistListener(playlist))
+        session = MediaSession.Builder(this, SessionPlayer(player, playlist))
+            .setSessionActivity(readerIntent())
+            .setCallback(StopCallback())
+            .setMediaButtonPreferences(
+                listOf(
+                    CommandButton.Builder(CommandButton.ICON_STOP)
+                        .setDisplayName(getString(R.string.stop))
+                        .setSessionCommand(STOP_COMMAND)
+                        .build()
                 )
             )
-            notificationManager!!.notify(NOTIFICATION_ID, pausedNotificationBuilder!!.build())
-        } else {
-            notificationBuilder!!.setContentTitle(suras[ayaIdInfo.suraNum - 1])
-            notificationBuilder!!.setContentText(
-                getString(
-                    R.string.aya_num,
-                    ayaIdInfo.ayaNumInSura.toString()
-                )
+            .build()
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this)
+                .setChannelId(NOTIFICATION_CHANNEL_ID)
+                .setChannelName(R.string.audio_playing)
+                .build()
+                .apply { setSmallIcon(R.drawable.play_ayha_action_white_ic) }
+        )
+        addSession(session)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
+        when (intent?.action) {
+            ACTION_PLAY -> playlist.play(
+                intent.getIntExtra(EXTRA_AYA_ID, 1),
+                IntentCompat.getParcelableExtra(intent, EXTRA_REPEAT, RepeatModel::class.java),
             )
-            notificationManager!!.notify(NOTIFICATION_ID, notificationBuilder!!.build())
+            ACTION_RESUME -> playlist.resume()
+            ACTION_PAUSE -> playlist.pause()
         }
-    }
-
-    private fun setActionsIntent() {
-        val pendingIntentFlags =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT else PendingIntent.FLAG_UPDATE_CURRENT
-        notificationIntent = PendingIntent.getActivity(
-            applicationContext, REQUEST_CODE_MAIN,
-            mainActivityIntent, pendingIntentFlags
-        )
-        resumeIntent = PendingIntent.getService(
-            applicationContext, REQUEST_CODE_RESUME,
-            getAudioIntent(ACTION_RESUME), pendingIntentFlags
-        )
-        nextIntent = PendingIntent.getService(
-            applicationContext, REQUEST_CODE_NEXT,
-            getAudioIntent(if (isRTL(this)) ACTION_PREVIOUS else ACTION_NEXT), pendingIntentFlags
-        )
-        prevIntent = PendingIntent.getService(
-            applicationContext, REQUEST_CODE_PREVIOUS,
-            getAudioIntent(if (isRTL(this)) ACTION_NEXT else ACTION_PREVIOUS), pendingIntentFlags
-        )
-        stopIntent = PendingIntent.getService(
-            applicationContext, REQUEST_CODE_STOP,
-            getAudioIntent(ACTION_STOP), pendingIntentFlags
-        )
-        pauseIntent = PendingIntent.getService(
-            applicationContext, REQUEST_CODE_PAUSE,
-            getAudioIntent(ACTION_PAUSE), pendingIntentFlags
-        )
-    }
-
-    private val mainActivityIntent: Intent
-        get() {
-            val mainIntent = Intent(this, MainActivity::class.java)
-            mainIntent.putExtra(FROM_NOTIFICATION, true)
-            return mainIntent
-        }
-
-    fun getAudioIntent(action: String?): Intent {
-        val intent = Intent(this, AyaAudioService::class.java)
-        intent.action = action
-        intent.putExtra(FROM_NOTIFICATION, true)
-        return intent
-    }
-
-    private fun setNotificationIcon() {
-        if (notificationIcon == null) {
-            try {
-                val resources = applicationContext.resources
-                val logo = BitmapFactory.decodeResource(resources, R.drawable.quranhub_logo_144dp)
-                val iconWidth = logo.width
-                val iconHeight = logo.height
-                val cd = ColorDrawable()
-                val bitmap =
-                    Bitmap.createBitmap(iconWidth * 2, iconHeight * 2, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(bitmap)
-                cd.setBounds(0, 0, canvas.width, canvas.height)
-                cd.draw(canvas)
-                canvas.drawBitmap(logo, (iconWidth / 2).toFloat(), (iconHeight / 2).toFloat(), null)
-                notificationIcon = bitmap
-            } catch (oomError: OutOfMemoryError) {
-                Timber.d("Notification icon OutOfMemoryError")
-            }
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        requestedPlayback = RequestedPlayback.STOP
-        invalidateLoad()
-        serviceJob.cancel()
-        releaseAudio()
-        stopAyaAudioDelay()
-        AudioPlaybackStateHolder.serviceRunning = false
-        AudioPlaybackStateHolder.audioPlaying = false
-    }
-
-    override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
-        promoteToForegroundService()
-
-        getIntentExtra(intent)
-        Timber.d("onStartCommand: $currentAyaId")
-        setAudioState(intent.action!!)
-
-        // we don't want the service to restart if killed
         return START_NOT_STICKY
     }
 
-    private fun promoteToForegroundService() {
-        try {
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                notificationBuilder!!.build(),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                } else {
-                    0
-                },
-            )
-        } catch (e: Exception) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                && e is ForegroundServiceStartNotAllowedException
-            ) {
-                // App not in a valid state to start foreground service
-                // (e.g. started from bg)
-                Timber.e("Foreground service start not allowed")
-            }
-            Toast.makeText(
-                this, R.string.msg_quran_audio_service_failed_to_start,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
+
+    override fun onDestroy() {
+        scope.cancel()
+        AudioPlaybackStateHolder.update(null)
+        session.release()
+        player.release()
+        super.onDestroy()
     }
 
-    private fun getIntentExtra(intent: Intent) {
-        fromNotification = intent.getBooleanExtra(FROM_NOTIFICATION, false)
-        if (!fromNotification) {
-            currentAyaId = intent.getIntExtra(AYA_ID_KEY, currentAyaId)
-        }
-        if (suraVersesNumberArrayList == null) {
-            suraVersesNumberArrayList = IntentCompat.getParcelableArrayListExtra(intent, SURA_VERSES_KEY, SuraVersesNumber::class.java)
-            suras = resources.getStringArray(R.array.sura_name)
-            setAyaIdInfo()
-        }
-    }
+    private fun readerIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 
-    private fun setAyaIdInfo() {
-        suraVersesNumberArrayList?.let {
-            ayaIdInfoArrayList = ArrayList()
-            for (suraVersesNumber in it) {
-                for (i in 1..suraVersesNumber.ayas) {
-                    ayaIdInfoArrayList!!.add(AyaIdInfo(i, suraVersesNumber.id))
-                }
-            }
-        }
-    }
+    /** Adds the notification's stop button. */
+    private inner class StopCallback : MediaSession.Callback {
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo) =
+            MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                .setAvailableSessionCommands(
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(STOP_COMMAND).build()
+                )
+                .build()
 
-    // handle service actions and update audio state depend on sending action
-    private fun setAudioState(action: String) {
-        AudioPlaybackStateHolder.serviceRunning = true
-        if (action == ACTION_PLAY) {
-            checkSelectedAyaInRepeat()
-            checkAyaAudioDownloaded(currentAyaId)
-        } else if (action == ACTION_PAUSE) {
-            Timber.d("pause $currentAyaId")
-            requestedPlayback = RequestedPlayback.PAUSE
-            ayaIdInfoArrayList?.getOrNull(currentAyaId - 1)?.let {
-                updateNotificationContent(true, it)
-            }
-            updateNotificationState(true)
-            AudioPlaybackStateHolder.update(AudioPlaybackState.PAUSED)
-            pauseAudio()
-        } else if (action == ACTION_RESUME) {
-            Timber.d("resume: $currentAyaId")
-            requestedPlayback = RequestedPlayback.PLAY
-            updateNotificationState(false)
-            AudioPlaybackStateHolder.update(AudioPlaybackState.RESUMED)
-            playAudio()
-        } else if (action == ACTION_NEXT && currentAyaId != Constants.Quran.NUM_OF_VERSES + 1) {
-            AudioPlaybackStateHolder.update(AudioPlaybackState.PLAY_NEXT)
-            Timber.d("next: $currentAyaId")
-            if (fromNotification) ++currentAyaId
-            checkSelectedAyaInRepeat()
-            checkAyaAudioDownloaded(currentAyaId)
-        } else if (action == ACTION_PREVIOUS && currentAyaId != 0) {
-            AudioPlaybackStateHolder.update(AudioPlaybackState.PLAY_PREV)
-            if (fromNotification) --currentAyaId
-            Timber.d("prev: $currentAyaId")
-            checkSelectedAyaInRepeat()
-            checkAyaAudioDownloaded(currentAyaId)
-        } else if (action == ACTION_STOP) {
-            Timber.d("stop $currentAyaId")
-            requestedPlayback = RequestedPlayback.STOP
-            invalidateLoad()
-            AudioPlaybackStateHolder.update(AudioPlaybackState.STOPPED)
-            stopAyaAudioDelay()
-            releaseAudio()
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
             stopSelf()
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
     }
-
-    fun releaseAudio() = runOnPlayerThread { release() }
-
-    val isAudioPlaying: Boolean
-        get() = try {
-            mediaPlayer!!.isPlaying
-        } catch (e: Exception) {
-            false
-        }
-
-    fun pauseAudio() {
-        if (mediaPlayer != null && isAudioPlaying) {
-            try {
-                mediaPlayer!!.pause()
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-    }
-
-    fun playAudio() {
-        if (mediaPlayer != null && !isAudioPlaying) {
-            try {
-                mediaPlayer!!.start()
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-    }
-
-    /**
-     * Applies a load whose [MediaPlayer.prepare] returned while it was still current.
-     * Starts playback only if the user has not paused since requesting it.
-     */
-    private fun onAudioPrepared(audioPath: String) {
-        currentAudioPath = audioPath
-        if (requestedPlayback != RequestedPlayback.PLAY) return
-        AudioPlaybackStateHolder.audioPlaying = true
-        ayaIdInfoArrayList?.getOrNull(currentAyaId - 1)?.let {
-            updateNotificationContent(false, it)
-        }
-        AudioPlaybackStateHolder.update(AudioPlaybackState.PLAYING)
-        playAudio()
-    }
-
-    private fun checkSelectedAyaInRepeat() = repeatPolicy.checkSelectedAya(currentAyaId)
-
-    fun stopAyaAudioDelay() {
-        if (playAudioHandler != null && playAudioDelayRunnable != null) {
-            playAudioHandler!!.removeCallbacks(playAudioDelayRunnable!!)
-        }
-    }
-
-    override fun onCompletion(mp: MediaPlayer) {
-        val decision = repeatPolicy.onCompletion(currentAyaId)
-        if (decision !is AyaRepeatPolicy.Decision.None) Timber.d("completed $currentAyaId")
-        when (decision) {
-            AyaRepeatPolicy.Decision.None -> Unit
-            is AyaRepeatPolicy.Decision.RepeatAya -> {
-                stopAudio()
-                if (decision.delaySeconds > 0) {
-                    setAudioDelay(AYA_REPEAT_CASE, decision.delaySeconds)
-                } else {
-                    checkFileAudioExist(currentAudioPath)
-                }
-            }
-            is AyaRepeatPolicy.Decision.FinishGroup -> {
-                if (decision.delaySeconds > 0) {
-                    setAudioDelay(GROUP_REPEAT_CASE, decision.delaySeconds)
-                } else {
-                    AudioPlaybackStateHolder.update(AudioPlaybackState.GROUP_REPEAT_COMPLETED)
-                }
-            }
-            is AyaRepeatPolicy.Decision.PlayNext -> {
-                if (decision.delaySeconds > 0) setAudioDelay(NEXT_AYA_CASE, decision.delaySeconds) else playNextAya()
-            }
-        }
-    }
-
-    private fun playNextAya() {
-        AudioPlaybackStateHolder.update(AudioPlaybackState.COMPLETED)
-        ++currentAyaId
-        checkAyaAudioDownloaded(currentAyaId)
-    }
-
-    private fun setAudioDelay(ayaRepeatCase: Int, audioDelay: Int) {
-        if (playAudioHandler == null) {
-            playAudioHandler = Handler(Looper.getMainLooper())
-        }
-        when (ayaRepeatCase) {
-            AYA_REPEAT_CASE -> playAudioDelayRunnable =
-                Runnable { checkFileAudioExist(currentAudioPath) }
-
-            GROUP_REPEAT_CASE -> playAudioDelayRunnable = Runnable {
-                AudioPlaybackStateHolder.update(AudioPlaybackState.GROUP_REPEAT_COMPLETED)
-            }
-
-            NEXT_AYA_CASE -> playAudioDelayRunnable = Runnable { playNextAya() }
-        }
-        playAudioHandler!!.postDelayed(playAudioDelayRunnable!!, (audioDelay * 1000).toLong())
-    }
-
-    fun stopAudio() = runOnPlayerThread { reset() }
-
-    /**
-     * Runs [block] on [playerDispatcher], after any in-flight load.
-     *
-     * Uses [playerScope] rather than [serviceScope] because [onDestroy] cancels
-     * [serviceJob]. A [MediaPlayer.release] launched there from [onDestroy]
-     * would be cancelled before it ran, leaking the native player.
-     *
-     * A [MediaPlayer.reset] or [MediaPlayer.release] from another thread while
-     * [MediaPlayer.prepare] is blocked never wakes prepare(), which would wedge
-     * [playerDispatcher] and stop every later load.
-     */
-    private fun runOnPlayerThread(block: MediaPlayer.() -> Unit) {
-        val player = mediaPlayer ?: return
-        playerScope.launch {
-            try {
-                player.block()
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-    }
-
-    private fun checkAyaAudioDownloaded(ayaId: Int) {
-        saveInteger(this, AYA_ID_KEY, ayaId)
-        repeatPolicy.resetAyaRepeatNumber()
-        requestedPlayback = RequestedPlayback.PLAY
-        invalidateLoad()
-        val generation = loadGeneration
-        stopAudio()
-        stopAyaAudioDelay()
-        val sheikhId = AppPreferencesManager.getReciterSheikhSetting(this)
-        val recitationId = AppPreferencesManager.getRecitationSetting(this)
-        serviceScope.launch {
-            try {
-                val result = userDatabase!!.quranAudioDao
-                    .getAyaAudioPath(ayaId, recitationId, sheikhId)
-                // null when not in DB or when external storage is unavailable; previously the
-                // latter produced a bogus "null/..." path.
-                val audioPath = QuranAudioFileUtils.getAbsolutePath(applicationContext, result)
-                // A newer aya request or a stop may have run while the lookup was in flight.
-                if (generation != loadGeneration) return@launch
-                if (audioPath != null) {
-                    checkFileAudioExist(audioPath)
-                } else {
-                    AudioPlaybackStateHolder.update(AudioPlaybackState.NOT_DOWNLOADED)
-                }
-            } catch (e: Exception) {
-                if (generation == loadGeneration) {
-                    AudioPlaybackStateHolder.update(AudioPlaybackState.NOT_DOWNLOADED)
-                }
-            }
-        }
-    }
-
-    /** Makes any in-flight lookup or load stale so it cannot touch playback. */
-    private fun invalidateLoad() {
-        loadGeneration++
-        loadAudioJob?.cancel()
-    }
-
-    /**
-     * Loads [audioPath] into the [mediaPlayer] and starts preparing it.
-     *
-     * The file-system check, [MediaPlayer.setDataSource] and [MediaPlayer.prepare] block on binder
-     * calls to the media server (and disk I/O), which caused ANRs when run on the main thread, so
-     * they run on [playerDispatcher]. That dispatcher is single-threaded, so loads can never
-     * overlap, and a newer request cancels the previous one before it touches the player.
-     * prepare() is synchronous, so once it returns the coroutine applies the result on the main
-     * thread, and only if no newer request or stop has superseded this load.
-     */
-    private fun checkFileAudioExist(audioPath: String?) {
-        if (audioPath == null) return
-        if (requestedPlayback == RequestedPlayback.STOP) return
-        val token = ++loadGeneration
-        loadAudioJob?.cancel()
-        loadAudioJob = serviceScope.launch {
-            val result = withContext(playerDispatcher) { loadAudio(audioPath, token) }
-            if (token != loadGeneration) return@launch
-            when (result) {
-                AudioLoadResult.NOT_FOUND ->
-                    AudioPlaybackStateHolder.update(AudioPlaybackState.NOT_DOWNLOADED)
-                AudioLoadResult.FAILED ->
-                    Timber.d("checkFileAudioExist: Exception")
-                AudioLoadResult.PREPARED -> onAudioPrepared(audioPath)
-                AudioLoadResult.SUPERSEDED -> Unit
-            }
-        }
-    }
-
-    /** Must only run on [playerDispatcher]; performs the blocking work off the main thread. */
-    private fun CoroutineScope.loadAudio(audioPath: String, token: Int): AudioLoadResult {
-        if (!File(audioPath).exists()) return AudioLoadResult.NOT_FOUND
-        // A newer request (or service teardown) may have superseded this one while it was queued.
-        ensureActive()
-        if (token != loadGeneration) return AudioLoadResult.SUPERSEDED
-        return try {
-            mediaPlayer!!.apply {
-                // Start from a clean state: a superseded load may have left a data source set.
-                reset()
-                setDataSource(audioPath)
-                prepare()
-            }
-            AudioLoadResult.PREPARED
-        } catch (e: Exception) {
-            AudioLoadResult.FAILED
-        }
-    }
-
-    private enum class AudioLoadResult { NOT_FOUND, PREPARED, FAILED, SUPERSEDED }
-
-    private enum class RequestedPlayback { PLAY, PAUSE, STOP }
-
-    override fun onBind(intent: Intent): IBinder? = null
 
     companion object {
-
-
+        private const val ACTION_PLAY = "PLAY"
+        private const val ACTION_RESUME = "RESUME"
+        private const val ACTION_PAUSE = "PAUSE"
+        private const val EXTRA_AYA_ID = "AYA_ID"
+        private const val EXTRA_REPEAT = "REPEAT"
         private const val NOTIFICATION_CHANNEL_ID = "AyaAudioService.NOTIFICATION_CHANNEL_ID"
-        private const val NOTIFICATION_ID = 2
+        private val STOP_COMMAND = SessionCommand("STOP", Bundle.EMPTY)
 
-        const val ACTION_PLAY = "PLAY"
-        const val ACTION_RESUME = "RESUME"
-        const val ACTION_PAUSE = "PAUSE"
-        const val ACTION_STOP = "STOP"
-        const val ACTION_NEXT = "NEXT"
-        const val ACTION_PREVIOUS = "PREVIOUS"
+        fun playIntent(context: Context, ayaId: Int, repeat: RepeatModel?): Intent =
+            intent(context, ACTION_PLAY).putExtra(EXTRA_AYA_ID, ayaId).putExtra(EXTRA_REPEAT, repeat)
 
-        private const val REQUEST_CODE_MAIN = 0
-        private const val REQUEST_CODE_PREVIOUS = 1
-        private const val REQUEST_CODE_PAUSE = 2
-        private const val REQUEST_CODE_NEXT = 3
-        private const val REQUEST_CODE_STOP = 4
-        private const val REQUEST_CODE_RESUME = 5
+        fun resumeIntent(context: Context) = intent(context, ACTION_RESUME)
 
-        private const val AYA_REPEAT_CASE = 1
-        private const val GROUP_REPEAT_CASE = 2
-        private const val NEXT_AYA_CASE = 4
+        fun pauseIntent(context: Context) = intent(context, ACTION_PAUSE)
 
-        const val AYA_ID_KEY = "AYA_ID_KEY"
+        private fun intent(context: Context, action: String) = Intent(context, AyaAudioService::class.java).setAction(action)
+    }
+}
 
-        const val FROM_NOTIFICATION = "FROM_NOTIFICATION"
+private class PlaylistListener(private val playlist: AyaPlaylist) : Player.Listener {
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        if (playbackState == Player.STATE_ENDED) playlist.onEnded()
+    }
 
-        const val SURA_VERSES_KEY = "SURA_VERSES_KEY"
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) playlist.onInterrupted()
+    }
 
+    override fun onPlayerError(error: PlaybackException) {
+        Timber.e(error, "Failed to play an aya")
+        playlist.onFailed()
+    }
+}
+
+/** The player the media session controls: each media item is one aya, so its next and previous go to [playlist]. */
+@OptIn(UnstableApi::class)
+private class SessionPlayer(player: Player, private val playlist: AyaPlaylist) : ForwardingSimpleBasePlayer(player) {
+
+    override fun getState(): State {
+        val state = super.getState()
+        val commands = state.availableCommands.buildUpon()
+            .addAll(
+                Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+            )
+            .build()
+        return state.buildUpon().setAvailableCommands(commands).build()
+    }
+
+    override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
+        if (playWhenReady) playlist.resume() else playlist.pause()
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
+        when (seekCommand) {
+            Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> playlist.skip(forward = true)
+            Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> playlist.skip(forward = false)
+            else -> return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
+        }
+        return Futures.immediateVoidFuture()
+    }
+}
+
+@OptIn(UnstableApi::class)
+private class ExoAyaPlayer(private val context: Context, private val player: ExoPlayer) : AyaPlayer {
+
+    private val sourceFactory = DefaultMediaSourceFactory(context)
+
+    override fun load(audio: AyaAudio, delaySeconds: Int) {
+        player.setMediaSource(mediaSource(mediaItem(audio), delaySeconds))
+        player.prepare()
+    }
+
+    override fun play() = player.play()
+
+    override fun pause() = player.pause()
+
+    private fun mediaItem(audio: AyaAudio) = MediaItem.Builder()
+        .setMediaId(audio.ayaId.toString())
+        .setUri(File(audio.path).toUri())
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(context.resources.getStringArray(R.array.sura_name)[audio.sura - 1])
+                .setArtist(context.getString(R.string.aya_num, formatNumber(audio.suraAya)))
+                .setArtworkUri(logo())
+                .build()
+        )
+        .build()
+
+    // Silence instead of a timer: the wake lock and the notification last through the wait.
+    private fun mediaSource(item: MediaItem, delaySeconds: Int): MediaSource {
+        val aya = sourceFactory.createMediaSource(item)
+        if (delaySeconds == 0) return aya
+        val silence = SilenceMediaSource.Factory()
+            .setDurationUs(delaySeconds * C.MICROS_PER_SECOND)
+            .createMediaSource()
+        return ConcatenatingMediaSource2.Builder()
+            .setMediaItem(item)
+            .add(silence)
+            .add(aya, /* initialPlaceholderDurationMs = */ C.MILLIS_PER_SECOND)
+            .build()
+    }
+
+    private fun logo(): Uri = Uri.Builder()
+        .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
+        .authority(context.packageName)
+        .appendPath(R.drawable.quranhub_logo_144dp.toString())
+        .build()
+}
+
+private class DownloadedAyaAudio(private val context: Context) : AyaAudioSource {
+    override suspend fun find(ayaId: Int): AyaAudio? {
+        val aya = MushafDatabase.getInstance(context).ayaDao.findAyaById(ayaId) ?: return null
+        val relativePath = UserDatabase.getInstance(context).quranAudioDao.getAyaAudioPath(
+            ayaId,
+            AppPreferencesManager.getRecitationSetting(context),
+            AppPreferencesManager.getReciterSheikhSetting(context),
+        )
+        val path = QuranAudioFileUtils.getAbsolutePath(context, relativePath) ?: return null
+        val downloaded = withContext(Dispatchers.IO) { File(path).exists() }
+        return if (downloaded) AyaAudio(ayaId, aya.sura, aya.suraAya, path) else null
     }
 }

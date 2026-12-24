@@ -5,12 +5,12 @@ import android.os.Build
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
+import app.quranhub.core.common.flowholder.AyaPlayback
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.TopicCategory
 import app.quranhub.core.data.util.SharedPrefsUtils
 import app.quranhub.feature.main.Destination.Reader
-import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.ui.JUZ_INDEX_TAB
 import app.quranhub.feature.mushaf.ui.SURA_INDEX_TAB
 import app.quranhub.testutil.InMemoryPreferencesApplication
@@ -41,12 +41,7 @@ class MainViewModelTest {
     private fun storeLastReadPage(page: Int) =
         AppPreferencesManager.persistLastReadPage(application, page)
 
-    private fun storeNotificationAya(ayaId: Int) =
-        SharedPrefsUtils.saveInteger(application, AyaAudioService.AYA_ID_KEY, ayaId)
-
-    private fun setServiceRunning(running: Boolean) {
-        AudioPlaybackStateHolder.serviceRunning = running
-    }
+    private fun startAudio(playing: Boolean = true) = AudioPlaybackStateHolder.update(AyaPlayback(77, playing))
 
     private fun setLastReadPageSetting(enabled: Boolean) =
         AppPreferencesManager.persistLastReadPageSetting(application, enabled)
@@ -55,15 +50,15 @@ class MainViewModelTest {
     private fun stack(): List<Destination> =
         viewModel.backStack.value.map { if (it is Reader) it.copy(visit = 0) else it }
 
-    private fun launch(fromNotification: Boolean = false): Destination {
-        viewModel.start(fromNotification)
+    private fun launch(): Destination {
+        viewModel.start()
         return stack().single()
     }
 
     private fun onboarding(): MainViewModel =
-        MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle()).apply { start(fromNotification = false) }
+        MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle()).apply { start() }
 
-    private fun notificationReader(ayaId: Int) = Reader(ayaId = ayaId, fromNotification = true)
+    private val playingAyaReader = Reader(playingAya = true)
 
     // region launch: onboarding
 
@@ -71,7 +66,7 @@ class MainViewModelTest {
     fun `the first launch shows onboarding`() {
         val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle())
 
-        firstLaunch.start(fromNotification = false)
+        firstLaunch.start()
 
         assertEquals(listOf(Destination.Onboarding), firstLaunch.backStack.value)
     }
@@ -87,63 +82,29 @@ class MainViewModelTest {
 
     // endregion
 
-    // region launch: notification
+    // region launch: audio
 
     @Test
-    fun `launching from a notification opens the stored aya`() {
-        storeNotificationAya(1234)
+    fun `launching while an aya plays opens it`() {
+        startAudio()
 
-        assertEquals(notificationReader(1234), launch(fromNotification = true))
+        assertEquals(playingAyaReader, launch())
     }
 
     @Test
-    fun `launching from a notification without a stored aya defaults to aya 1`() {
-        assertEquals(notificationReader(1), launch(fromNotification = true))
+    fun `launching while an aya is paused opens it`() {
+        startAudio(playing = false)
+
+        assertEquals(playingAyaReader, launch())
     }
 
     @Test
-    fun `a running audio service opens the stored aya even without a notification`() {
-        setServiceRunning(true)
-        storeNotificationAya(77)
-
-        assertEquals(notificationReader(77), launch())
-    }
-
-    @Test
-    fun `a stopped audio service does not open the stored aya`() {
-        setServiceRunning(false)
-        storeNotificationAya(77)
-        setLastReadPageSetting(false)
-
-        assertEquals(Reader(), launch())
-    }
-
-    @Test
-    fun `a service running flag left in prefs by a dead process opens the last read page`() {
-        SharedPrefsUtils.saveBoolean(application, "SERVICE_RUNNING", true)
-        storeNotificationAya(77)
-        setLastReadPageSetting(true)
-        storeLastReadPage(224)
-
-        assertEquals(Reader(page = 224), launch())
-    }
-
-    @Test
-    fun `a notification launch wins over the last read page setting`() {
+    fun `a playing aya wins over the last read page setting`() {
         setLastReadPageSetting(true)
         storeLastReadPage(594)
-        storeNotificationAya(5)
+        startAudio()
 
-        assertEquals(notificationReader(5), launch(fromNotification = true))
-    }
-
-    @Test
-    fun `a running audio service wins over the last read page setting`() {
-        setLastReadPageSetting(true)
-        storeLastReadPage(594)
-        setServiceRunning(true)
-
-        assertEquals(notificationReader(1), launch())
+        assertEquals(playingAyaReader, launch())
     }
 
     // endregion
@@ -201,14 +162,14 @@ class MainViewModelTest {
     fun `a restored back stack is kept`() {
         viewModel.onDrawerItemClick(DrawerItem.Bookmarks)
 
-        viewModel.start(fromNotification = true)
+        viewModel.start()
 
         assertEquals(listOf(Destination.Bookmarks), stack())
     }
 
     @Test
     fun `a language restart from settings reopens settings`() {
-        viewModel.start(fromNotification = false, reopenSettings = true)
+        viewModel.start(reopenSettings = true)
 
         assertEquals(listOf(Destination.Settings), stack())
     }
@@ -218,7 +179,6 @@ class MainViewModelTest {
         storeLastReadPage(8)
 
         viewModel.start(
-            fromNotification = false,
             reopenSettings = true,
             intentFlags = Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY,
         )
@@ -230,7 +190,7 @@ class MainViewModelTest {
     fun `a language restart before onboarding finished reopens onboarding`() {
         val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle())
 
-        firstLaunch.start(fromNotification = false, reopenSettings = true)
+        firstLaunch.start(reopenSettings = true)
 
         assertEquals(listOf(Destination.Onboarding), firstLaunch.backStack.value)
     }
@@ -243,22 +203,11 @@ class MainViewModelTest {
     fun `a notification tap while running opens the playing aya`() {
         launch()
         viewModel.onDrawerItemClick(DrawerItem.Notes)
-        storeNotificationAya(9)
+        startAudio()
 
-        viewModel.onNewIntent(fromNotification = true)
+        viewModel.onNewIntent()
 
-        assertEquals(listOf(notificationReader(9)), stack())
-    }
-
-    @Test
-    fun `a new intent with the audio service running opens the playing aya`() {
-        launch()
-        setServiceRunning(true)
-        storeNotificationAya(9)
-
-        viewModel.onNewIntent(fromNotification = false)
-
-        assertEquals(listOf(notificationReader(9)), stack())
+        assertEquals(listOf(playingAyaReader), stack())
     }
 
     @Test
@@ -266,7 +215,7 @@ class MainViewModelTest {
         launch()
         viewModel.onDrawerItemClick(DrawerItem.Notes)
 
-        viewModel.onNewIntent(fromNotification = false)
+        viewModel.onNewIntent()
 
         assertEquals(listOf(Destination.Notes), stack())
     }
@@ -276,7 +225,7 @@ class MainViewModelTest {
         storeLastReadPage(12)
         viewModel.onDrawerItemClick(DrawerItem.Settings)
 
-        viewModel.onNewIntent(fromNotification = false, intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        viewModel.onNewIntent(intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
         assertEquals(listOf(Reader(page = 12)), stack())
     }
@@ -287,7 +236,7 @@ class MainViewModelTest {
         val reader = viewModel.backStack.value
         viewModel.onDrawerItemClick(DrawerItem.Downloads)
 
-        viewModel.onNewIntent(fromNotification = false, intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        viewModel.onNewIntent(intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
         assertEquals(reader, viewModel.backStack.value)
     }
@@ -296,7 +245,7 @@ class MainViewModelTest {
     fun `an intent clearing the top keeps other screens`() {
         viewModel.onDrawerItemClick(DrawerItem.Notes)
 
-        viewModel.onNewIntent(fromNotification = false, intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        viewModel.onNewIntent(intentFlags = Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
         assertEquals(listOf(Destination.Notes), stack())
     }
@@ -305,7 +254,7 @@ class MainViewModelTest {
     fun `an intent without clearing the top keeps settings`() {
         viewModel.onDrawerItemClick(DrawerItem.Settings)
 
-        viewModel.onNewIntent(fromNotification = false)
+        viewModel.onNewIntent()
 
         assertEquals(listOf(Destination.Settings), stack())
     }
@@ -313,19 +262,21 @@ class MainViewModelTest {
     @Test
     fun `a new intent during onboarding keeps onboarding`() {
         val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle())
-        firstLaunch.start(fromNotification = false)
+        firstLaunch.start()
+        startAudio()
 
-        firstLaunch.onNewIntent(fromNotification = true)
+        firstLaunch.onNewIntent()
 
         assertEquals(listOf(Destination.Onboarding), firstLaunch.backStack.value)
     }
 
     @Test
     fun `tapping the notification again opens a fresh reader`() {
-        launch(fromNotification = true)
+        startAudio()
+        launch()
         val first = viewModel.backStack.value.single()
 
-        viewModel.onNewIntent(fromNotification = true)
+        viewModel.onNewIntent()
 
         assertNotEquals(first, viewModel.backStack.value.single())
     }
@@ -501,7 +452,7 @@ class MainViewModelTest {
     @Test
     fun `back from settings opens the reader`() {
         storeLastReadPage(8)
-        viewModel.start(fromNotification = false, reopenSettings = true)
+        viewModel.start(reopenSettings = true)
 
         viewModel.back()
 
@@ -541,12 +492,11 @@ class MainViewModelTest {
     @Test
     fun `back from settings with the audio service running opens the playing aya`() {
         viewModel.onDrawerItemClick(DrawerItem.Settings)
-        setServiceRunning(true)
-        storeNotificationAya(9)
+        startAudio()
 
         viewModel.back()
 
-        assertEquals(listOf(notificationReader(9)), stack())
+        assertEquals(listOf(playingAyaReader), stack())
     }
 
     @Test

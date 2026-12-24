@@ -95,7 +95,8 @@ dependencies {
     implementation(libs.core)
     implementation(libs.core.splashscreen)
     implementation(libs.timber)
-    implementation(libs.media)
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
     implementation(libs.androidx.annotation)
     implementation(libs.kotlinx.coroutines.android)
 

@@ -9,7 +9,6 @@ import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.AyaBookmark
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.local.entity.Note
-import app.quranhub.feature.mushaf.audio_manager.AyaStep
 import app.quranhub.feature.mushaf.interactor.QuranPageInteractor
 import app.quranhub.feature.mushaf.interactor.QuranPageInteractorImp
 import app.quranhub.core.data.model.BookmarkModel
@@ -41,15 +40,12 @@ class QuranPageViewModel @JvmOverloads constructor(
         data object BookmarkRemoved : QuranPageEvent
         data class ShowMessage(val message: String) : QuranPageEvent
         data class PlayAya(val aya: Aya) : QuranPageEvent
-        data object NotificationAudioPlaying : QuranPageEvent
     }
 
     data class QuranPageUiState(
         val pageAyas: Map<Int, List<Aya>> = emptyMap(),
         val selection: AyaSelection? = null,
         val saving: Boolean = false,
-        /** Whether the service already holds the selected aya's audio, so play can resume it. */
-        val audioPrepared: Boolean = false,
         val selectedAyaBookmarkType: BookmarkModel? = null,
         val selectedAyaNote: Note? = null,
         val bookmarkTypes: List<BookmarkType> = emptyList(),
@@ -82,8 +78,7 @@ class QuranPageViewModel @JvmOverloads constructor(
         val page: Int
 
         data class FirstAya(override val page: Int) : Pending
-        data class RepeatStart(override val page: Int, val sura: Int, val suraAya: Int) : Pending
-        data class Highlight(override val page: Int, val ayaId: Int, val audioPlaying: Boolean) : Pending
+        data class Highlight(override val page: Int, val ayaId: Int) : Pending
     }
 
     private val context: Application = application
@@ -134,16 +129,11 @@ class QuranPageViewModel @JvmOverloads constructor(
         }
     }
 
-    /** The reader turned to [page]; [audioPlaying] when the audio popup is open and playing. */
-    fun onPageChanged(page: Int, audioPlaying: Boolean) {
-        setAudioPrepared(false)
+    /** The reader turned to [page], whose first aya plays when [playFirstAya]. */
+    fun onPageChanged(page: Int, playFirstAya: Boolean) {
         if (pending?.page != page) pending = null
         loadPage(page)
-        if (audioPlaying) playFirstAyaOn(page)
-    }
-
-    fun setAudioPrepared(prepared: Boolean) {
-        _uiState.update { it.copy(audioPrepared = prepared) }
+        if (playFirstAya) playFirstAyaOn(page)
     }
 
     fun selectedAyaOn(page: Int): Aya? =
@@ -158,7 +148,6 @@ class QuranPageViewModel @JvmOverloads constructor(
             _events.trySend(QuranPageEvent.ShowMessage(context.getString(R.string.select_aya_fail)))
             return
         }
-        setAudioPrepared(false)
         if (index == null) {
             setSelection(null)
             return
@@ -181,45 +170,19 @@ class QuranPageViewModel @JvmOverloads constructor(
 
     /** Moves the selection to the neighbouring aya on [page]; null when it is at the page edge. */
     fun stepWithinPage(page: Int, forward: Boolean): Aya? {
-        val step = peekStep(page, forward) as? AyaStep.ToAya ?: return null
-        setSelection(AyaSelection(page, step.index))
+        val index = _uiState.value.selection?.takeIf { it.page == page }?.index ?: return null
+        val target = if (forward) index + 1 else index - 1
+        if (target !in _uiState.value.pageAyas[page].orEmpty().indices) return null
+        setSelection(AyaSelection(page, target))
         return selectedAyaOn(page)
     }
 
-    fun peekStep(page: Int, forward: Boolean): AyaStep {
-        val index = _uiState.value.selection?.takeIf { it.page == page }?.index ?: return AyaStep.None
-        val count = _uiState.value.pageAyas[page]?.size ?: 0
-        return AyaStep.of(page, index, count, forward)
-    }
-
-    /** Follows the audio to the neighbouring aya, playing the first aya of a page it turns to. */
-    fun stepAudio(page: Int, forward: Boolean): AyaStep {
-        val step = peekStep(page, forward)
-        when (step) {
-            is AyaStep.ToAya -> setSelection(AyaSelection(page, step.index))
-            is AyaStep.ToPage -> playFirstAyaOn(step.page)
-            AyaStep.None -> Unit
-        }
-        return step
-    }
-
-    /** The user skips the audio to the neighbouring aya, playing the first aya of a page it turns to. */
-    fun skipAudio(page: Int, forward: Boolean): AyaStep {
-        val step = peekStep(page, forward)
-        if (step is AyaStep.ToPage) playFirstAyaOn(step.page)
-        return step
-    }
+    /** Whether [playFirstAyaOn] still waits for its page. */
+    val waitsToPlay: Boolean get() = pending is Pending.FirstAya
 
     fun playFirstAyaOn(page: Int) = setPending(Pending.FirstAya(page))
 
-    fun playRepeatStartOn(page: Int, sura: Int, suraAya: Int) =
-        setPending(Pending.RepeatStart(page, sura, suraAya))
-
-    fun highlightAyaOn(page: Int, ayaId: Int) = setPending(Pending.Highlight(page, ayaId, audioPlaying = false))
-
-    /** Highlights the aya the audio notification plays, reporting whether its audio is playing. */
-    fun showNotificationAya(page: Int, ayaId: Int, audioPlaying: Boolean) =
-        setPending(Pending.Highlight(page, ayaId, audioPlaying))
+    fun highlightAyaOn(page: Int, ayaId: Int) = setPending(Pending.Highlight(page, ayaId))
 
     private fun setPending(request: Pending) {
         pending = request
@@ -231,23 +194,16 @@ class QuranPageViewModel @JvmOverloads constructor(
     private fun resolvePending() {
         val request = pending ?: return
         if (request.page != readerPage || !readerPageSettled) return
-        if (request !is Pending.Highlight && request.page !in loadedImages) return
+        if (request is Pending.FirstAya && request.page !in loadedImages) return
         val ayas = _uiState.value.pageAyas[request.page] ?: return
         pending = null
         if (ayas.isEmpty()) return
         val index = when (request) {
             is Pending.FirstAya -> 0
-            is Pending.RepeatStart ->
-                ayas.indexOfFirst { it.sura == request.sura && it.suraAya == request.suraAya }
-                    .takeIf { it >= 0 }
-                    ?: (request.suraAya - ayas[0].suraAya).coerceIn(ayas.indices)
             is Pending.Highlight -> ayas.indexOfFirst { it.id == request.ayaId }.takeIf { it >= 0 } ?: return
         }
         setSelection(AyaSelection(request.page, index))
-        when {
-            request !is Pending.Highlight -> _events.trySend(QuranPageEvent.PlayAya(ayas[index]))
-            request.audioPlaying -> _events.trySend(QuranPageEvent.NotificationAudioPlaying)
-        }
+        if (request is Pending.FirstAya) _events.trySend(QuranPageEvent.PlayAya(ayas[index]))
     }
 
     private fun setSelection(selection: AyaSelection?) {

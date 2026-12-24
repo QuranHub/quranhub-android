@@ -2,10 +2,10 @@ package app.quranhub.feature.mushaf.audio_manager
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
-import app.quranhub.core.common.flowholder.AudioPlaybackState
+import app.quranhub.core.common.flowholder.AyaPlayback
+import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Aya
-import app.quranhub.core.data.model.SuraVersesNumber
-import app.quranhub.feature.mushaf.model.AyaRepeatForm
+import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.viewmodel.FakeMus7fInteractor
 import app.quranhub.feature.mushaf.viewmodel.FakeQuranPageInteractor
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
@@ -16,18 +16,23 @@ import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
 import io.mockk.every
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
+/** The reader is on page 5, which holds ayas 11 to 13; pages 4 and 6 hold the ayas around them. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReaderAudioTest {
 
@@ -43,40 +48,73 @@ class ReaderAudioTest {
     private val mushafInteractor = FakeMus7fInteractor()
     private val pageInteractor = FakeQuranPageInteractor()
     private val player = FakePlayer()
-    private val settings = FakeSettings()
     private val recorder = FakeRecorder()
     private val prompt = FakePrompt()
+    private var reciterId: String? = null
 
     private lateinit var mushaf: MushafViewModel
     private lateinit var pages: QuranPageViewModel
+    private lateinit var following: Job
+
+    private val popup get() = mushaf.uiState.value.audioPopup
+    private val page get() = mushaf.uiState.value.page
 
     private fun aya(id: Int, page: Int = 5) = Aya(
-        id = id, sura = 1, suraAya = id, text = "text $id", pureText = "pure $id", page = page,
+        id = id, sura = 2, suraAya = id, text = "text $id", pureText = "pure $id", page = page,
         amount = 0.0, juz = 1, x = 0, y = 0, xw = 0, yw = 0, tafseer = ""
     )
 
-    @Before
-    fun resetSharedRepeat() = SharedRepeatModel.reset()
-
-    /**
-     * A shown reader on page 5 holding ayas 1 to 3, with the aya at index [selected] chosen if any,
-     * opened on [openingAyaId].
-     */
-    private fun TestScope.createAudio(
+    /** A reader with the aya [selected] chosen, if any, that follows the player. */
+    private fun TestScope.reader(
         selected: Int? = null,
         openingAyaId: Int? = null,
-        fromNotification: Boolean = false,
+        playingAya: Boolean = false,
     ): ReaderAudio {
-        pageInteractor.pageAyas[5] = listOf(aya(1), aya(2), aya(3))
-        mushafInteractor.suraVersesNumbers = arrayListOf(SuraVersesNumber(1, 7))
+        pageInteractor.pageAyas[4] = listOf(aya(9, page = 4), aya(10, page = 4))
+        pageInteractor.pageAyas[5] = listOf(aya(11), aya(12), aya(13))
+        pageInteractor.pageAyas[6] = listOf(aya(14, page = 6), aya(15, page = 6))
+        pageInteractor.pageAyas.values.flatten().forEach { mushafInteractor.ayas[it.id] = it }
+        mushafInteractor.ayas[500] = aya(500, page = 80)
         mushaf = MushafViewModel(application, SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to 5)), mushafInteractor)
         pages = QuranPageViewModel(application, SavedStateHandle(), pageInteractor)
         pages.loadPage(5)
+        pages.showPage(5)
         runCurrent()
-        if (selected != null) pages.onLongPress(page = 5, index = selected, menuY = 0)
-        val audio = ReaderAudio(mushaf, pages, player, settings, recorder, prompt)
-        audio.start(openingAyaId, fromNotification)
+        if (selected != null) pages.highlightAyaOn(5, selected)
+        val audio = newReaderAudio()
+        audio.open(openingAyaId, playingAya)
+        follow(audio)
         return audio
+    }
+
+    /** A reader playing aya [ayaId] of page 5 with the audio popup open; the commands so far are forgotten. */
+    private fun TestScope.readerPlaying(ayaId: Int): ReaderAudio {
+        val audio = reader(selected = ayaId)
+        audio.listen()
+        runCurrent()
+        player.commands.clear()
+        return audio
+    }
+
+    private fun newReaderAudio() = ReaderAudio(mushaf, pages, player, recorder, prompt) { reciterId }
+
+    private fun TestScope.follow(audio: ReaderAudio) {
+        following = backgroundScope.launch { audio.follow() }
+        runCurrent()
+    }
+
+    /** The service moves on to [ayaId] by itself. */
+    private fun TestScope.playOn(ayaId: Int, playing: Boolean = true) {
+        player.playback.value = AyaPlayback(ayaId, playing)
+        runCurrent()
+    }
+
+    /** The user swipes to [page]. */
+    private fun ReaderAudio.turnTo(page: Int) {
+        mushaf.onPagerDragged()
+        mushaf.onPageSettled(page)
+        onPageChanged(page)
+        pages.showPage(page)
     }
 
     private fun QuranPageViewModel.showPage(page: Int) {
@@ -88,40 +126,26 @@ class ReaderAudioTest {
 
     @Test
     fun `play while playing pauses the audio`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        mushaf.setAudioPlaying(true)
-
-        audio.playOrPause()
+        readerPlaying(12).playOrPause()
 
         assertEquals(listOf("pause"), player.commands)
     }
 
     @Test
-    fun `play while playing marks the audio paused`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        mushaf.setAudioPlaying(true)
-
-        audio.playOrPause()
-
-        assertFalse(mushaf.uiState.value.audioPopup.playing)
-    }
-
-    @Test
     fun `play with no selected aya plays the page's first aya`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio()
+        val audio = reader()
 
         pages.events.test {
             audio.playOrPause()
-            pages.showPage(5)
 
-            assertEquals(QuranPageEvent.PlayAya(aya(1)), awaitItem())
+            assertEquals(QuranPageEvent.PlayAya(aya(11)), awaitItem())
         }
     }
 
     @Test
-    fun `play resumes the selected aya's prepared audio`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        pages.setAudioPrepared(true)
+    fun `play resumes the aya that was paused`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        playOn(12, playing = false)
 
         audio.playOrPause()
 
@@ -129,31 +153,23 @@ class ReaderAudioTest {
     }
 
     @Test
-    fun `play starts the selected aya's audio when none is prepared`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+    fun `play starts a selected aya other than the paused one`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        playOn(12, playing = false)
+        pages.highlightAyaOn(5, 13)
 
         audio.playOrPause()
 
-        assertEquals(listOf("play 2"), player.commands)
+        assertEquals(listOf("play 13"), player.commands)
     }
 
     @Test
-    fun `play marks the audio playing`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+    fun `the popup shows what the player does`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(12)
 
-        audio.playOrPause()
+        playOn(12, playing = false)
 
-        assertTrue(mushaf.uiState.value.audioPopup.playing)
-    }
-
-    @Test
-    fun `nothing reaches the service after the reader left`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        audio.stop(changingConfigurations = false)
-
-        audio.playOrPause()
-
-        assertEquals(emptyList<String>(), player.commands)
+        assertFalse(popup.playing)
     }
 
     // endregion
@@ -162,34 +178,41 @@ class ReaderAudioTest {
 
     @Test
     fun `skipping forward plays the next aya`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+        readerPlaying(12).skip(forward = true)
 
-        audio.skip(forward = true)
-
-        assertEquals(listOf("skip to 3 forward"), player.commands)
+        assertEquals(listOf("play 13"), player.commands)
     }
 
     @Test
     fun `skipping back plays the previous aya`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+        readerPlaying(12).skip(forward = false)
 
-        audio.skip(forward = false)
-
-        assertEquals(listOf("skip to 1 back"), player.commands)
+        assertEquals(listOf("play 11"), player.commands)
     }
 
     @Test
-    fun `skipping past the page's last aya turns the page`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 2)
+    fun `skipping back from the page's first aya plays the last one of the page before`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            readerPlaying(11).skip(forward = false)
+            runCurrent()
 
-        audio.skip(forward = true)
-
-        assertEquals(6, mushaf.uiState.value.page)
-    }
+            assertEquals(listOf("play 10") to 4, player.commands to page)
+        }
 
     @Test
     fun `skipping with no selected aya does nothing`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio()
+        reader().skip(forward = true)
+
+        assertEquals(emptyList<String>(), player.commands)
+    }
+
+    @Test
+    fun `skipping past the Quran's last aya does nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = reader()
+        pageInteractor.pageAyas[6] = listOf(aya(Constants.Quran.NUM_OF_VERSES, page = 6))
+        audio.turnTo(6)
+        pages.highlightAyaOn(6, Constants.Quran.NUM_OF_VERSES)
+        runCurrent()
 
         audio.skip(forward = true)
 
@@ -197,197 +220,298 @@ class ReaderAudioTest {
     }
 
     @Test
-    fun `stopping stops the service`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+    fun `stopping stops the service and closes the popup`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(12).stop()
 
-        audio.stopAudio()
-
-        assertEquals(listOf("stop"), player.commands)
+        assertEquals(listOf("stop") to false, player.commands to popup.open)
     }
 
     @Test
-    fun `stopping closes the audio popup`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        audio.listen()
+    fun `the popup closes when the service stops`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(12)
 
-        audio.stopAudio()
+        player.playback.value = null
+        runCurrent()
 
-        assertFalse(mushaf.uiState.value.audioPopup.open)
+        assertFalse(popup.open)
     }
 
     // endregion
 
-    // region playback states
+    // region following the audio
 
     @Test
-    fun `a playing state marks the audio prepared`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+    fun `the highlight follows the audio on the page`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(12)
 
-        audio.onAudioStateChanged(AudioPlaybackState.PLAYING)
+        playOn(13)
 
-        assertTrue(pages.uiState.value.audioPrepared)
+        assertEquals(aya(13), pages.selectedAyaOn(5))
     }
 
     @Test
-    fun `a playing state marks the audio playing`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+    fun `the page follows the audio`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(13)
 
-        audio.onAudioStateChanged(AudioPlaybackState.PLAYING)
+        playOn(14)
 
-        assertTrue(mushaf.uiState.value.audioPopup.playing)
+        assertEquals(6 to true, page to mushaf.uiState.value.animatePageChange)
     }
 
     @Test
-    fun `a paused state marks the audio paused without commanding the service`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val audio = createAudio(selected = 1)
-            mushaf.setAudioPlaying(true)
+    fun `a far page is not scrolled to`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(13)
 
-            audio.onAudioStateChanged(AudioPlaybackState.PAUSED)
+        playOn(500)
 
-            assertEquals(emptyList<String>(), player.commands)
+        assertEquals(80 to false, page to mushaf.uiState.value.animatePageChange)
+    }
+
+    @Test
+    fun `the page the audio leads to doesn't restart it`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(13)
+        playOn(15)
+
+        pages.events.test {
+            audio.onPageChanged(6)
+            pages.showPage(6)
+            runCurrent()
+
+            expectNoEvents()
         }
-
-    @Test
-    fun `a stopped state stops the service`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-
-        audio.onAudioStateChanged(AudioPlaybackState.STOPPED)
-
-        assertEquals(listOf("stop"), player.commands)
     }
 
     @Test
-    fun `a stopped state after the reader left is ignored`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        audio.stop(changingConfigurations = false)
+    fun `a reader without the audio popup stays on its page`() = runTest(mainDispatcherRule.dispatcher) {
+        reader()
 
-        audio.onAudioStateChanged(AudioPlaybackState.STOPPED)
+        playOn(14)
 
-        assertEquals(emptyList<String>(), player.commands)
+        assertEquals(5, page)
     }
 
     @Test
-    fun `completed audio moves the recording button to the next aya`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 0)
+    fun `a reader that comes back catches up with the audio`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(13)
+        following.cancel()
+        playOn(500)
 
-        audio.onAudioStateChanged(AudioPlaybackState.COMPLETED)
+        follow(audio)
 
-        assertEquals(2, mushaf.recorderAyaId)
+        assertEquals(80, page)
     }
 
     @Test
-    fun `audio stepping back moves the recording button to the previous aya`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val audio = createAudio(selected = 1)
+    fun `a reader that comes back stays on the page the user turned to`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        playOn(12, playing = false)
+        audio.turnTo(6)
+        following.cancel()
 
-            audio.onAudioStateChanged(AudioPlaybackState.PLAY_PREV)
+        follow(newReaderAudio())
 
-            assertEquals(1, mushaf.recorderAyaId)
-        }
-
-    @Test
-    fun `completed audio on the page's last aya turns the page`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 2)
-
-        audio.onAudioStateChanged(AudioPlaybackState.COMPLETED)
-
-        assertEquals(6, mushaf.uiState.value.page)
+        assertEquals(6, page)
     }
 
     @Test
-    fun `a completed repeat group turns back to its start page`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 0)
-        mushaf.openRepeat(aya(1))
-        val repeat = (mushaf.uiState.value.repeatForm!!.validate() as AyaRepeatForm.Result.Valid).repeat
-        mushafInteractor.ayaPages[repeat.fromAyaId] = 9
-        mushaf.confirmRepeat()
+    fun `the highlight stays on the aya whose menu is open`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(11)
+        pages.onLongPress(page = 5, index = 2, menuY = 0)
+
+        playOn(12)
+
+        assertEquals(aya(13), pages.selectedAyaOn(5))
+    }
+
+    @Test
+    fun `the highlight stays on the aya being bookmarked`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(11)
+        pages.onLongPress(page = 5, index = 2, menuY = 0)
+        pages.dismissActionsMenu()
+        pages.loadBookmarkTypes()
         runCurrent()
 
-        audio.onAudioStateChanged(AudioPlaybackState.GROUP_REPEAT_COMPLETED)
+        playOn(12)
 
-        assertEquals(9, mushaf.uiState.value.page)
+        assertEquals(aya(13), pages.selectedAyaOn(5))
     }
 
     @Test
-    fun `the playback state replayed on collection is ignored`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+    fun `the page stays while its tafsir is open`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(13)
+        mushaf.openTranslation(aya(13))
+        runCurrent()
 
-        audio.followPlayback(flowOf(AudioPlaybackState.PLAYING))
+        playOn(14)
 
-        assertFalse(mushaf.uiState.value.audioPopup.playing)
+        assertEquals(5, page)
+    }
+
+    // endregion
+
+    // region the user turns the page
+
+    @Test
+    fun `turning the page while playing plays its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+
+        pages.events.test {
+            audio.turnTo(6)
+            runCurrent()
+
+            assertEquals(QuranPageEvent.PlayAya(aya(14, page = 6)), awaitItem())
+        }
     }
 
     @Test
-    fun `playback states after the replayed one are applied`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+    fun `turning the page while paused plays nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        playOn(12, playing = false)
 
-        audio.followPlayback(flowOf(AudioPlaybackState.PAUSED, AudioPlaybackState.PLAYING))
+        pages.events.test {
+            audio.turnTo(6)
+            runCurrent()
 
-        assertTrue(mushaf.uiState.value.audioPopup.playing)
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `the page the user turned to stays while its first aya waits to play`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val audio = readerPlaying(12)
+            mushaf.onPagerDragged()
+            mushaf.onPageSettled(6)
+            audio.onPageChanged(6)
+
+            playOn(13)
+
+            assertEquals(6, page)
+        }
+
+    // endregion
+
+    // region repeat
+
+    private val repeat = RepeatModel(fromAyaId = 14, toAyaId = 15, ayaRepeatNum = 1, groupRepeatNum = 2)
+
+    @Test
+    fun `a repeat plays from its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(12).startRepeat(repeat)
+
+        assertEquals(listOf("play 14 repeat $repeat"), player.commands)
+    }
+
+    @Test
+    fun `a repeat turns to its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(12).startRepeat(repeat)
+
+        assertEquals(6, page)
+    }
+
+    @Test
+    fun `a repeat from the aya that already plays turns back to its page`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        playOn(12, playing = false)
+        audio.turnTo(6)
+
+        audio.startRepeat(repeat.copy(fromAyaId = 12))
+
+        assertEquals(5, page)
     }
 
     // endregion
 
     // region missing audio
 
+    private fun TestScope.reportMissing(ayaId: Int) {
+        player.missing.trySend(ayaId)
+        runCurrent()
+    }
+
     @Test
     fun `missing audio asks how much to download from the chosen reciter`() = runTest(mainDispatcherRule.dispatcher) {
-        settings.reciterId = "r1"
-        val audio = createAudio(selected = 1)
+        reciterId = "r1"
+        readerPlaying(12)
 
-        audio.onAudioStateChanged(AudioPlaybackState.NOT_DOWNLOADED)
+        reportMissing(12)
 
-        assertEquals(listOf("amount r1 sura 1"), prompt.asked)
+        assertEquals(listOf("amount r1 sura 2"), prompt.asked)
     }
 
     @Test
     fun `missing audio asks for a reciter before one was chosen`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+        readerPlaying(12)
 
-        audio.onAudioStateChanged(AudioPlaybackState.NOT_DOWNLOADED)
+        reportMissing(12)
 
         assertEquals(listOf("reciter"), prompt.asked)
     }
 
     @Test
-    fun `missing audio after the reader left asks nothing`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        audio.stop(changingConfigurations = false)
+    fun `missing audio asks nothing without the audio popup`() = runTest(mainDispatcherRule.dispatcher) {
+        reader()
+        playOn(12, playing = false)
 
-        audio.onAudioStateChanged(AudioPlaybackState.NOT_DOWNLOADED)
+        reportMissing(12)
+
+        assertEquals(emptyList<String>(), prompt.asked)
+    }
+
+    @Test
+    fun `missing audio of an aya the user left asks nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(12)
+
+        reportMissing(11)
 
         assertEquals(emptyList<String>(), prompt.asked)
     }
 
     @Test
     fun `a reciter picked for a download asks how much to download`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+        reader(selected = 12).onReciterSelected("r2", forDownload = true)
 
-        audio.onReciterSelected("r2", forDownload = true)
-
-        assertEquals(listOf("amount r2 sura 1"), prompt.asked)
+        assertEquals(listOf("amount r2 sura 2"), prompt.asked)
     }
 
     @Test
     fun `a reciter picked to listen plays the selected aya`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+        reader(selected = 12).onReciterSelected("r2", forDownload = false)
 
-        audio.onReciterSelected("r2", forDownload = false)
-
-        assertEquals(listOf("play 2"), player.commands)
+        assertEquals(listOf("play 12"), player.commands)
     }
 
     @Test
-    fun `a finished download turns to the aya it started for`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        audio.listen()
+    fun `a finished download plays the aya it started for`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        playOn(12, playing = false)
         audio.onDownloadStarted()
-        mushaf.goToPage(6, animate = false)
 
         audio.onDownloadFinished()
 
-        assertEquals(5, mushaf.uiState.value.page)
+        assertEquals(listOf("play 12"), player.commands)
+    }
+
+    @Test
+    fun `a finished download leaves another aya playing`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        playOn(12, playing = false)
+        audio.onDownloadStarted()
+        playOn(13)
+
+        audio.onDownloadFinished()
+
+        assertEquals(emptyList<String>(), player.commands)
+    }
+
+    @Test
+    fun `a download the reader didn't start plays nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        playOn(12, playing = false)
+
+        audio.onDownloadFinished()
+
+        assertEquals(emptyList<String>(), player.commands)
     }
 
     // endregion
@@ -396,144 +520,129 @@ class ReaderAudioTest {
 
     @Test
     fun `record opens the aya's recording when it has one`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        mushafInteractor.recorderPaths[2] = "/records/2.3gp"
-        audio.playAya(2)
-        runCurrent()
+        mushafInteractor.recorderPaths[12] = "/records/12.3gp"
 
-        audio.record()
+        readerPlaying(12).record()
 
-        assertEquals(listOf("open 2"), recorder.calls)
+        assertEquals(listOf("open 12"), recorder.calls)
     }
 
     @Test
     fun `record asks to record an aya without a recording`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        audio.playAya(2)
-        runCurrent()
+        readerPlaying(12).record()
+
+        assertEquals(listOf("record 12"), recorder.calls)
+    }
+
+    @Test
+    fun `record is about the aya the audio went on to`() = runTest(mainDispatcherRule.dispatcher) {
+        val audio = readerPlaying(12)
+        playOn(13)
 
         audio.record()
 
-        assertEquals(listOf("record 2"), recorder.calls)
+        assertEquals(listOf("record 13"), recorder.calls)
     }
 
     @Test
     fun `record pauses playing audio`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        mushaf.setAudioPlaying(true)
-
-        audio.record()
+        readerPlaying(12).record()
 
         assertEquals(listOf("pause"), player.commands)
     }
 
+    @Test
+    fun `a saved recording can be opened at once`() = runTest(mainDispatcherRule.dispatcher) {
+        readerPlaying(12).onRecordingSaved(12, "/records/12.3gp")
+
+        assertTrue(popup.hasRecorder)
+    }
+
+    @Test
+    fun `a removed recording can be recorded again`() = runTest(mainDispatcherRule.dispatcher) {
+        mushafInteractor.recorderPaths[12] = "/records/12.3gp"
+
+        readerPlaying(12).onRecordingRemoved(12)
+
+        assertFalse(popup.hasRecorder)
+    }
+
     // endregion
 
-    // region opening and leaving
+    // region opening
 
     @Test
-    fun `listening plays the selected aya`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+    fun `listening plays the selected aya in the audio popup`() = runTest(mainDispatcherRule.dispatcher) {
+        reader(selected = 12).listen()
 
-        audio.listen()
-
-        assertEquals(listOf("play 2"), player.commands)
+        assertEquals(listOf("play 12") to true, player.commands to popup.open)
     }
 
     @Test
-    fun `listening opens the audio popup`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
+    fun `a reader opened on the playing aya goes to its page`() = runTest(mainDispatcherRule.dispatcher) {
+        player.playback.value = AyaPlayback(500, playing = true)
 
-        audio.listen()
+        reader(playingAya = true)
 
-        assertTrue(mushaf.uiState.value.audioPopup.open)
+        assertEquals(80, page)
     }
 
     @Test
-    fun `a reader opened from the notification opens the audio popup`() = runTest(mainDispatcherRule.dispatcher) {
-        createAudio(openingAyaId = 2, fromNotification = true)
+    fun `a reader opened on the playing aya shows it playing`() = runTest(mainDispatcherRule.dispatcher) {
+        player.playback.value = AyaPlayback(500, playing = true)
 
-        assertTrue(mushaf.uiState.value.audioPopup.open)
-    }
+        reader(playingAya = true)
 
-    @Test
-    fun `a reader opened from the notification shows its audio playing`() = runTest(mainDispatcherRule.dispatcher) {
-        settings.audioPlaying = true
-
-        createAudio(openingAyaId = 2, fromNotification = true)
-
-        assertTrue(mushaf.uiState.value.audioPopup.playing)
-    }
-
-    @Test
-    fun `a recreated reader does not reopen its opening aya`() = runTest(mainDispatcherRule.dispatcher) {
-        createAudio(openingAyaId = 2, fromNotification = true)
-        mushaf.dismissAudioPopup()
-
-        ReaderAudio(mushaf, pages, player, settings, recorder, prompt).start(openingAyaId = 2, fromNotification = true)
-
-        assertFalse(mushaf.uiState.value.audioPopup.open)
+        assertTrue(popup.open && popup.playing)
     }
 
     @Test
     fun `a reader opened on an aya highlights it`() = runTest(mainDispatcherRule.dispatcher) {
-        createAudio(openingAyaId = 3)
+        reader(openingAyaId = 13)
 
-        pages.showPage(5)
-
-        assertEquals(aya(3), pages.selectedAyaOn(5))
+        assertEquals(aya(13), pages.selectedAyaOn(5))
     }
 
     @Test
-    fun `leaving the reader closes the audio popup`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        audio.listen()
+    fun `a recreated reader doesn't go back to its opening aya`() = runTest(mainDispatcherRule.dispatcher) {
+        reader(openingAyaId = 13)
+        pages.onLongPress(page = 5, index = null, menuY = 0)
 
-        audio.stop(changingConfigurations = false)
+        newReaderAudio().open(ayaId = 13, playingAya = false)
 
-        assertFalse(mushaf.uiState.value.audioPopup.open)
-    }
-
-    @Test
-    fun `a configuration change keeps the audio popup`() = runTest(mainDispatcherRule.dispatcher) {
-        val audio = createAudio(selected = 1)
-        audio.listen()
-
-        audio.stop(changingConfigurations = true)
-
-        assertTrue(mushaf.uiState.value.audioPopup.open)
+        assertNull(pages.selectedAyaOn(5))
     }
 
     // endregion
 }
 
+/** A player that does at once what it is told, like the service with all audio downloaded. */
 private class FakePlayer : AyaAudioPlayer {
     val commands = mutableListOf<String>()
 
-    override fun play(ayaId: Int) {
-        commands += "play $ayaId"
-    }
+    override val playback = MutableStateFlow<AyaPlayback?>(null)
+    val missing = Channel<Int>(Channel.UNLIMITED)
+    override val missingAudio = missing.receiveAsFlow()
 
-    override fun skipTo(ayaId: Int, forward: Boolean) {
-        commands += "skip to $ayaId ${if (forward) "forward" else "back"}"
+    override fun play(ayaId: Int, repeat: RepeatModel?) {
+        commands += "play $ayaId" + if (repeat != null) " repeat $repeat" else ""
+        playback.value = AyaPlayback(ayaId, playing = true)
     }
 
     override fun resume() {
         commands += "resume"
+        playback.value = playback.value?.copy(playing = true)
     }
 
     override fun pause() {
         commands += "pause"
+        playback.value = playback.value?.copy(playing = false)
     }
 
     override fun stop() {
         commands += "stop"
+        playback.value = null
     }
-}
-
-private class FakeSettings : ReaderAudioSettings {
-    override var audioPlaying = false
-    override var reciterId: String? = null
 }
 
 private class FakeRecorder : AyaRecorder {
