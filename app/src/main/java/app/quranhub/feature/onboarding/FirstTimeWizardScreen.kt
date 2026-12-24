@@ -279,7 +279,7 @@ private fun RowScope.WizardButton(text: String, enabled: Boolean, onClick: () ->
             .background(if (enabled) QuranhubColors.Primary else DisabledButton)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 10.dp),
-        color = Color.White,
+        color = if (enabled) Color.White else QuranhubColors.BarButton,
         style = MaterialTheme.typography.labelLarge,
         textAlign = TextAlign.Center,
     )

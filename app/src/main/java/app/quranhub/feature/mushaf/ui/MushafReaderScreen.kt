@@ -252,7 +252,7 @@ private fun BottomBar(state: MushafUiState, onAction: (ReaderAction) -> Unit) {
             }
             BarIconButton(
                 if (state.nightMode) R.drawable.ic_nightmode_on else R.drawable.ic_nightmode_off,
-                R.string.tooltip_quran_night_mode, tint = null, scale = ContentScale.Inside,
+                R.string.tooltip_quran_night_mode, tint = QuranhubColors.BarButton.takeUnless { state.nightMode }, scale = ContentScale.Inside,
                 onClick = { onAction(ReaderAction.NightMode) },
             )
             Spacer(Modifier.width(16.dp))
@@ -281,7 +281,7 @@ private fun BarIconButton(
             modifier = Modifier.size(48.dp)
                 .clickable(enabled = enabled, interactionSource = null, indication = ripple(bounded = false), onClick = onClick),
             contentScale = scale,
-            colorFilter = tint?.let { ColorFilter.tint(if (enabled) it else QuranhubColors.LightGrey) },
+            colorFilter = tint?.let { ColorFilter.tint(if (enabled) it else QuranhubColors.DisabledBarButton) },
         )
     }
 }

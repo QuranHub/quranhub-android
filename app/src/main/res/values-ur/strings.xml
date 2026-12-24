@@ -32,7 +32,6 @@
     <string name="guz2_index">پاروں کی فہرست</string>
     <string name="sura_index">سورتوں کی فہرست</string>
     <string name="page_num">صفحہ %s</string>
-    <string name="ayas_num">آیه %s</string>
     <string name="juz_num">پارہ %s</string>
 
     <string name="aya_num">آیه %s</string>
@@ -459,5 +458,5 @@
         <item>نجاست</item>
     </string-array>
     <string name="share_app_title">ایپ ڈاؤن لوڈ لنک شیئر کریں</string>
-
+    <string name="msg_notification_permission_denied">%1$s آپ کی اجازت کے بغیر اطلاعات نہیں دکھا سکتا</string>
 </resources>

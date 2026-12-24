@@ -22,6 +22,7 @@ crashlytics = "3.0.8"
 firebasePerf = "2.0.2"
 
 core = "1.20.0"
+coreSplashscreen = "1.2.0"
 
 activity = "1.13.1"
 
@@ -67,6 +68,7 @@ paparazzi = "2.0.0-alpha06"
 [libraries]
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 core = { module = "androidx.core:core", version.ref = "core" }
+core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 media = { module = "androidx.media:media", version.ref = "media" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "androidxAnnotation" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }

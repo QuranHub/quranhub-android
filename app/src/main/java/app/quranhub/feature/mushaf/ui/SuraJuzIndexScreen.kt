@@ -148,7 +148,6 @@ fun SuraJuzIndexScreen(
                     query,
                     onQueryChange,
                     Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-                    hintColor = SearchHint,
                 )
             } else {
                 Spacer(Modifier.height(16.dp))
@@ -257,14 +256,12 @@ private fun JuzIndexList(state: JuzIndexUiState, juzFilter: Int, onQuarterClick:
         return
     }
     val juzNames = stringArrayResource(R.array.agza2_name)
-    val hizbNames = stringArrayResource(R.array.hezb_name)
     val suraNames = stringArrayResource(R.array.sura_name)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
         items(state.itemsInJuz(juzFilter), key = { it.index }) { (index, quarter) ->
             QuarterRow(
                 quarter = quarter,
                 juzName = juzNames[quarter.juz - 1],
-                hizbName = hizbNames[quarter.hizb - 1],
                 suraName = suraNames[quarter.suraNumber - 1],
                 onClick = { onQuarterClick(index) },
             )
@@ -277,7 +274,6 @@ private fun JuzIndexList(state: JuzIndexUiState, juzFilter: Int, onQuarterClick:
 private fun QuarterRow(
     quarter: HizbQuarterDataModel,
     juzName: String,
-    hizbName: String,
     suraName: String,
     onClick: () -> Unit,
 ) {
@@ -288,7 +284,8 @@ private fun QuarterRow(
                 Modifier.fillMaxWidth().background(QuranhubColors.Primary).padding(1.dp),
                 horizontalArrangement = Arrangement.Center,
             ) {
-                listOf(juzName, hizbName).forEach {
+                val hizb = (quarter.juz - 1) * HIZBS_IN_JUZ + quarter.hizb
+                listOf(juzName, "${stringResource(R.string.hizb)} ${formatNumber(hizb)}").forEach {
                     Text(it, Modifier.padding(horizontal = 10.dp), color = Color.White, fontSize = 14.sp)
                 }
             }
@@ -324,6 +321,8 @@ private fun QuarterRow(
         }
     }
 }
+
+private const val HIZBS_IN_JUZ = 2
 
 private fun quarterIndicator(quarter: Int) = when (quarter) {
     1 -> R.drawable.juz2_0

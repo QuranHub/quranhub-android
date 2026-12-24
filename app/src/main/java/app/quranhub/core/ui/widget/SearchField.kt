@@ -1,6 +1,5 @@
 package app.quranhub.core.ui.widget
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import app.quranhub.R
 import app.quranhub.core.ui.theme.QuranhubColors
 
-private val HintGrey = Color(0xFFB9C8C3)
+private val HintGrey = Color(0xFF757575)
 
 /** White rounded search box with the grey magnifier, as on the list screens' toolbars. */
 @Composable
@@ -36,16 +35,13 @@ fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    hintColor: Color = HintGrey,
     fontSize: TextUnit = TextUnit.Unspecified,
     containerColor: Color = Color.White,
-    textColor: Color = Color.Black,
-    @DrawableRes icon: Int = R.drawable.advanced_search_grey_ic,
     onClear: (() -> Unit)? = null,
 ) {
     val verticalPadding = if (onClear != null) 4.dp else 8.dp
     val textStyle = MaterialTheme.typography.bodyMedium.merge(
-        color = textColor,
+        color = Color.Black,
         fontSize = fontSize,
         textDirection = TextDirection.Content,
     )
@@ -65,10 +61,14 @@ fun SearchField(
                     .padding(start = 16.dp, end = 16.dp, top = verticalPadding, bottom = verticalPadding),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(painterResource(icon), contentDescription = null)
+                Image(
+                    painterResource(R.drawable.advanced_search_grey_ic),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(HintGrey),
+                )
                 Box(Modifier.padding(start = 16.dp).weight(1f), propagateMinConstraints = true) {
                     if (query.isEmpty()) {
-                        Text(stringResource(R.string.search), color = hintColor, style = textStyle)
+                        Text(stringResource(R.string.search), color = HintGrey, style = textStyle)
                     }
                     innerTextField()
                 }
@@ -77,7 +77,7 @@ fun SearchField(
                         painterResource(R.drawable.clear_search_delete_gray_small_ic),
                         contentDescription = stringResource(R.string.search_box_clear),
                         modifier = Modifier.padding(start = 16.dp).clickable(onClick = onClear),
-                        colorFilter = ColorFilter.tint(QuranhubColors.DarkGrey),
+                        colorFilter = ColorFilter.tint(HintGrey),
                     )
                 }
             }

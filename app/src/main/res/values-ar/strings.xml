@@ -34,7 +34,6 @@
     <string name="guz2_index">فهرس الأجزاء</string>
     <string name="sura_index">فهرس السور</string>
     <string name="page_num">صفحة  %s</string>
-    <string name="ayas_num">عدد الآيات  %s</string>
     <string name="aya_num">الآيه %s</string>
     <string name="juz_num">الجزء  %s</string>
     <string name="sura_index_failed">حدث فشل فى جلب فهرس السور</string>
@@ -556,5 +555,5 @@
     <string name="wait_download">يرجى الانتظار وعدم إغلاق هذه الشاشة حتى يتم الانتهاء من التحميل</string>
     <string name="share_app_title">مشاركة رابط تحميل التطبيق</string>
     <string name="msg_quran_audio_service_failed_to_start">حدث فشل في بدء تشغيل صوتيات القرآن</string>
-
+    <string name="msg_notification_permission_denied">لا يمكن لتطبيق %1$s عرض الإشعارات بدون إذنك</string>
 </resources>

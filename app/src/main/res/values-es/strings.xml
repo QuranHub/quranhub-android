@@ -32,7 +32,6 @@
     <string name="sura_index">Suras</string>
     <string name="sura">Sura</string>
     <string name="page_num">Página %s</string>
-    <string name="ayas_num">%s verso</string>
     <string name="juz_num">Parte %s</string>
     <string name="aya_num">%s Verso</string>
 
@@ -464,6 +463,5 @@
         <item>La Cuarta cuarto</item>
     </string-array>
     <string name="share_app_title">Compartir enlace de descarga de la aplicación</string>
-
-
+    <string name="msg_notification_permission_denied">%1$s no puede mostrar notificaciones sin tu permiso</string>
 </resources>

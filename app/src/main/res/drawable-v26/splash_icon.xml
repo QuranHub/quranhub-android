@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 scales the whole icon to its own size, so the margin is a fraction; Android 7 can't read fractions. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/quranhub_logo_144dp"
+    android:inset="25%" />

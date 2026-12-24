@@ -93,6 +93,7 @@ dependencies {
 
     // Misc.
     implementation(libs.core)
+    implementation(libs.core.splashscreen)
     implementation(libs.timber)
     implementation(libs.media)
     implementation(libs.androidx.annotation)

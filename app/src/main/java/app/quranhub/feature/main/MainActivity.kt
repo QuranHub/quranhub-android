@@ -7,10 +7,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.lifecycle.createSavedStateHandle
-import app.quranhub.R
 import app.quranhub.core.common.base.BaseActivity
 import app.quranhub.core.common.util.addCrashlyticsCustomKeys
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
@@ -27,7 +27,7 @@ class MainActivity : BaseActivity() {
     private lateinit var notificationPermissionDelegate: NotificationPermissionDelegate
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(R.style.AppTheme)
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         addCrashlyticsCustomKeys(this)
         notificationPermissionDelegate = NotificationPermissionDelegate(this, viewModel)

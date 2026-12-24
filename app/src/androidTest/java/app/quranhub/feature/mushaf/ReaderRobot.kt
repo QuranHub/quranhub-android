@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import app.quranhub.R
+import app.quranhub.core.common.util.LocaleUtils.formatNumber
 import app.quranhub.feature.main.DrawerRobot
 import app.quranhub.testutil.AppRule
 import app.quranhub.testutil.TIMEOUT_MS
@@ -23,7 +24,7 @@ class ReaderRobot(private val rule: AppRule) {
     private val seekBar = SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
 
     private fun pager(page: Int) =
-        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, rule.string(R.string.page_num, page.toString()))
+        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, rule.string(R.string.page_num, formatNumber(page)))
 
     @OptIn(ExperimentalTestApi::class)
     fun assertPage(page: Int) = apply {
