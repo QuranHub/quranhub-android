@@ -140,7 +140,9 @@ class XViewModel @JvmOverloads constructor(
 
 ## Room gotchas
 
-- `UserDatabase` is a normal Room DB with its schema exported to committed `app/schemas/` (currently v5). Bump `@Database(version)` and export a new schema on any change.
+- `UserDatabase` is a normal Room DB with its schema exported to committed `app/schemas/` (currently v6). Bump `@Database(version)` and export a new schema on any change.
+- `UserDatabase.SeedCallback` adds the bookmark types and recitations on every open. Only versions 1 and 2 may be wiped, so a new version without a migration crashes instead of deleting the user's bookmarks.
+- Cloud backup covers `user.db`, the app's preferences and the voice recordings (`res/xml/data_extraction_rules.xml`, and `backup_rules.xml` for Android 11 and earlier; keep both lists the same). Downloads are left out because Android skips a backup above 25 MB, so `UserDataBackupAgent` removes their rows after a restore.
 - `MushafDatabase` is copied by Room from `app/src/main/assets/databases/mushaf_metadata.db` (`createFromAsset`). To change its data or schema, edit the asset with `sqlite3`, then raise `@Database(version)` and the asset's `PRAGMA user_version` to the same number. Room then replaces the copy on every device; if the numbers differ, it opens an empty database instead. `MushafDatabaseTest` fails when the version or the tables don't match.
 - `TranslationDatabase` opens the translation files the user downloaded. Files on users' devices are already marked as version 2 by Room, so its version must **stay at 2**.
 

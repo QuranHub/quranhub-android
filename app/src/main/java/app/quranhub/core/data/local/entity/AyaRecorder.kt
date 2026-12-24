@@ -1,11 +1,9 @@
 package app.quranhub.core.data.local.entity
 
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 
-@Entity
+@Entity(primaryKeys = ["ayaId", "recitation"])
 data class AyaRecorder(
-    @PrimaryKey
     var ayaId: Int = 0,
     var recitation: Int = 0,
     var recorderPath: String? = null

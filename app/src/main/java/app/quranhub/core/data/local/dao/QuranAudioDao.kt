@@ -25,6 +25,9 @@ interface QuranAudioDao {
     )
     suspend fun deleteForSura(recitationId: Int, reciterId: String?, suraId: Int)
 
+    @Query("DELETE FROM QuranAudio")
+    suspend fun deleteAll()
+
     @Query(
         "SELECT QuranAudio.file_path from QuranAudio join ReciterRecitation " +
                 "on QuranAudio.sheikh_recitation_id=ReciterRecitation.id " +

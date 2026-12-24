@@ -3,6 +3,7 @@ package app.quranhub.core.data.local.entity
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.RoomWarnings
 
@@ -12,7 +13,8 @@ import androidx.room.RoomWarnings
         entity = BookmarkType::class,
         parentColumns = ["typeId"],
         childColumns = ["bookmarkTypeId"]
-    )]
+    )],
+    indices = [Index("bookmarkTypeId")]
 )
 data class AyaBookmark(
     @PrimaryKey var bookmarkId: Int,

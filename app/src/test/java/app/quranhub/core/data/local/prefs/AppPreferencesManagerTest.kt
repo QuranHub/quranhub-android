@@ -59,11 +59,6 @@ class AppPreferencesManagerTest {
     }
 
     @Test
-    fun `database is not initialized by default`() {
-        assertFalse(AppPreferencesManager.isDbInitialized(context))
-    }
-
-    @Test
     fun `reciter sheikh translation book and book names are unset by default`() {
         assertNull(AppPreferencesManager.getReciterSheikhSetting(context))
         assertNull(AppPreferencesManager.getQuranTranslationBook(context))
@@ -80,13 +75,11 @@ class AppPreferencesManagerTest {
         AppPreferencesManager.persistNightModeSetting(context, true)
         AppPreferencesManager.persistScreenReadingBacklightSetting(context, false)
         AppPreferencesManager.persistLastReadPageSetting(context, false)
-        AppPreferencesManager.persistDbInitialized(context, true)
         AppPreferencesManager.markFirstTimeWizardDone(context)
 
         assertTrue(AppPreferencesManager.getNightModeSetting(context))
         assertFalse(AppPreferencesManager.getScreenReadingBacklightSetting(context))
         assertFalse(AppPreferencesManager.getLastReadPageSetting(context))
-        assertTrue(AppPreferencesManager.isDbInitialized(context))
         assertTrue(AppPreferencesManager.isFirstTimeWizardDone(context))
     }
 

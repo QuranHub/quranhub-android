@@ -26,8 +26,7 @@ import org.junit.Test
 
 /**
  * The user's own data lives in `UserDatabase`. These tests walk real databases through the
- * committed schemas in `app/schemas` (3.json, 4.json, 5.json) and check the user's rows survive,
- * because `fallbackToDestructiveMigration` would silently wipe them if a migration path were lost.
+ * committed schemas in `app/schemas` and check that the user's rows survive.
  */
 class UserDatabaseMigrationTest {
 
@@ -81,10 +80,10 @@ class UserDatabaseMigrationTest {
         }
 
     @Test
-    fun `migrating 3 to 5 keeps every user table's rows`() {
+    fun `migrating 3 to 6 keeps every user table's rows`() {
         helper.createDatabase(3).apply { insertV3UserData(); close() }
 
-        val db = helper.runMigrationsAndValidate(5)
+        val db = helper.runMigrationsAndValidate(6)
 
         val tables = listOf(
             "BookmarkType", "AyaBookmark", "Note", "TranslationBook",
@@ -149,6 +148,19 @@ class UserDatabaseMigrationTest {
     }
 
     @Test
+    fun `migrating 5 to 6 keeps a recording and lets the other recitation have its own`() {
+        helper.createDatabase(5).apply {
+            execSQL("INSERT INTO AyaRecorder VALUES (7, 1, '/rec/warsh.3gp')")
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(6)
+        db.execSQL("INSERT INTO AyaRecorder VALUES (7, 0, '/rec/hafs.3gp')")
+
+        assertEquals(2, db.count("AyaRecorder"))
+    }
+
+    @Test
     fun `KNOWN ISSUE migrating 3 to 4 fails for a bookmark with null aya columns`() {
         // v3 declared the embedded aya columns nullable, v4 makes them NOT NULL and the
         // generated auto-migration copies rows as-is, so such a row aborts the whole migration.
@@ -169,8 +181,6 @@ class UserDatabaseMigrationTest {
     fun `the app database opens a version 3 file by migrating it and the DAOs read the user data`() = runTest {
         helper.createDatabase(3).apply { insertV3UserData(); close() }
 
-        // No fallbackToDestructiveMigration here: if an auto-migration path were missing,
-        // building would throw instead of silently wiping the data like production would.
         val db = Room.databaseBuilder(app, UserDatabase::class.java, dbFile.path)
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
