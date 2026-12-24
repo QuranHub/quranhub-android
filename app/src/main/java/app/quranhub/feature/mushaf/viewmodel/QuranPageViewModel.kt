@@ -33,8 +33,8 @@ data class AyaSelection(val page: Int, val index: Int)
  */
 class QuranPageViewModel @JvmOverloads constructor(
     application: Application,
+    private val savedStateHandle: SavedStateHandle,
     private val quranPageInteractor: QuranPageInteractor = QuranPageInteractorImp(application),
-    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : AndroidViewModel(application) {
 
     sealed interface QuranPageEvent {

@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 class TopicViewModel @JvmOverloads constructor(
     application: Application,
-    private val savedState: SavedStateHandle = SavedStateHandle(),
+    private val savedState: SavedStateHandle,
     private val interactor: TopicInteractor = TopicInteractorImp(application)
 ) : AndroidViewModel(application) {
 

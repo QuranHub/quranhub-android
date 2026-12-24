@@ -101,7 +101,7 @@ fun BookmarksDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
 @Composable
 fun NotesDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
     val viewModel = appViewModel { NotesViewModel(it) }
-    val noteEditor = appViewModel { NoteEditorViewModel(it) }
+    val noteEditor = appViewModel { NoteEditorViewModel(it, createSavedStateHandle()) }
     val keyboard = LocalSoftwareKeyboardController.current
     val lockPortrait = rememberPortraitLock()
     NotesRoute(
@@ -138,7 +138,7 @@ internal fun rememberPortraitLock(): (Boolean) -> Unit {
 
 @Composable
 fun TopicsDestination(onMenuClick: () -> Unit, onCategoryClick: (TopicCategory) -> Unit) {
-    val viewModel = appViewModel { SubjectsViewModel(it) }
+    val viewModel = appViewModel { SubjectsViewModel(it, createSavedStateHandle()) }
     val subjects = stringArrayResource(R.array.subject_name).toList()
     val categories = stringArrayResource(R.array.subject_category_name).toList()
     LaunchedEffect(viewModel) { viewModel.getSubjects(subjects, categories) }
@@ -147,7 +147,7 @@ fun TopicsDestination(onMenuClick: () -> Unit, onCategoryClick: (TopicCategory) 
 
 @Composable
 fun TopicAyasDestination(category: TopicCategory, onMenuClick: () -> Unit, onOpenAya: OpenAya) {
-    val viewModel = appViewModel { TopicViewModel(it) }
+    val viewModel = appViewModel { TopicViewModel(it, createSavedStateHandle()) }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(viewModel) { viewModel.getAyas(category.categoryId) }
     TopicAyasRoute(
@@ -165,7 +165,7 @@ private enum class SearchPicker { Hizb, Quarter }
 
 @Composable
 fun SearchDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
-    val viewModel = appViewModel { SearchViewModel(it) }
+    val viewModel = appViewModel { SearchViewModel(it, createSavedStateHandle()) }
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -228,7 +228,7 @@ data class TafseerArgs(
 
 @Composable
 fun TafseerDestination(args: TafseerArgs, onMenuClick: () -> Unit) {
-    val viewModel = appViewModel { TafseerViewModel(it) }
+    val viewModel = appViewModel { TafseerViewModel(it, createSavedStateHandle()) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by rememberSaveable { mutableStateOf<TafseerPicker?>(null) }
@@ -278,7 +278,7 @@ fun TranslationsLibraryDestination(
 ) {
     val context = LocalContext.current
     val viewModel = appViewModel {
-        TranslationsViewModel(it, getQuranTranslationLanguage(context), savedState = createSavedStateHandle())
+        TranslationsViewModel(it, getQuranTranslationLanguage(context), createSavedStateHandle())
     }
     LaunchedEffect(viewModel) { viewModel.refreshSelectedBook() }
     TranslationsLibraryRoute(

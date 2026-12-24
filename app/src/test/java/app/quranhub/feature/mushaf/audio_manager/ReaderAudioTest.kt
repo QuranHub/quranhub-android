@@ -69,8 +69,8 @@ class ReaderAudioTest {
     ): ReaderAudio {
         pageInteractor.pageAyas[5] = listOf(aya(1), aya(2), aya(3))
         mushafInteractor.suraVersesNumbers = arrayListOf(SuraVersesNumber(1, 7))
-        mushaf = MushafViewModel(application, mushafInteractor, SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to 5)))
-        pages = QuranPageViewModel(application, pageInteractor, SavedStateHandle())
+        mushaf = MushafViewModel(application, SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to 5)), mushafInteractor)
+        pages = QuranPageViewModel(application, SavedStateHandle(), pageInteractor)
         pages.loadPage(5)
         runCurrent()
         if (selected != null) pages.onLongPress(page = 5, index = selected, menuY = 0)

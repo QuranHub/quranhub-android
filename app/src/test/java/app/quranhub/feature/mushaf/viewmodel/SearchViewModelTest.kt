@@ -50,6 +50,12 @@ class SearchViewModelTest {
     private val savedState = SavedStateHandle()
     private val viewModel = SearchViewModel(application, savedState, interactor)
 
+    private fun restoredViewModel() = SearchViewModel(
+        application,
+        SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) }),
+        interactor,
+    )
+
     private fun result(vararg ids: Int) = ids.map { SearchModel(id = it) }
 
     @Test
@@ -488,13 +494,46 @@ class SearchViewModelTest {
         viewModel.pickJuz(27)
         viewModel.pickHizb(2)
 
-        val restored = SearchViewModel(
-            application,
-            SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) }),
-            interactor,
-        )
+        val restored = restoredViewModel()
 
         assertEquals("q" to SearchFilters(juz = 27, hizb = 2), restored.query.value to restored.filters.value)
+    }
+
+    @Test
+    fun `a restored query searches again`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.onSearchAya = { result(1) }
+        viewModel.onQueryChange("q")
+
+        val restored = restoredViewModel()
+        runCurrent()
+
+        assertEquals(result(1), restored.uiState.value.results)
+    }
+
+    @Test
+    fun `nothing is searched when no query is restored`() = runTest(mainDispatcherRule.dispatcher) {
+        val restored = restoredViewModel()
+        runCurrent()
+
+        assertEquals(SearchUiState() to emptyList<String>(), restored.uiState.value to interactor.calls)
+    }
+
+    @Test
+    fun `a restored juz loads its suras`() = runTest(mainDispatcherRule.dispatcher) {
+        interactor.surasByChapter[27] = flowOf(listOf(51, 52))
+        viewModel.pickJuz(27)
+
+        val restored = restoredViewModel()
+        runCurrent()
+
+        assertEquals(listOf(51, 52), restored.suras.value)
+    }
+
+    @Test
+    fun `the shown filters are restored`() {
+        viewModel.toggleFilters()
+
+        assertTrue(restoredViewModel().filtersShown.value)
     }
 
     @Test

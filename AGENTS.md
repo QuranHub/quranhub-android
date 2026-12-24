@@ -133,6 +133,7 @@ class XViewModel @JvmOverloads constructor(
 ```
 
 - **Always add `@JvmOverloads`.** Plain Kotlin default parameters only generate the full-arity constructor, so reflection-based lookups such as `ViewModelProvider(this)[X::class.java]` (which look for an `(Application)` constructor) fail at runtime with "Cannot create an instance". Put the new collaborators last so the generated overloads keep the original signature.
+- A `SavedStateHandle` parameter gets **no** default and comes right after `application`: with a default, a factory that forgets `createSavedStateHandle()` compiles and silently loses the state on process death.
 - Depend on the interface (extract one if only an `*Imp` class exists), not the implementation.
 - Where `withContext(Dispatchers.IO/Default)` is hardcoded, inject the `CoroutineDispatcher` the same way and pass `StandardTestDispatcher(testScheduler)` / `UnconfinedTestDispatcher` from the test.
 - Singletons used as state (e.g. `AudioPlaybackStateHolder`) must expose a `@VisibleForTesting reset()` and be reset in `@Before`.

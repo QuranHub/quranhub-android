@@ -2,6 +2,7 @@ package app.quranhub.feature.main
 
 import android.content.Intent
 import android.os.Build
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.data.Constants
@@ -29,7 +30,7 @@ class MainViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val application = InMemoryPreferencesApplication()
-    private val viewModel by lazy { MainViewModel(application) }
+    private val viewModel by lazy { MainViewModel(application, SavedStateHandle()) }
 
     @Before
     fun finishOnboarding() = AppPreferencesManager.markFirstTimeWizardDone(application)
@@ -60,7 +61,7 @@ class MainViewModelTest {
     }
 
     private fun onboarding(): MainViewModel =
-        MainViewModel(InMemoryPreferencesApplication()).apply { start(fromNotification = false) }
+        MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle()).apply { start(fromNotification = false) }
 
     private fun notificationReader(ayaId: Int) = Reader(ayaId = ayaId, fromNotification = true)
 
@@ -68,7 +69,7 @@ class MainViewModelTest {
 
     @Test
     fun `the first launch shows onboarding`() {
-        val firstLaunch = MainViewModel(InMemoryPreferencesApplication())
+        val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle())
 
         firstLaunch.start(fromNotification = false)
 
@@ -227,7 +228,7 @@ class MainViewModelTest {
 
     @Test
     fun `a language restart before onboarding finished reopens onboarding`() {
-        val firstLaunch = MainViewModel(InMemoryPreferencesApplication())
+        val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle())
 
         firstLaunch.start(fromNotification = false, reopenSettings = true)
 
@@ -311,7 +312,7 @@ class MainViewModelTest {
 
     @Test
     fun `a new intent during onboarding keeps onboarding`() {
-        val firstLaunch = MainViewModel(InMemoryPreferencesApplication())
+        val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle())
         firstLaunch.start(fromNotification = false)
 
         firstLaunch.onNewIntent(fromNotification = true)

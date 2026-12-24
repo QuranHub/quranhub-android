@@ -85,7 +85,7 @@ class MushafViewModelTest {
         initialPage: Int = 1,
         savedState: SavedStateHandle = SavedStateHandle(mapOf(MushafViewModel.ARG_INIT_PAGE to initialPage)),
     ): MushafViewModel {
-        val viewModel = MushafViewModel(application, interactor, savedState)
+        val viewModel = MushafViewModel(application, savedState, interactor)
         runCurrent()
         return viewModel
     }

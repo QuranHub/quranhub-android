@@ -26,8 +26,7 @@ import java.io.File
 /** The add/edit note dialog: the note's type and text, and a voice recording attached to it. */
 class NoteEditorViewModel @JvmOverloads constructor(
     application: Application,
-    // Second so the (Application, SavedStateHandle) overload the default factory looks for exists.
-    private val savedState: SavedStateHandle = SavedStateHandle(),
+    private val savedState: SavedStateHandle,
     notesDir: () -> File = {
         File(application.getExternalFilesDir(Environment.DIRECTORY_MUSIC), Constants.Directory.NOTE_VOICE_RECORDER)
     },

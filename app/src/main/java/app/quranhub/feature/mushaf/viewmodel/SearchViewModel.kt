@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 
 class SearchViewModel @JvmOverloads constructor(
     application: Application,
-    private val savedState: SavedStateHandle = SavedStateHandle(),
+    private val savedState: SavedStateHandle,
     private val interactor: SearchInteractor = SearchInteractorImp(application)
 ) : AndroidViewModel(application) {
 
@@ -51,8 +51,7 @@ class SearchViewModel @JvmOverloads constructor(
     )
     val filters: StateFlow<SearchFilters> = _filters.asStateFlow()
 
-    private val _filtersShown = MutableStateFlow(false)
-    val filtersShown: StateFlow<Boolean> = _filtersShown.asStateFlow()
+    val filtersShown: StateFlow<Boolean> = savedState.getStateFlow(KEY_FILTERS_SHOWN, false)
 
     /** An open filter's option picker. */
     data class OptionPicker(val filter: SearchFilter, @StringRes val title: Int, val choices: FilterChoices)
@@ -70,6 +69,12 @@ class SearchViewModel @JvmOverloads constructor(
     private var surasJob: Job? = null
     private var searchJob: Job? = null
 
+    init {
+        val juz = _filters.value.juz
+        if (juz != 0) getChapterSuras(juz)
+        if (_query.value.isNotBlank()) search()
+    }
+
     fun onQueryChange(query: String) {
         _query.value = query
         savedState[KEY_QUERY] = query
@@ -77,7 +82,7 @@ class SearchViewModel @JvmOverloads constructor(
     }
 
     fun toggleFilters() {
-        _filtersShown.update { !it }
+        savedState[KEY_FILTERS_SHOWN] = !filtersShown.value
     }
 
     /** Picking the current juz again still resets the sura, but doesn't search again. */
@@ -205,5 +210,6 @@ class SearchViewModel @JvmOverloads constructor(
     private companion object {
         const val KEY_QUERY = "query"
         const val KEY_FILTERS = "filters"
+        const val KEY_FILTERS_SHOWN = "filters_shown"
     }
 }

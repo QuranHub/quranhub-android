@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 class TafseerViewModel @JvmOverloads constructor(
     application: Application,
-    private val savedState: SavedStateHandle = SavedStateHandle(),
+    private val savedState: SavedStateHandle,
     private val interactor: TafseerInteractor = TafseerInteractorImp(application)
 ) : AndroidViewModel(application) {
 
@@ -85,11 +85,17 @@ class TafseerViewModel @JvmOverloads constructor(
 
     private var loadJob: Job? = null
 
-    /** Takes the screen's arguments; a sura picked since, or restored after process death, wins. */
+    /** Takes the screen's arguments; a sura or book picked since, or restored after process death, wins. */
     fun start(suraName: String, suraNumber: Int, ayaNumber: Int, bookDbName: String?, bookName: String?) {
-        setSelectedBook(bookDbName, bookName)
-        _uiState.update { it.copy(suraName = savedState[KEY_SURA_NAME] ?: suraName, ayaNumber = ayaNumber) }
-        loadInitialTafseers(savedState[KEY_SURA_NUMBER] ?: suraNumber)
+        setSelectedBook(savedState[KEY_BOOK_DB_NAME] ?: bookDbName, savedState[KEY_BOOK_NAME] ?: bookName)
+        val pickedSura: Int? = savedState[KEY_SURA_NUMBER]
+        _uiState.update {
+            it.copy(
+                suraName = savedState[KEY_SURA_NAME] ?: suraName,
+                ayaNumber = if (pickedSura == null) ayaNumber else 1,
+            )
+        }
+        loadInitialTafseers(pickedSura ?: suraNumber)
     }
 
     /** Re-reads the languages shown, which may have changed while the screen was away. */
@@ -144,6 +150,8 @@ class TafseerViewModel @JvmOverloads constructor(
 
     fun onBookSelected(bookDbName: String, bookId: String, bookName: String) {
         this.bookDbName = bookDbName
+        savedState[KEY_BOOK_DB_NAME] = bookDbName
+        savedState[KEY_BOOK_NAME] = bookName
         currentBookId = bookId
         _uiState.update { it.copy(bookName = bookName, chooseBook = false) }
         if (loadedSuraNumber != UNSET_SURA_NUMBER) {
@@ -213,6 +221,8 @@ class TafseerViewModel @JvmOverloads constructor(
 
     companion object {
         private const val UNSET_SURA_NUMBER = -1
+        private const val KEY_BOOK_DB_NAME = "book_db_name"
+        private const val KEY_BOOK_NAME = "book_name"
         private const val KEY_QUERY = "query"
         private const val KEY_SURA_NAME = "sura_name"
         private const val KEY_SURA_NUMBER = "sura_number"

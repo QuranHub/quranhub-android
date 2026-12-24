@@ -71,7 +71,7 @@ class TranslationsViewModelTest {
         languageCode: String? = "en",
         savedState: SavedStateHandle = SavedStateHandle()
     ): TranslationsViewModel {
-        val viewModel = TranslationsViewModel(application, languageCode, remote, local, downloaders, savedState)
+        val viewModel = TranslationsViewModel(application, languageCode, savedState, remote, local, downloaders)
         runCurrent()
         return viewModel
     }
@@ -98,7 +98,7 @@ class TranslationsViewModelTest {
     @Test
     fun `initial state is loading with an empty list`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = TranslationsViewModel(application, "en", remote, local, downloaders)
+            val viewModel = TranslationsViewModel(application, "en", SavedStateHandle(), remote, local, downloaders)
 
             assertTrue(viewModel.uiState.value.loading)
             assertTrue(viewModel.uiState.value.translations.isEmpty())
@@ -631,7 +631,7 @@ class TranslationsViewModelTest {
     ) = DisplayableTranslation(book(id, status, name = name, author = author))
 
     private fun createViewModelForStore() =
-        TranslationsViewModel(application, "en", remote, local, downloaders)
+        TranslationsViewModel(application, "en", SavedStateHandle(), remote, local, downloaders)
 
     private fun factory(create: () -> ViewModel) = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
