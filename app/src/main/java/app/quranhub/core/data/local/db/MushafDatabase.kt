@@ -2,6 +2,7 @@ package app.quranhub.core.data.local.db
 
 import android.content.Context
 import androidx.room.Database
+import androidx.room.Room
 import androidx.room.RoomDatabase
 import app.quranhub.core.data.local.dao.AyaDao
 import app.quranhub.core.data.local.dao.AyaQuranSubjectDao
@@ -10,7 +11,6 @@ import app.quranhub.core.data.local.dao.JuzDao
 import app.quranhub.core.data.local.dao.QuranSubjectCategoryDao
 import app.quranhub.core.data.local.dao.QuranSubjectDao
 import app.quranhub.core.data.local.dao.SuraDao
-import app.quranhub.core.data.local.db.RoomAsset.databaseBuilder
 import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.AyaQuranSubject
 import app.quranhub.core.data.local.entity.HizbQuarter
@@ -19,9 +19,13 @@ import app.quranhub.core.data.local.entity.QuranSubject
 import app.quranhub.core.data.local.entity.QuranSubjectCategory
 import app.quranhub.core.data.local.entity.Sura
 
+/**
+ * Read-only Quran metadata, shipped as an asset. To change it, edit the asset, then raise both `version` here
+ * and the asset's `PRAGMA user_version`: Room replaces the copy on the device only when the two match.
+ */
 @Database(
     entities = [Sura::class, Aya::class, HizbQuarter::class, Juz::class, QuranSubjectCategory::class, QuranSubject::class, AyaQuranSubject::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class MushafDatabase : RoomDatabase() {
@@ -42,9 +46,7 @@ abstract class MushafDatabase : RoomDatabase() {
 
     companion object {
 
-        const val DATABASE_NAME = "mushaf_metadata.db"
-
-        const val ASSET_DB_VERSION = 2
+        private const val DATABASE_NAME = "mushaf_metadata.db"
 
         @Volatile
         private var instance: MushafDatabase? = null
@@ -52,10 +54,12 @@ abstract class MushafDatabase : RoomDatabase() {
         @JvmStatic
         fun getInstance(context: Context): MushafDatabase {
             return instance ?: synchronized(MushafDatabase::class.java) {
-                instance ?: databaseBuilder(
+                instance ?: Room.databaseBuilder(
                     context.applicationContext,
-                    MushafDatabase::class.java, DATABASE_NAME, ASSET_DB_VERSION
+                    MushafDatabase::class.java, DATABASE_NAME
                 )
+                    .createFromAsset("databases/$DATABASE_NAME")
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build().also { instance = it }
             }
         }

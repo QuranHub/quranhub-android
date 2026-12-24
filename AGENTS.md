@@ -49,7 +49,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 - All UI is Compose; there are no XML layouts, Fragments or ViewBinding, and none may be added. No DI framework.
 - **Thin Android shells (hard rule):** The Activity, Services, BroadcastReceivers and composables stay thin — they wire inputs and render state. All logic lives in plain Kotlin classes without Android framework types, tested on the plain JVM. Robolectric is not used: if a test seems to need it, the code under test has an Android dependency that belongs behind an interface.
 - Presentation layer is MVVM: every screen's state lives in a ViewModel exposed as StateFlow, one-time events through Channels; coroutines + Flows are the only async idiom (RxJava, EventBus, and MVP presenters/view-interfaces are fully removed — do not reintroduce them).
-- Asset-backed DBs (`MushafDatabase`, `TranslationDatabase`) keep `@Database(version) = 2`; migrate via the `RoomAsset.databaseBuilder` version argument only.
+- `MushafDatabase` ships as an asset: its `@Database(version)` and the asset's `PRAGMA user_version` must always be equal. `TranslationDatabase` opens downloaded files and stays at version 2.
 - `UserDatabase` schema is exported to committed `app/schemas/` — bump version + export schema on any change.
 - App locale is applied in three places in `QuranhubApplication` — keep all three in sync.
 
@@ -140,8 +140,9 @@ class XViewModel @JvmOverloads constructor(
 
 ## Room gotchas
 
-- Three databases: `UserDatabase` (normal Room DB, schema exported to committed `app/schemas/`, currently v5 — bump `@Database(version)` and export a new schema on change) and two **asset-backed** DBs (`MushafDatabase`, `TranslationDatabase`) pre-populated via the custom `RoomAsset` helper from `app/src/main/assets/databases/`.
-- For asset-backed DBs, `@Database(version)` must **stay at 2**; to migrate, bump the `version` argument passed to `RoomAsset.databaseBuilder` instead. Don't "fix" the version number.
+- `UserDatabase` is a normal Room DB with its schema exported to committed `app/schemas/` (currently v5). Bump `@Database(version)` and export a new schema on any change.
+- `MushafDatabase` is copied by Room from `app/src/main/assets/databases/mushaf_metadata.db` (`createFromAsset`). To change its data or schema, edit the asset with `sqlite3`, then raise `@Database(version)` and the asset's `PRAGMA user_version` to the same number. Room then replaces the copy on every device; if the numbers differ, it opens an empty database instead. `MushafDatabaseTest` fails when the version or the tables don't match.
+- `TranslationDatabase` opens the translation files the user downloaded. Files on users' devices are already marked as version 2 by Room, so its version must **stay at 2**.
 
 ### Room testing
 
