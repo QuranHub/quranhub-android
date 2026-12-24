@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -28,15 +29,17 @@ class VoiceRecorderViewModelTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val noMic = "mic unavailable"
+    private val recordingFailed = "recording failed"
     private val missing = "file missing"
     private val application = fakeApplication(
-        strings = mapOf(R.string.accept_perm to noMic, R.string.file_not_exist to missing)
+        strings = mapOf(R.string.recording_failed to recordingFailed, R.string.file_not_exist to missing)
     )
     private val recorder = FakeVoiceRecorder()
     private val player = FakeRecordingPlayer()
     private val dir by lazy { File(folder.root, "Aya_Recorder/1") }
     private val viewModel by lazy { VoiceRecorderViewModel(application, { dir }, recorder, { player }) }
+
+    private val draft by lazy { File(dir, "draft.3gp") }
 
     private fun recording(ayaId: Int) = File(dir, "$ayaId.3gp")
 
@@ -63,21 +66,14 @@ class VoiceRecorderViewModelTest {
     fun `requestRecording waits for the permission before recording`() {
         viewModel.requestRecording(7)
 
-        assertEquals(emptyList<String>(), recorder.startedPaths)
+        assertFalse(draft.exists())
     }
 
     @Test
-    fun `recording records the aya into the recitation's folder`() {
+    fun `recording records a draft into the recitation's folder`() {
         record(7)
 
-        assertEquals(listOf(recording(7).path), recorder.startedPaths)
-    }
-
-    @Test
-    fun `recording creates the recitation's folder`() {
-        record(7)
-
-        assertTrue(dir.isDirectory)
+        assertTrue(draft.exists())
     }
 
     @Test
@@ -105,7 +101,7 @@ class VoiceRecorderViewModelTest {
             record(7)
 
             skipItems(1)
-            assertEquals(RecorderEvent.ShowMessage(noMic), awaitItem())
+            assertEquals(RecorderEvent.ShowMessage(recordingFailed), awaitItem())
         }
     }
 
@@ -137,6 +133,47 @@ class VoiceRecorderViewModelTest {
 
             assertEquals(RecorderEvent.RecordingSaved(7, recording(7).path), awaitItem())
         }
+    }
+
+    @Test
+    fun `stopRecording makes the draft the aya's recording`() {
+        record(7)
+
+        viewModel.stopRecording()
+
+        assertEquals("new audio" to false, recording(7).readText() to draft.exists())
+    }
+
+    @Test
+    fun `stopRecording with nothing recorded says so`() = runTest(mainDispatcherRule.dispatcher) {
+        recorder.recorded = false
+        record(7)
+
+        viewModel.events.test {
+            skipItems(1)
+            viewModel.stopRecording()
+
+            assertEquals(RecorderEvent.ShowMessage(recordingFailed), awaitItem())
+        }
+    }
+
+    @Test
+    fun `stopRecording with nothing recorded saves no file`() {
+        recorder.recorded = false
+        record(7)
+
+        viewModel.stopRecording()
+
+        assertEquals(false to false, recording(7).exists() to draft.exists())
+    }
+
+    @Test
+    fun `closing while recording deletes the draft`() {
+        record(7)
+
+        viewModel.close()
+
+        assertFalse(draft.exists())
     }
 
     @Test

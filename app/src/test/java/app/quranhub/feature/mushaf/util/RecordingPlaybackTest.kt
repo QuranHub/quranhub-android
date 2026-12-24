@@ -1,17 +1,22 @@
 package app.quranhub.feature.mushaf.util
 
-import app.quranhub.feature.mushaf.util.RecorderMediaHelper.PlaybackState
 import app.quranhub.testutil.FakeRecordingPlayer
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RecordingPlaybackTest {
 
+    // Not runTest: draining the scheduler at its end would spin on the endless position updates.
+    private val scope = TestScope()
     private val player = FakeRecordingPlayer()
-    private val playback = RecordingPlayback { player }
+    private val playback = RecordingPlayback(scope) { player }
 
     @Test
     fun `nothing is loaded at first`() {
@@ -29,7 +34,35 @@ class RecordingPlaybackTest {
     fun `a loaded recording is paused at its start`() {
         playback.load("aya.3gp")
 
+        assertEquals(Playback(duration = 5000), playback.state.value)
+    }
+
+    @Test
+    fun `a file that can't be played shows an empty playback`() {
+        player.duration = null
+
+        playback.load("aya.3gp")
+
         assertEquals(Playback(), playback.state.value)
+    }
+
+    @Test
+    fun `a file that can't be played releases its player`() {
+        player.duration = null
+
+        playback.load("aya.3gp")
+
+        assertTrue(player.released)
+    }
+
+    @Test
+    fun `togglePlay does nothing on a file that can't be played`() {
+        player.duration = null
+        playback.load("aya.3gp")
+
+        playback.togglePlay()
+
+        assertEquals(false to Playback(), player.playing to playback.state.value)
     }
 
     @Test
@@ -38,16 +71,7 @@ class RecordingPlaybackTest {
 
         playback.togglePlay()
 
-        assertTrue(player.playing)
-    }
-
-    @Test
-    fun `the first play starts the time at zero`() {
-        playback.load("aya.3gp")
-
-        playback.togglePlay()
-
-        assertEquals(Playback(playing = true, time = "0:00"), playback.state.value)
+        assertEquals(true to Playback(playing = true, duration = 5000), player.playing to playback.state.value)
     }
 
     @Test
@@ -57,52 +81,45 @@ class RecordingPlaybackTest {
 
         playback.togglePlay()
 
-        assertFalse(player.playing)
+        assertEquals(false to Playback(duration = 5000), player.playing to playback.state.value)
     }
 
     @Test
-    fun `resuming keeps the time reached`() {
+    fun `the position follows the player`() {
         playback.load("aya.3gp")
         playback.togglePlay()
-        player.callback?.onUpdatedTime("0:03")
-        playback.togglePlay()
 
-        playback.togglePlay()
+        player.position = 1200
+        scope.advanceTimeBy(200)
 
-        assertEquals("0:03", playback.state.value?.time)
+        assertEquals(1200, playback.state.value?.position)
     }
 
     @Test
-    fun `the player's duration and position show in the state`() {
+    fun `the position stays while paused`() {
         playback.load("aya.3gp")
+        playback.togglePlay()
+        player.position = 1200
+        scope.advanceTimeBy(200)
+        playback.togglePlay()
 
-        player.callback?.onGetMaxDuration(5000)
-        player.callback?.onPositionChanged(1200)
+        player.position = 3000
+        scope.advanceTimeBy(1000)
 
-        assertEquals(Playback(position = 1200, duration = 5000), playback.state.value)
+        assertEquals(1200, playback.state.value?.position)
     }
 
     @Test
     fun `completion rewinds and stops`() {
         playback.load("aya.3gp")
         playback.togglePlay()
-        player.callback?.onPositionChanged(1200)
+        player.position = 5000
+        scope.advanceTimeBy(200)
 
-        player.callback?.onStateChanged(PlaybackState.COMPLETED)
+        player.complete()
+        scope.advanceTimeBy(1000)
 
-        assertEquals(Playback(time = "0:00"), playback.state.value)
-    }
-
-    @Test
-    fun `playing again after completion restarts the time at zero`() {
-        playback.load("aya.3gp")
-        playback.togglePlay()
-        player.callback?.onUpdatedTime("0:05")
-        player.callback?.onStateChanged(PlaybackState.COMPLETED)
-
-        playback.togglePlay()
-
-        assertEquals("0:00", playback.state.value?.time)
+        assertEquals(Playback(duration = 5000), playback.state.value)
     }
 
     @Test
@@ -124,11 +141,25 @@ class RecordingPlaybackTest {
     }
 
     @Test
-    fun `release unloads the recording`() {
+    fun `release unloads a playing recording`() {
         playback.load("aya.3gp")
+        playback.togglePlay()
 
         playback.release()
+        scope.runCurrent()
 
         assertNull(playback.state.value)
+    }
+
+    @Test
+    fun `loading another recording stops following the first`() {
+        playback.load("aya.3gp")
+        playback.togglePlay()
+
+        playback.load("other.3gp")
+        player.position = 1200
+        scope.advanceTimeBy(1000)
+
+        assertEquals(Playback(duration = 5000), playback.state.value)
     }
 }

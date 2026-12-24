@@ -1,23 +1,27 @@
 package app.quranhub.testutil
 
-import app.quranhub.feature.mushaf.util.RecorderMediaHelper.MediaPlayerCallback
 import app.quranhub.feature.mushaf.util.RecordingPlayer
 import app.quranhub.feature.mushaf.util.VoiceRecorder
+import java.io.File
 
-/** In-memory [VoiceRecorder] recording the paths it started and whether it was stopped or released. */
+/** [VoiceRecorder] writing [audio] to the files it starts, and keeping whether it was stopped or released. */
 class FakeVoiceRecorder : VoiceRecorder {
     var available = true
-    val startedPaths = mutableListOf<String>()
+    var audio = "new audio"
     var stopped = false
     var released = false
 
+    /** Whether [stop] finds something recorded. */
+    var recorded = true
+
     override fun start(path: String): Boolean {
-        if (available) startedPaths += path
+        if (available) File(path).writeText(audio)
         return available
     }
 
-    override fun stop() {
+    override fun stop(): Boolean {
         stopped = true
+        return recorded
     }
 
     override fun release() {
@@ -25,20 +29,23 @@ class FakeVoiceRecorder : VoiceRecorder {
     }
 }
 
-/** [RecordingPlayer] that records calls; tests drive playback through [callback]. */
+/** [RecordingPlayer] that records calls; tests move [position] and end the playback with [complete]. */
 class FakeRecordingPlayer : RecordingPlayer {
-    var callback: MediaPlayerCallback? = null
     var path: String? = null
     var playing = false
     var seekedTo: Int? = null
     var released = false
 
-    override fun setMediaPlayerCallback(mediaPlayerCallback: MediaPlayerCallback?) {
-        callback = mediaPlayerCallback
-    }
+    /** The duration of the loaded file; null when it can't be played. */
+    var duration: Int? = 5000
+    var complete: () -> Unit = {}
 
-    override fun setAudioPath(path: String?) {
+    override var position = 0
+
+    override fun load(path: String, onCompletion: () -> Unit): Int? {
         this.path = path
+        complete = onCompletion
+        return duration
     }
 
     override fun play() {
@@ -52,8 +59,6 @@ class FakeRecordingPlayer : RecordingPlayer {
     override fun seekTo(position: Int) {
         seekedTo = position
     }
-
-    override fun startUpdatingAudioTime() = Unit
 
     override fun release() {
         released = true

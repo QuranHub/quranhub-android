@@ -22,11 +22,12 @@ class QuranPageInteractorImpTest {
         types[Constants.BookmarkType.FAVORITE] = BookmarkType(Constants.BookmarkType.FAVORITE, "Favorite", colorIndex = 0)
         types[Constants.BookmarkType.MEMORIZE] = BookmarkType(Constants.BookmarkType.MEMORIZE, "Memorize", colorIndex = 3)
     }
+    private val noteDao = FakeNoteDao()
     private val interactor = QuranPageInteractorImp(
         fakeApplication(),
         FakeAyaDao(listOf(aya(1, page = 1), aya(2, page = 1), aya(3, page = 2))),
         bookmarkDao,
-        FakeNoteDao()
+        noteDao
     )
 
     @Test
@@ -80,7 +81,7 @@ class QuranPageInteractorImpTest {
     fun `a saved note can be found by its aya`() = runTest {
         val note = Note(ayaId = 2, noteType = 1, noteText = "hello", noteRecorderPath = null)
 
-        interactor.addNote(note)
+        noteDao.insertNote(note)
 
         assertEquals(note, interactor.checkAyaNote(2))
         assertNull(interactor.checkAyaNote(3))

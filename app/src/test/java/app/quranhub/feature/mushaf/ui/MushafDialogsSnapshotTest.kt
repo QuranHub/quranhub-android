@@ -34,7 +34,7 @@ private val Types = listOf(
 
 private val Repeat = AyaRepeatForm.startingAt(List(114) { 286 }, sura = 2, suraAya = 5)
 
-private val Playing = Playback(playing = true, position = 2000, duration = 5000, time = "0:02")
+private val Playing = Playback(playing = true, position = 2000, duration = 5000)
 
 private val Suras = listOf("All suras", "Al-Fatiha", "Al-Baqara", "Al-Imran", "An-Nisa")
 private val ArabicSuras = listOf("كل السور", "الفاتحة", "البقرة", "آل عمران", "النساء")

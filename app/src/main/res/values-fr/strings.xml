@@ -58,6 +58,8 @@
     <string name="sura_makya">Mecquoise</string>
     <string name="sura_madnya">Médinoise</string>
     <string name="accept_perm">S\'il vous plaît accepter la permission</string>
+    <string name="recording_failed">Impossible d\'enregistrer le son. Réessayez.</string>
+    <string name="note_not_saved">Impossible d\'enregistrer la note. Réessayez.</string>
     <string name="file_not_exist">Le fichier n\'existe pas</string>
     <string name="settings_title">Paramètres</string>
     <string name="settings_category_language">Langue</string>

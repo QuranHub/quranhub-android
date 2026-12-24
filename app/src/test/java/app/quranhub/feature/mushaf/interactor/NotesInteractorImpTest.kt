@@ -5,12 +5,21 @@ import app.quranhub.testutil.FakeAyaDao
 import app.quranhub.testutil.FakeNoteDao
 import app.quranhub.testutil.aya
 import app.quranhub.testutil.fakeApplication
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** `getNotes` joins the user's notes with the aya data of the mushaf. */
 class NotesInteractorImpTest {
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     private val interactor = NotesInteractorImp(
         fakeApplication(),
@@ -25,7 +34,7 @@ class NotesInteractorImpTest {
 
     @Test
     fun `a note is joined with the aya it belongs to`() = runTest {
-        interactor.editNote(Note(ayaId = 2, noteType = 1, noteText = "reflect", noteRecorderPath = "/rec/2.3gp"))
+        interactor.saveNote(Note(ayaId = 2, noteType = 1, noteText = "reflect", noteRecorderPath = "/rec/2.3gp"))
 
         val note = interactor.getNotes().single()
 
@@ -42,28 +51,48 @@ class NotesInteractorImpTest {
 
     @Test
     fun `a note whose aya does not exist in the mushaf is dropped from the list`() = runTest {
-        interactor.editNote(Note(ayaId = 2, noteType = 1, noteText = "real", noteRecorderPath = null))
-        interactor.editNote(Note(ayaId = 999_999, noteType = 1, noteText = "orphan", noteRecorderPath = null))
+        interactor.saveNote(Note(ayaId = 2, noteType = 1, noteText = "real", noteRecorderPath = null))
+        interactor.saveNote(Note(ayaId = 999_999, noteType = 1, noteText = "orphan", noteRecorderPath = null))
 
         assertEquals(listOf(2), interactor.getNotes().map { it.ayaId })
     }
 
     @Test
     fun `editing a note replaces its text`() = runTest {
-        interactor.editNote(Note(2, 1, "old", null))
+        interactor.saveNote(Note(2, 1, "old", null))
 
-        interactor.editNote(Note(2, 1, "new", null))
+        interactor.saveNote(Note(2, 1, "new", null))
 
         assertEquals(listOf("new"), interactor.getNotes().map { it.noteText })
     }
 
     @Test
     fun `deleting a note removes it from the list`() = runTest {
-        interactor.editNote(Note(2, 1, "a", null))
-        interactor.editNote(Note(3, 1, "b", null))
+        interactor.saveNote(Note(2, 1, "a", null))
+        interactor.saveNote(Note(3, 1, "b", null))
 
         interactor.deleteNote(2)
 
         assertEquals(listOf(3), interactor.getNotes().map { it.ayaId })
+    }
+
+    @Test
+    fun `deleting a note deletes its recording`() = runTest {
+        val recording = folder.newFile("2.3gp")
+        interactor.saveNote(Note(2, 1, "a", recording.path))
+
+        interactor.deleteNote(2)
+
+        assertFalse(recording.exists())
+    }
+
+    @Test
+    fun `leaving the screen during a delete still deletes the recording`() = runTest {
+        val recording = folder.newFile("2.3gp")
+        interactor.saveNote(Note(2, 1, "a", recording.path))
+
+        launch(start = CoroutineStart.UNDISPATCHED) { interactor.deleteNote(2) }.cancelAndJoin()
+
+        assertFalse(recording.exists())
     }
 }

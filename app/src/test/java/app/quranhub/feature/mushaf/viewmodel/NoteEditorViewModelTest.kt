@@ -1,9 +1,11 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.Note
+import app.quranhub.feature.mushaf.interactor.NotesInteractor
 import app.quranhub.feature.mushaf.model.DisplayedNote
 import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteAudio
 import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteEditor
@@ -12,8 +14,11 @@ import app.quranhub.testutil.FakeRecordingPlayer
 import app.quranhub.testutil.FakeVoiceRecorder
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,14 +38,22 @@ class NoteEditorViewModelTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val noMic = "mic unavailable"
+    private val recordingFailed = "recording failed"
     private val empty = "note is empty"
-    private val application = fakeApplication(strings = mapOf(R.string.accept_perm to noMic, R.string.note_empty to empty))
+    private val notSaved = "note not saved"
+    private val application = fakeApplication(
+        strings = mapOf(
+            R.string.recording_failed to recordingFailed,
+            R.string.note_empty to empty,
+            R.string.note_not_saved to notSaved,
+        )
+    )
     private val recorder = FakeVoiceRecorder()
     private val player = FakeRecordingPlayer()
     private val dir by lazy { File(folder.root, "Note_Recorder") }
     private val savedState = SavedStateHandle()
-    private val viewModel by lazy { NoteEditorViewModel(application, savedState, { dir }, recorder, { player }) }
+    private val notes = FakeNotesInteractor()
+    private val viewModel by lazy { NoteEditorViewModel(application, savedState, { dir }, recorder, { player }, notes) }
 
     /** A view model rebuilt from [savedState], as after process death. */
     private fun restoredViewModel() = NoteEditorViewModel(
@@ -49,9 +62,26 @@ class NoteEditorViewModelTest {
         { dir },
         FakeVoiceRecorder(),
         { player },
+        notes,
     )
 
+    private val draft by lazy { File(dir, "draft.3gp") }
+
     private fun recording(ayaId: Int) = File(dir, "$ayaId.3gp")
+
+    /** Opens the note on aya 7, which has the recording "old audio". */
+    private fun openVoiceNote() {
+        dir.mkdirs()
+        recording(7).writeText("old audio")
+        viewModel.open(7, Note(7, 0, "", recording(7).path))
+    }
+
+    /** Replaces the recording of the open note with "new audio". */
+    private fun recordAgain() {
+        viewModel.removeRecording()
+        viewModel.startRecording()
+        viewModel.onRecordClick()
+    }
 
     /** Opens a new note on aya 7 and records a voice note for it. */
     private fun recordVoiceNote() {
@@ -123,12 +153,12 @@ class NoteEditorViewModelTest {
     }
 
     @Test
-    fun `startRecording records the aya's note recording`() {
+    fun `startRecording records a draft`() {
         viewModel.open(7, note = null)
 
         viewModel.startRecording()
 
-        assertEquals(listOf(recording(7).path), recorder.startedPaths)
+        assertEquals(true to false, draft.exists() to recording(7).exists())
     }
 
     @Test
@@ -159,7 +189,7 @@ class NoteEditorViewModelTest {
         viewModel.events.test {
             viewModel.startRecording()
 
-            assertEquals(NoteEditorEvent.ShowMessage(noMic), awaitItem())
+            assertEquals(NoteEditorEvent.ShowMessage(recordingFailed), awaitItem())
         }
     }
 
@@ -191,7 +221,29 @@ class NoteEditorViewModelTest {
     fun `a stopped recording can be played`() {
         recordVoiceNote()
 
-        assertEquals(recording(7).path, player.path)
+        assertEquals(draft.path, player.path)
+    }
+
+    @Test
+    fun `stopping with nothing recorded says so`() = runTest(mainDispatcherRule.dispatcher) {
+        recorder.recorded = false
+        viewModel.open(7, note = null)
+        viewModel.startRecording()
+
+        viewModel.events.test {
+            viewModel.onRecordClick()
+
+            assertEquals(NoteEditorEvent.ShowMessage(recordingFailed), awaitItem())
+        }
+    }
+
+    @Test
+    fun `stopping with nothing recorded attaches no recording`() {
+        recorder.recorded = false
+
+        recordVoiceNote()
+
+        assertEquals(NoteAudio.None to false, viewModel.state.value?.audio to draft.exists())
     }
 
     @Test
@@ -229,21 +281,20 @@ class NoteEditorViewModelTest {
         viewModel.selectType(2)
         viewModel.onTextChange("text")
 
-        viewModel.events.test {
-            viewModel.save()
+        viewModel.save()
+        runCurrent()
 
-            assertEquals(NoteEditorEvent.Saved(Note(7, 2, "text", ""), edited = false), awaitItem())
-        }
+        assertEquals(listOf(Note(7, 2, "text", "")), notes.saved)
     }
 
     @Test
-    fun `saving a note without a recording deletes the aya's recording file`() {
-        dir.mkdirs()
-        recording(7).writeText("audio")
-        viewModel.open(7, note = null)
+    fun `saving a note without its recording deletes the file`() = runTest(mainDispatcherRule.dispatcher) {
+        openVoiceNote()
+        viewModel.removeRecording()
         viewModel.onTextChange("text")
 
         viewModel.save()
+        runCurrent()
 
         assertFalse(recording(7).exists())
     }
@@ -252,21 +303,72 @@ class NoteEditorViewModelTest {
     fun `saving a voice note saves its recording`() = runTest(mainDispatcherRule.dispatcher) {
         recordVoiceNote()
 
-        viewModel.events.test {
-            viewModel.save()
+        viewModel.save()
+        runCurrent()
 
-            assertEquals(NoteEditorEvent.Saved(Note(7, 0, "", recording(7).path), edited = false), awaitItem())
-        }
+        assertEquals(listOf(Note(7, 0, "", recording(7).path)), notes.saved)
     }
 
     @Test
-    fun `saving during a recording finishes it`() {
+    fun `saving a new recording replaces the old one`() = runTest(mainDispatcherRule.dispatcher) {
+        openVoiceNote()
+        recordAgain()
+
+        viewModel.save()
+        runCurrent()
+
+        assertEquals("new audio" to false, recording(7).readText() to draft.exists())
+    }
+
+    @Test
+    fun `cancelling a new recording keeps the old one`() {
+        openVoiceNote()
+        recordAgain()
+
+        viewModel.cancel()
+
+        assertEquals("old audio" to false, recording(7).readText() to draft.exists())
+    }
+
+    @Test
+    fun `saving during a recording saves it`() = runTest(mainDispatcherRule.dispatcher) {
         viewModel.open(7, note = null)
         viewModel.startRecording()
 
         viewModel.save()
+        runCurrent()
 
-        assertTrue(recorder.stopped)
+        assertEquals(true to "new audio", recorder.stopped to recording(7).readText())
+    }
+
+    @Test
+    fun `saving during a recording that failed keeps the editor open`() = runTest(mainDispatcherRule.dispatcher) {
+        recorder.recorded = false
+        viewModel.open(7, note = null)
+        viewModel.onTextChange("text")
+        viewModel.startRecording()
+
+        viewModel.save()
+        runCurrent()
+
+        assertEquals(NoteEditor(ayaId = 7, editing = false, text = "text"), viewModel.state.value)
+    }
+
+    @Test
+    fun `saving a new note reports it once it is saved`() = runTest(mainDispatcherRule.dispatcher) {
+        val saved = CompletableDeferred<Unit>()
+        notes.onSave = { saved.await() }
+        viewModel.open(7, note = null)
+        viewModel.onTextChange("text")
+
+        viewModel.events.test {
+            viewModel.save()
+            runCurrent()
+            expectNoEvents()
+            saved.complete(Unit)
+
+            assertEquals(NoteEditorEvent.Saved(edited = false), awaitItem())
+        }
     }
 
     @Test
@@ -276,16 +378,82 @@ class NoteEditorViewModelTest {
         viewModel.events.test {
             viewModel.save()
 
-            assertEquals(NoteEditorEvent.Saved(Note(7, 1, "text", ""), edited = true), awaitItem())
+            assertEquals(NoteEditorEvent.Saved(edited = true), awaitItem())
         }
     }
 
     @Test
-    fun `saving closes the editor`() {
+    fun `saving twice saves the note once`() = runTest(mainDispatcherRule.dispatcher) {
         viewModel.open(7, note = null)
         viewModel.onTextChange("text")
 
         viewModel.save()
+        viewModel.save()
+        runCurrent()
+
+        assertEquals(1, notes.saved.size)
+    }
+
+    @Test
+    fun `cancel waits for a running save`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.open(7, note = null)
+        viewModel.onTextChange("text")
+
+        viewModel.events.test {
+            viewModel.save()
+            viewModel.cancel()
+
+            assertEquals(NoteEditorEvent.Saved(edited = false), awaitItem())
+        }
+    }
+
+    @Test
+    fun `leaving the screen during a save still saves the note`() = runTest(mainDispatcherRule.dispatcher) {
+        val moved = CompletableDeferred<Unit>()
+        notes.onSave = { moved.await() }
+        recordVoiceNote()
+        viewModel.save()
+        runCurrent()
+
+        viewModel.viewModelScope.cancel()
+        moved.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, notes.saved.size)
+    }
+
+    @Test
+    fun `a failed save says so`() = runTest(mainDispatcherRule.dispatcher) {
+        notes.onSave = { throw IllegalStateException("db closed") }
+        viewModel.open(7, note = null)
+        viewModel.onTextChange("text")
+
+        viewModel.events.test {
+            viewModel.save()
+
+            assertEquals(NoteEditorEvent.ShowMessage(notSaved), awaitItem())
+        }
+    }
+
+    @Test
+    fun `a failed save keeps the editor open`() = runTest(mainDispatcherRule.dispatcher) {
+        notes.onSave = { throw IllegalStateException("db closed") }
+        viewModel.open(7, note = null)
+        viewModel.onTextChange("text")
+
+        viewModel.save()
+        runCurrent()
+
+        assertEquals(NoteEditor(ayaId = 7, editing = false, text = "text"), viewModel.state.value)
+    }
+
+    @Test
+    fun `saving closes the editor`() = runTest(mainDispatcherRule.dispatcher) {
+        viewModel.open(7, note = null)
+        viewModel.onTextChange("text")
+
+        viewModel.save()
+        runCurrent()
 
         assertNull(viewModel.state.value)
     }
@@ -334,6 +502,17 @@ class NoteEditorViewModelTest {
     }
 
     @Test
+    fun `a new recording not yet saved reloads after process death`() {
+        openVoiceNote()
+        recordAgain()
+        player.path = null
+
+        restoredViewModel()
+
+        assertEquals(draft.path, player.path)
+    }
+
+    @Test
     fun `an attached recording reloads after process death`() {
         viewModel.open(7, Note(7, 0, null, "voice.3gp"))
         player.path = null
@@ -349,5 +528,19 @@ class NoteEditorViewModelTest {
         viewModel.cancel()
 
         assertNull(restoredViewModel().state.value)
+    }
+
+    private class FakeNotesInteractor : NotesInteractor {
+        val saved = mutableListOf<Note>()
+        var onSave: suspend () -> Unit = {}
+
+        override suspend fun getNotes(): List<DisplayedNote> = error("The editor lists no notes")
+
+        override suspend fun saveNote(note: Note) {
+            onSave()
+            saved += note
+        }
+
+        override suspend fun deleteNote(ayaId: Int) = error("The editor deletes no notes")
     }
 }

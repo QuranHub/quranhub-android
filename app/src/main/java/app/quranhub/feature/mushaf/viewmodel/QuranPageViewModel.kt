@@ -60,7 +60,7 @@ class QuranPageViewModel @JvmOverloads constructor(
         val selectedAya: Aya?
             get() = selection?.let { pageAyas[it.page]?.getOrNull(it.index) }
 
-        /** The page showing progress while the selected aya's bookmark or note is saved. */
+        /** The page showing progress while the selected aya's bookmark is saved. */
         val busyPage: Int?
             get() = selection?.page?.takeIf { saving }
     }
@@ -386,19 +386,6 @@ class QuranPageViewModel @JvmOverloads constructor(
                         context.getString(R.string.bookmark_failed_removed)
                     )
                 )
-            } finally {
-                setSaving(false)
-            }
-        }
-    }
-
-    fun saveNote(note: Note) {
-        viewModelScope.launch {
-            setSaving(true)
-            try {
-                quranPageInteractor.addNote(note)
-            } catch (e: Exception) {
-                Timber.e(e, "saveNote error")
             } finally {
                 setSaving(false)
             }

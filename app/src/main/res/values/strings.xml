@@ -414,6 +414,8 @@
     </string-array>
 
     <string name="accept_perm">Please accept the permission.</string>
+    <string name="recording_failed">Couldn\'t record. Try again.</string>
+    <string name="note_not_saved">Couldn\'t save the note. Try again.</string>
     <string name="file_not_exist">The file is not exist</string>
     <string name="settings_title">Settings</string>
     <string name="settings_category_language">Language</string>

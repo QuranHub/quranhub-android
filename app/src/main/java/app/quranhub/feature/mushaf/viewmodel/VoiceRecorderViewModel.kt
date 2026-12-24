@@ -10,7 +10,7 @@ import app.quranhub.core.data.local.prefs.AppPreferencesManager.getRecitationSet
 import app.quranhub.feature.mushaf.audio_manager.AyaRecorder
 import app.quranhub.feature.mushaf.util.AyaRecording
 import app.quranhub.feature.mushaf.util.MediaVoiceRecorder
-import app.quranhub.feature.mushaf.util.RecorderMediaHelper
+import app.quranhub.feature.mushaf.util.MediaRecordingPlayer
 import app.quranhub.feature.mushaf.util.RecordingPlayback
 import app.quranhub.feature.mushaf.util.RecordingPlayer
 import app.quranhub.feature.mushaf.util.VoiceRecorder
@@ -32,8 +32,8 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
             Constants.Directory.AYA_VOICE_RECORDER + File.separator + getRecitationSetting(application),
         )
     },
-    recorder: VoiceRecorder = MediaVoiceRecorder(),
-    newPlayer: () -> RecordingPlayer = ::RecorderMediaHelper,
+    recorder: VoiceRecorder = MediaVoiceRecorder(application),
+    newPlayer: () -> RecordingPlayer = ::MediaRecordingPlayer,
 ) : AndroidViewModel(application), AyaRecorder {
 
     sealed interface AyaRecorder {
@@ -53,7 +53,7 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
 
     private val context: Application = application
     private val recording = AyaRecording(recorder, viewModelScope, recordingsDir)
-    val playback = RecordingPlayback(newPlayer)
+    val playback = RecordingPlayback(viewModelScope, newPlayer)
 
     private val _state = MutableStateFlow<AyaRecorder?>(null)
     val state: StateFlow<AyaRecorder?> = _state.asStateFlow()
@@ -74,8 +74,8 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
     fun onRecordPermissionGranted() {
         val ayaId = pendingAyaId ?: return
         pendingAyaId = null
-        if (!recording.start(ayaId)) {
-            _events.trySend(RecorderEvent.ShowMessage(context.getString(R.string.accept_perm)))
+        if (!recording.start()) {
+            _events.trySend(RecorderEvent.ShowMessage(context.getString(R.string.recording_failed)))
             return
         }
         _state.value = AyaRecorder.Recording(ayaId)
@@ -83,9 +83,12 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
 
     fun stopRecording() {
         val current = _state.value as? AyaRecorder.Recording ?: return
-        recording.stop()
+        val saved = recording.stop() && recording.save(current.ayaId)
         close()
-        _events.trySend(RecorderEvent.RecordingSaved(current.ayaId, recording.file(current.ayaId).path))
+        _events.trySend(
+            if (saved) RecorderEvent.RecordingSaved(current.ayaId, recording.file(current.ayaId).path)
+            else RecorderEvent.ShowMessage(context.getString(R.string.recording_failed))
+        )
     }
 
     /** Opens the player on [ayaId]'s recording; a missing file drops the recording. */
@@ -108,7 +111,7 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
 
     /** Closes the recorder or player, discarding an unfinished recording. */
     fun close() {
-        recording.release()
+        recording.discard()
         playback.release()
         _state.value = null
     }

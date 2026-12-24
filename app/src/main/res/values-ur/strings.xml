@@ -56,6 +56,8 @@
     <string name="sura_makya">مکی</string>
     <string name="sura_madnya">مدنی</string>
     <string name="accept_perm">برائے مہربانی اجازت منظور کریں</string>
+    <string name="recording_failed">ریکارڈنگ نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
+    <string name="note_not_saved">نوٹ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="file_not_exist">فائل موجود نہیں ہے</string>
     <string name="settings_title">ترتیبات</string>
     <string name="settings_category_language">زبان</string>

@@ -37,10 +37,6 @@ class QuranPageInteractorImp @JvmOverloads constructor(
         bookmarkDao.deleteAyaBookmark(ayaId)
     }
 
-    override suspend fun addNote(note: Note) {
-        noteDao.insertNote(note)
-    }
-
     override suspend fun checkAyaNote(ayaId: Int): Note? {
         return noteDao.getAyaNote(ayaId)
     }

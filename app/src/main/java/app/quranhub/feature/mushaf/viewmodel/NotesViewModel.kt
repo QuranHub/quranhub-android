@@ -5,7 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.quranhub.R
-import app.quranhub.core.data.local.entity.Note
 import app.quranhub.feature.mushaf.interactor.NotesInteractor
 import app.quranhub.feature.mushaf.interactor.NotesInteractorImp
 import app.quranhub.feature.mushaf.model.DisplayedNote
@@ -67,7 +66,8 @@ class NotesViewModel @JvmOverloads constructor(
         loadNotes()
     }
 
-    private fun loadNotes() {
+    /** Reads the notes again, as after one was edited. */
+    fun loadNotes() {
         reloadJob?.cancel()
         reloadJob = viewModelScope.launch {
             try {
@@ -119,17 +119,6 @@ class NotesViewModel @JvmOverloads constructor(
     fun onFilterTypeSelected(filterType: Int) {
         savedState[KEY_FILTER_TYPE] = filterType
         _uiState.update { it.copy(filterType = filterType) }
-    }
-
-    fun updateNote(note: Note) {
-        viewModelScope.launch {
-            try {
-                interactor.editNote(note)
-                loadNotes()
-            } catch (e: Exception) {
-                _notesEvents.send(NotesEvent.ShowError(context.getString(R.string.data_failed)))
-            }
-        }
     }
 
     fun deleteNote(ayaId: Int) {
