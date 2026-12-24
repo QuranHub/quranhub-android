@@ -7,8 +7,6 @@ import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.feature.mushaf.model.DisplayedNote
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 class NotesInteractorImp @JvmOverloads constructor(
     context: Context,
@@ -34,14 +32,10 @@ class NotesInteractorImp @JvmOverloads constructor(
     }
 
     override suspend fun editNote(note: Note) {
-        withContext(Dispatchers.IO) {
-            noteDao.insertNote(note)
-        }
+        noteDao.insertNote(note)
     }
 
     override suspend fun deleteNote(ayaId: Int) {
-        withContext(Dispatchers.IO) {
-            noteDao.deleteNote(ayaId)
-        }
+        noteDao.deleteNote(ayaId)
     }
 }

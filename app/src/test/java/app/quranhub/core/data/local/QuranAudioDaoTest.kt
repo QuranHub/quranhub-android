@@ -3,12 +3,12 @@ package app.quranhub.core.data.local
 import androidx.sqlite.SQLiteException
 import app.quranhub.core.data.local.entity.AyaRecorder
 import app.quranhub.core.data.local.entity.QuranAudio
-import app.quranhub.core.data.local.entity.Recitation
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.local.entity.ReciterRecitation
 import app.quranhub.testutil.InMemoryUserDatabaseRule
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Before
@@ -27,11 +27,11 @@ class QuranAudioDaoTest {
     private var warshHusary = 0
 
     @Before
-    fun seedReferenceData() {
+    fun seedReferenceData() = runTest {
         val db = database.db
-        db.recitationDao.insertAll(arrayOf(Recitation(1, "Hafs"), Recitation(2, "Warsh")))
-        db.reciterDao.insertAll(
-            arrayOf(Reciter("husary", "Husary", "Egypt", "u1"), Reciter("minshawi", "Minshawi", "Egypt", "u2"))
+        database.insertRecitations()
+        db.reciterDao.insert(
+            Reciter("husary", "Husary", "Egypt", "u1"), Reciter("minshawi", "Minshawi", "Egypt", "u2")
         )
         val pairs = db.reciterRecitationDao
         pairs.insert(ReciterRecitation(recitationId = 1, reciterId = "husary"))
@@ -48,24 +48,20 @@ class QuranAudioDaoTest {
     )
 
     @Test
-    fun `an inserted audio gets a generated id and can be read by it`() {
+    fun `an inserted audio gets a generated id`() = runTest {
         dao.insert(audio(hafsHusary, sura = 1, aya = 1))
 
-        val stored = dao.getForSura(1, "husary", 1).single()!!
-
-        assertEquals("/audio/$hafsHusary/1/1.mp3", dao.getById(stored.id)?.filePath)
+        assertNotEquals(0, dao.getForSura(1, "husary", 1).single().id)
     }
 
     @Test
-    fun `getForSura returns only that reciter, recitation and sura`() {
-        dao.insertAll(
-            arrayOf(
-                audio(hafsHusary, 1, 1), audio(hafsHusary, 1, 2), audio(hafsHusary, 2, 1),
-                audio(hafsMinshawi, 1, 1), audio(warshHusary, 1, 1)
-            )
+    fun `getForSura returns only that reciter, recitation and sura`() = runTest {
+        dao.insert(
+            audio(hafsHusary, 1, 1), audio(hafsHusary, 1, 2), audio(hafsHusary, 2, 1),
+            audio(hafsMinshawi, 1, 1), audio(warshHusary, 1, 1)
         )
 
-        val paths = dao.getForSura(recitationId = 1, reciterId = "husary", suraId = 1).map { it!!.filePath }
+        val paths = dao.getForSura(recitationId = 1, reciterId = "husary", suraId = 1).map { it.filePath }
 
         assertEquals(
             setOf("/audio/$hafsHusary/1/1.mp3", "/audio/$hafsHusary/1/2.mp3"), paths.toSet()
@@ -73,57 +69,39 @@ class QuranAudioDaoTest {
     }
 
     @Test
-    fun `getForSura is empty when nothing was downloaded for the sura`() {
+    fun `getForSura is empty when nothing was downloaded for the sura`() = runTest {
         dao.insert(audio(hafsHusary, 1, 1))
 
-        assertEquals(emptyList<QuranAudio?>(), dao.getForSura(1, "husary", 2))
+        assertEquals(emptyList<QuranAudio>(), dao.getForSura(1, "husary", 2))
     }
 
     @Test
-    fun `getForSura rows keep the audio's own id and fields despite the joined reciter-recitation id`() {
-        dao.insertAll(arrayOf(audio(hafsMinshawi, 1, 1), audio(hafsHusary, 1, 1)))
-        val storedAudioId = dao.getAllByIds(intArrayOf(1, 2))!!.first { it!!.sheikhRecitationId == hafsHusary }!!.id
+    fun `getForSura rows keep the audio's own id and fields despite the joined reciter-recitation id`() = runTest {
+        dao.insert(audio(hafsMinshawi, 1, 1), audio(hafsHusary, 1, 1))
 
-        val viaJoin = dao.getForSura(1, "husary", 1).single()!!
+        val viaJoin = dao.getForSura(1, "husary", 1).single()
 
-        assertEquals(storedAudioId, viaJoin.id)
+        assertEquals(2, viaJoin.id)
         assertEquals(hafsHusary, viaJoin.sheikhRecitationId)
     }
 
     @Test
-    fun `getAllByIds returns the requested audios ordered by aya id`() {
-        dao.insertAll(
-            arrayOf(
-                audio(hafsHusary, 1, 3, ayaId = 3), audio(hafsHusary, 1, 1, ayaId = 1),
-                audio(hafsHusary, 1, 2, ayaId = 2)
-            )
-        )
-
-        val ids = dao.getForSura(1, "husary", 1).map { it!!.id }
-        val ordered = dao.getAllByIds(ids.toIntArray())!!.map { it!!.ayaId }
-
-        assertEquals(listOf(1, 2, 3), ordered)
-    }
-
-    @Test
-    fun `deleteForSura removes only that sura of that reciter and recitation`() {
-        dao.insertAll(
-            arrayOf(
-                audio(hafsHusary, 1, 1), audio(hafsHusary, 1, 2), audio(hafsHusary, 2, 1),
-                audio(hafsMinshawi, 1, 1), audio(warshHusary, 1, 1)
-            )
+    fun `deleteForSura removes only that sura of that reciter and recitation`() = runTest {
+        dao.insert(
+            audio(hafsHusary, 1, 1), audio(hafsHusary, 1, 2), audio(hafsHusary, 2, 1),
+            audio(hafsMinshawi, 1, 1), audio(warshHusary, 1, 1)
         )
 
         dao.deleteForSura(recitationId = 1, reciterId = "husary", suraId = 1)
 
-        assertEquals(emptyList<QuranAudio?>(), dao.getForSura(1, "husary", 1))
+        assertEquals(emptyList<QuranAudio>(), dao.getForSura(1, "husary", 1))
         assertEquals(1, dao.getForSura(1, "husary", 2).size)
         assertEquals(1, dao.getForSura(1, "minshawi", 1).size)
         assertEquals(1, dao.getForSura(2, "husary", 1).size)
     }
 
     @Test
-    fun `deleteForSura is a no-op when the reciter has no downloads`() {
+    fun `deleteForSura is a no-op when the reciter has no downloads`() = runTest {
         dao.insert(audio(hafsMinshawi, 1, 1))
 
         dao.deleteForSura(recitationId = 1, reciterId = "husary", suraId = 1)
@@ -132,23 +110,10 @@ class QuranAudioDaoTest {
     }
 
     @Test
-    fun `delete and deleteAll remove the given audios`() {
-        dao.insertAll(arrayOf(audio(hafsHusary, 1, 1), audio(hafsHusary, 1, 2), audio(hafsHusary, 1, 3)))
-        val stored = dao.getForSura(1, "husary", 1).map { it!! }
-
-        dao.delete(stored[0])
-        dao.deleteAll(arrayOf(stored[1]))
-
-        assertEquals(listOf(stored[2].id), dao.getForSura(1, "husary", 1).map { it!!.id })
-    }
-
-    @Test
     fun `getAyaAudioPath resolves the file for an aya, recitation and reciter`() = runTest {
-        dao.insertAll(
-            arrayOf(
-                audio(hafsHusary, 1, 2, ayaId = 2), audio(hafsMinshawi, 1, 2, ayaId = 2),
-                audio(warshHusary, 1, 2, ayaId = 2)
-            )
+        dao.insert(
+            audio(hafsHusary, 1, 2, ayaId = 2), audio(hafsMinshawi, 1, 2, ayaId = 2),
+            audio(warshHusary, 1, 2, ayaId = 2)
         )
 
         assertEquals("/audio/$hafsMinshawi/1/2.mp3", dao.getAyaAudioPath(ayaId = 2, recitation = 1, sheikh = "minshawi"))
@@ -166,7 +131,7 @@ class QuranAudioDaoTest {
     @Test
     fun `audio can not be inserted for a reciter-recitation pair that does not exist`() {
         assertThrows(SQLiteException::class.java) {
-            dao.insert(audio(pair = 999, sura = 1, aya = 1))
+            runTest { dao.insert(audio(pair = 999, sura = 1, aya = 1)) }
         }
     }
 

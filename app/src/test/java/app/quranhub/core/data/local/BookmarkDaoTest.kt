@@ -64,7 +64,7 @@ class BookmarkDaoTest {
     @Test
     fun `a bookmark whose type does not exist is rejected by the foreign key`() {
         assertThrows(SQLiteException::class.java) {
-            dao.insertAyaBookmark(AyaBookmark(7, bookmarkTypeId = 99, aya = aya(7)))
+            runTest { dao.insertAyaBookmark(AyaBookmark(7, bookmarkTypeId = 99, aya = aya(7))) }
         }
     }
 
@@ -104,11 +104,13 @@ class BookmarkDaoTest {
 
     @Test
     fun `changing a bookmark to an unknown type is rejected by the foreign key`() {
-        dao.insertBookmarkType(favorite)
-        dao.insertAyaBookmark(AyaBookmark(7, 1, aya(7)))
+        runTest {
+            dao.insertBookmarkType(favorite)
+            dao.insertAyaBookmark(AyaBookmark(7, 1, aya(7)))
+        }
 
         assertThrows(SQLiteException::class.java) {
-            dao.changeAyaBookmarkType(bookmarkId = 7, bookmarkTypeId = 99)
+            runTest { dao.changeAyaBookmarkType(bookmarkId = 7, bookmarkTypeId = 99) }
         }
     }
 

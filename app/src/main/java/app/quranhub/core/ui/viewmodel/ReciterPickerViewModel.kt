@@ -126,7 +126,7 @@ class ReciterPickerViewModel @JvmOverloads constructor(
         }
     }
 
-    private fun loadRecitersFromDb(): List<ReciterModel> {
+    private suspend fun loadRecitersFromDb(): List<ReciterModel> {
         val recitersList = store.recitersForRecitation(recitationId)
 
         // Convert from Reciter to ReciterModel

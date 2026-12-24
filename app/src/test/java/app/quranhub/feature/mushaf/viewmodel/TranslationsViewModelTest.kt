@@ -658,10 +658,6 @@ class TranslationsViewModelTest {
             requestedLanguages += langCode
             return books
         }
-
-        override suspend fun saveBook(book: TranslationBook) = Unit
-
-        override suspend fun deleteBook(book: TranslationBook) = Unit
     }
 
     private class FakeDownloader(

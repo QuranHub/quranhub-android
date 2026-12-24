@@ -28,11 +28,11 @@ class FakeBookmarkDao : BookmarkDao by unsupported() {
     val types = linkedMapOf<Int, BookmarkType>()
     val bookmarks = linkedMapOf<Int, AyaBookmark>()
 
-    override fun insertBookmarkType(bookmarkType: BookmarkType) {
+    override suspend fun insertBookmarkType(bookmarkType: BookmarkType) {
         types.putIfAbsent(bookmarkType.typeId, bookmarkType)
     }
 
-    override fun insertAyaBookmark(ayaBookmark: AyaBookmark) {
+    override suspend fun insertAyaBookmark(ayaBookmark: AyaBookmark) {
         bookmarks[ayaBookmark.bookmarkId] = ayaBookmark
     }
 
@@ -44,11 +44,11 @@ class FakeBookmarkDao : BookmarkDao by unsupported() {
         return BookmarkModel(type.typeId, type.colorIndex)
     }
 
-    override fun deleteAyaBookmark(id: Int) {
+    override suspend fun deleteAyaBookmark(id: Int) {
         bookmarks.remove(id)
     }
 
-    override fun changeAyaBookmarkType(bookmarkId: Int, bookmarkTypeId: Int) {
+    override suspend fun changeAyaBookmarkType(bookmarkId: Int, bookmarkTypeId: Int) {
         bookmarks[bookmarkId]?.let { bookmarks[bookmarkId] = it.copy(bookmarkTypeId = bookmarkTypeId) }
     }
 
@@ -61,13 +61,13 @@ class FakeNoteDao : NoteDao by unsupported() {
 
     override suspend fun getAllNotes(): List<Note> = notes.values.toList()
 
-    override fun insertNote(note: Note) {
+    override suspend fun insertNote(note: Note) {
         notes[note.ayaId] = note
     }
 
     override suspend fun getAyaNote(ayaId: Int): Note? = notes[ayaId]
 
-    override fun deleteNote(ayaId: Int) {
+    override suspend fun deleteNote(ayaId: Int) {
         notes.remove(ayaId)
     }
 }

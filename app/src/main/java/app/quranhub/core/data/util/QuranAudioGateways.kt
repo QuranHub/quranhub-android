@@ -47,33 +47,33 @@ class QuranAudioDeletionImpl(private val context: Context) : QuranAudioDeletion 
         QuranAudioDeleteUtils.deleteSuraAudio(context, recitationId, reciterId, suraId)
 }
 
-/** The user-database queries the downloads screens and the reciter picker need. Blocking calls. */
+/** The user-database queries the downloads screens and the reciter picker need. */
 interface AudioDownloadsStore {
-    fun recitersForRecitation(recitationId: Int): List<Reciter>
-    fun reciterById(reciterId: String): Reciter?
-    fun insertReciter(reciter: Reciter)
-    fun downloadedSuraIds(recitationId: Int, reciterId: String): List<Int>
-    fun downloadedRecitersCount(recitationId: Int): Int
-    fun hasDownloadedAudio(recitationId: Int, reciterId: String, suraId: Int): Boolean
+    suspend fun recitersForRecitation(recitationId: Int): List<Reciter>
+    suspend fun reciterById(reciterId: String): Reciter?
+    suspend fun insertReciter(reciter: Reciter)
+    suspend fun downloadedSuraIds(recitationId: Int, reciterId: String): List<Int>
+    suspend fun downloadedRecitersCount(recitationId: Int): Int
+    suspend fun hasDownloadedAudio(recitationId: Int, reciterId: String, suraId: Int): Boolean
 }
 
 class RoomAudioDownloadsStore(private val context: Context) : AudioDownloadsStore {
     private val database get() = UserDatabase.getInstance(context)
 
-    override fun recitersForRecitation(recitationId: Int): List<Reciter> =
+    override suspend fun recitersForRecitation(recitationId: Int): List<Reciter> =
         database.reciterDao.getAllForRecitation(recitationId)
 
-    override fun reciterById(reciterId: String): Reciter? =
+    override suspend fun reciterById(reciterId: String): Reciter? =
         database.reciterDao.getById(reciterId)
 
-    override fun insertReciter(reciter: Reciter) = database.reciterDao.insert(reciter)
+    override suspend fun insertReciter(reciter: Reciter) = database.reciterDao.insert(reciter)
 
-    override fun downloadedSuraIds(recitationId: Int, reciterId: String): List<Int> =
+    override suspend fun downloadedSuraIds(recitationId: Int, reciterId: String): List<Int> =
         database.reciterRecitationDao.getSurasIdsForReciterInRecitation(recitationId, reciterId)
 
-    override fun downloadedRecitersCount(recitationId: Int): Int =
+    override suspend fun downloadedRecitersCount(recitationId: Int): Int =
         database.reciterRecitationDao.getNumOfRecitersWithDownloads(recitationId)
 
-    override fun hasDownloadedAudio(recitationId: Int, reciterId: String, suraId: Int): Boolean =
+    override suspend fun hasDownloadedAudio(recitationId: Int, reciterId: String, suraId: Int): Boolean =
         database.quranAudioDao.getForSura(recitationId, reciterId, suraId).isNotEmpty()
 }

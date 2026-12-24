@@ -23,7 +23,7 @@ class BookmarksInteractorImpTest {
         FakeHizbQuarterDao(dataByAya = mapOf(1 to quarterOfAya1))
     )
 
-    private fun bookmarkAya(ayaId: Int, typeId: Int) =
+    private suspend fun bookmarkAya(ayaId: Int, typeId: Int) =
         bookmarkDao.insertAyaBookmark(AyaBookmark(ayaId, typeId, aya(ayaId)))
 
     @Test

@@ -40,28 +40,28 @@ class FakeAudioDownloadsStore : AudioDownloadsStore {
     var failOnInsert: Exception? = null
     var failOnCounts: Exception? = null
 
-    override fun recitersForRecitation(recitationId: Int): List<Reciter> {
+    override suspend fun recitersForRecitation(recitationId: Int): List<Reciter> {
         failOnRecitersForRecitation?.let { throw it }
         return recitersByRecitation[recitationId].orEmpty()
     }
 
-    override fun reciterById(reciterId: String): Reciter? = storedReciters[reciterId]
+    override suspend fun reciterById(reciterId: String): Reciter? = storedReciters[reciterId]
 
-    override fun insertReciter(reciter: Reciter) {
+    override suspend fun insertReciter(reciter: Reciter) {
         failOnInsert?.let { throw it }
         insertedReciters += reciter
         storedReciters[reciter.id] = reciter
     }
 
-    override fun downloadedSuraIds(recitationId: Int, reciterId: String): List<Int> =
+    override suspend fun downloadedSuraIds(recitationId: Int, reciterId: String): List<Int> =
         downloadedSuras[recitationId to reciterId].orEmpty()
 
-    override fun downloadedRecitersCount(recitationId: Int): Int {
+    override suspend fun downloadedRecitersCount(recitationId: Int): Int {
         failOnCounts?.let { throw it }
         return downloadedRecitersCounts[recitationId] ?: 0
     }
 
-    override fun hasDownloadedAudio(recitationId: Int, reciterId: String, suraId: Int): Boolean =
+    override suspend fun hasDownloadedAudio(recitationId: Int, reciterId: String, suraId: Int): Boolean =
         suraId in downloadedSuras[recitationId to reciterId].orEmpty()
 }
 
