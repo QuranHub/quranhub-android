@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.Aya
@@ -38,6 +39,7 @@ class BookmarksViewModelTest {
         stringArrays = mapOf(R.array.sura_name to suraNames)
     )
     private val interactor = FakeBookmarksInteractor()
+    private val savedState = SavedStateHandle()
 
     private val green = BookmarkType(typeId = 1, bookmarkTypeName = "Green", colorIndex = 3)
     private val blue = BookmarkType(typeId = 2, bookmarkTypeName = "Blue", colorIndex = 5)
@@ -57,7 +59,7 @@ class BookmarksViewModelTest {
 
     /** Creates the ViewModel and lets its initial load finish. */
     private fun TestScope.createViewModel(): BookmarksViewModel {
-        val viewModel = BookmarksViewModel(application, interactor)
+        val viewModel = BookmarksViewModel(application, savedState, interactor)
         runCurrent()
         return viewModel
     }
@@ -75,7 +77,7 @@ class BookmarksViewModelTest {
     @Test
     fun `initial state is loading and not editable until the interactor answers`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = BookmarksViewModel(application, interactor)
+            val viewModel = BookmarksViewModel(application, savedState, interactor)
 
             assertEquals(BookmarksUiState(loading = true, isListEditable = false), viewModel.uiState.value)
             assertEquals(BookmarksViewModel.ALL_BOOKMARK_FILTER, viewModel.uiState.value.filterType)
@@ -219,7 +221,7 @@ class BookmarksViewModelTest {
     @Test
     fun `load failure stops loading and shows an error`() = runTest(mainDispatcherRule.dispatcher) {
         interactor.onGetBookmarks = { throw IllegalStateException("db closed") }
-        val viewModel = BookmarksViewModel(application, interactor)
+        val viewModel = BookmarksViewModel(application, savedState, interactor)
 
         viewModel.bookmarksEvents.test {
             runCurrent()
@@ -237,7 +239,7 @@ class BookmarksViewModelTest {
         runTest(mainDispatcherRule.dispatcher) {
             seedTwoBookmarks()
             interactor.onGetTypes = { throw IllegalStateException("db closed") }
-            val viewModel = BookmarksViewModel(application, interactor)
+            val viewModel = BookmarksViewModel(application, savedState, interactor)
 
             viewModel.bookmarksEvents.test {
                 runCurrent()
@@ -253,7 +255,7 @@ class BookmarksViewModelTest {
         runTest(mainDispatcherRule.dispatcher) {
             seedTwoBookmarks()
             interactor.onGetHizbQuarter = { ayaId -> if (ayaId == 8) throw IllegalStateException() else null }
-            val viewModel = BookmarksViewModel(application, interactor)
+            val viewModel = BookmarksViewModel(application, savedState, interactor)
 
             viewModel.bookmarksEvents.test {
                 runCurrent()
@@ -285,7 +287,7 @@ class BookmarksViewModelTest {
     fun `edit click before the first load finished is rejected like an empty list`() =
         runTest(mainDispatcherRule.dispatcher) {
             seedTwoBookmarks()
-            val viewModel = BookmarksViewModel(application, interactor)
+            val viewModel = BookmarksViewModel(application, savedState, interactor)
 
             viewModel.bookmarksEvents.test {
                 viewModel.onEditClicked()
@@ -669,6 +671,18 @@ class BookmarksViewModelTest {
                 assertEquals(listOf(10, 11), viewModel.uiState.value.bookmarks.map { it.bookmarkId })
             }
         }
+
+    @Test
+    fun `the search and filter survive process death`() = runTest(mainDispatcherRule.dispatcher) {
+        createViewModel().run {
+            onSearchQueryChanged("query")
+            onFilterTypeSelected(2)
+        }
+
+        val restored = createViewModel().uiState.value
+
+        assertEquals("query" to 2, restored.searchQuery to restored.filterType)
+    }
 
     // endregion
 

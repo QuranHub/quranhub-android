@@ -2,6 +2,7 @@ package app.quranhub.feature.main
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import app.quranhub.feature.mushaf.ReaderRobot
+import app.quranhub.feature.mushaf.SearchRobot
 import app.quranhub.testutil.SeedRule
 import app.quranhub.testutil.assertScreen
 import app.quranhub.testutil.onboarded
@@ -18,7 +19,7 @@ class ProcessDeathTest {
     val rules: RuleChain = RuleChain.outerRule(SeedRule(::onboarded)).around(app)
 
     @Test
-    fun back_stack_and_page_survive_losing_the_view_models() {
+    fun back_stack_page_and_search_survive_losing_the_view_models() {
         val reader = ReaderRobot(app).assertPage(1)
         reader.openSearch().openOnlyResult("أفتطمعون")
         reader.assertPage(11)
@@ -30,5 +31,6 @@ class ProcessDeathTest {
         reader.assertPage(11)
         app.pressBack()
         app.assertScreen("Search")
+        SearchRobot(app).assertOnlyResult("أفتطمعون")
     }
 }

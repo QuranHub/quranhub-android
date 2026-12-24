@@ -1,5 +1,6 @@
 package app.quranhub.feature.mushaf.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.Note
@@ -30,6 +31,7 @@ class NotesViewModelTest {
     private val errorMessage = "data failed"
     private val application = fakeApplication(strings = mapOf(R.string.data_failed to errorMessage))
     private val interactor = FakeNotesInteractor()
+    private val savedState = SavedStateHandle()
 
     private fun displayedNote(ayaId: Int, text: String? = "note $ayaId") = DisplayedNote(
         ayaId = ayaId, noteType = 1, noteText = text, noteRecorderPath = null, sura = 1,
@@ -42,7 +44,7 @@ class NotesViewModelTest {
 
     /** Creates the ViewModel and lets its initial load finish. */
     private fun TestScope.createViewModel(): NotesViewModel {
-        val viewModel = NotesViewModel(application, interactor)
+        val viewModel = NotesViewModel(application, savedState, interactor)
         runCurrent()
         return viewModel
     }
@@ -52,7 +54,7 @@ class NotesViewModelTest {
     @Test
     fun `initial state is loading and not editable until the interactor answers`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = NotesViewModel(application, interactor)
+            val viewModel = NotesViewModel(application, savedState, interactor)
 
             assertEquals(NotesUiState(loading = true, isListEditable = false), viewModel.uiState.value)
             assertEquals(0, viewModel.uiState.value.filterType)
@@ -96,7 +98,7 @@ class NotesViewModelTest {
     @Test
     fun `load failure stops loading and shows an error`() = runTest(mainDispatcherRule.dispatcher) {
         interactor.onGetNotes = { throw IllegalStateException("db closed") }
-        val viewModel = NotesViewModel(application, interactor)
+        val viewModel = NotesViewModel(application, savedState, interactor)
 
         viewModel.notesEvents.test {
             runCurrent()
@@ -131,7 +133,7 @@ class NotesViewModelTest {
     fun `edit click before the first load finished is rejected like an empty list`() =
         runTest(mainDispatcherRule.dispatcher) {
             seedTwoNotes()
-            val viewModel = NotesViewModel(application, interactor)
+            val viewModel = NotesViewModel(application, savedState, interactor)
 
             viewModel.notesEvents.test {
                 viewModel.onNoteEditClicked()
@@ -478,6 +480,18 @@ class NotesViewModelTest {
                 assertEquals(listOf(1, 2), viewModel.uiState.value.notes.map { it.ayaId })
             }
         }
+
+    @Test
+    fun `the search and filter survive process death`() = runTest(mainDispatcherRule.dispatcher) {
+        createViewModel().run {
+            onSearchQueryChanged("query")
+            onFilterTypeSelected(2)
+        }
+
+        val restored = createViewModel().uiState.value
+
+        assertEquals("query" to 2, restored.searchQuery to restored.filterType)
+    }
 
     // endregion
 

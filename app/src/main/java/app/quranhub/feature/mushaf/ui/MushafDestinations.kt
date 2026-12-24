@@ -89,7 +89,7 @@ fun SuraJuzIndexDestination(
 fun BookmarksDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
     val keyboard = LocalSoftwareKeyboardController.current
     BookmarksRoute(
-        viewModel = appViewModel { BookmarksViewModel(it) },
+        viewModel = appViewModel { BookmarksViewModel(it, createSavedStateHandle()) },
         onMenuClick = onMenuClick,
         onBookmarkClick = {
             keyboard?.hide()
@@ -100,7 +100,7 @@ fun BookmarksDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
 
 @Composable
 fun NotesDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
-    val viewModel = appViewModel { NotesViewModel(it) }
+    val viewModel = appViewModel { NotesViewModel(it, createSavedStateHandle()) }
     val noteEditor = appViewModel { NoteEditorViewModel(it, createSavedStateHandle()) }
     val keyboard = LocalSoftwareKeyboardController.current
     val lockPortrait = rememberPortraitLock()

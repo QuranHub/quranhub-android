@@ -52,9 +52,10 @@ class TafseerViewModel @JvmOverloads constructor(
         val visibleTafseers: List<IndexedValue<TafseerModel>>
             get() = tafseerItems.withIndex().filter { it.value.pureText.containsIgnoringCase(query) }
 
+        /** Where the opened aya is in the list; null while there is none, or when a search hides part of the list. */
         val scrollIndex: Int?
             get() = when {
-                loading || tafseerItems.isEmpty() -> null
+                loading || tafseerItems.isEmpty() || query.isNotEmpty() -> null
                 ayaNumber <= tafseerItems.size -> (ayaNumber - 1).coerceAtLeast(0)
                 else -> 0
             }

@@ -2,6 +2,7 @@ package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.Note
@@ -21,6 +22,7 @@ import kotlinx.coroutines.launch
 
 class NotesViewModel @JvmOverloads constructor(
     application: Application,
+    private val savedState: SavedStateHandle,
     private val interactor: NotesInteractor = NotesInteractorImp(application)
 ) : AndroidViewModel(application) {
 
@@ -47,7 +49,12 @@ class NotesViewModel @JvmOverloads constructor(
 
     private val context: Application = application
 
-    private val _uiState = MutableStateFlow(NotesUiState())
+    private val _uiState = MutableStateFlow(
+        NotesUiState(
+            searchQuery = savedState[KEY_QUERY] ?: "",
+            filterType = savedState[KEY_FILTER_TYPE] ?: 0,
+        )
+    )
     val uiState: StateFlow<NotesUiState> = _uiState.asStateFlow()
 
     private val _notesEvents = Channel<NotesEvent>(Channel.BUFFERED)
@@ -105,10 +112,12 @@ class NotesViewModel @JvmOverloads constructor(
     }
 
     fun onSearchQueryChanged(query: String) {
+        savedState[KEY_QUERY] = query
         _uiState.update { it.copy(searchQuery = query) }
     }
 
     fun onFilterTypeSelected(filterType: Int) {
+        savedState[KEY_FILTER_TYPE] = filterType
         _uiState.update { it.copy(filterType = filterType) }
     }
 
@@ -132,5 +141,10 @@ class NotesViewModel @JvmOverloads constructor(
                 _notesEvents.send(NotesEvent.ShowError(context.getString(R.string.data_failed)))
             }
         }
+    }
+
+    private companion object {
+        const val KEY_QUERY = "query"
+        const val KEY_FILTER_TYPE = "filter_type"
     }
 }

@@ -807,6 +807,13 @@ class TafseerViewModelTest {
     }
 
     @Test
+    fun `nothing is scrolled to while a search hides part of the list`() {
+        val state = TafseerUiState(loading = false, tafseerItems = items, ayaNumber = 2, query = "a")
+
+        assertNull(state.scrollIndex)
+    }
+
+    @Test
     fun `nothing is scrolled to while loading`() {
         assertNull(TafseerUiState(loading = true, tafseerItems = items, ayaNumber = 2).scrollIndex)
     }
