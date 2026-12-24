@@ -105,7 +105,7 @@ jobs:
           path: ${{ runner.temp }}/goldens
           retention-days: 1
 
-  # Has the write token, so it never runs anything from the PR.
+  # Has the write token, so it never runs or even checks out anything from the PR.
   publish:
     needs: [ authorize, record ]
     if: ${{ !cancelled() && needs.authorize.outputs.sha }}
@@ -115,10 +115,9 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      # Master, not the PR: the commit is built on the PR's commit in the index alone.
       - uses: actions/checkout@v7
         if: needs.record.outputs.changed > 0
-        with:
-          ref: ${{ needs.authorize.outputs.sha }}
       - uses: actions/download-artifact@v8
         if: needs.record.outputs.changed > 0
         with:
@@ -150,8 +149,11 @@ jobs:
           git lfs install --local
           git config user.name "Abdallah-Abdelazim"
           git config user.email "abdallah.abdelazim@hotmail.com"
+          git fetch --depth 1 origin "$SHA"
+          git update-ref --no-deref HEAD "$SHA"
+          git read-tree "$SHA"
           cp -R --remove-destination "$GOLDENS/app" .
-          git add -- app/src/test/snapshots
+          (cd "$GOLDENS" && find app -type f -print0) | xargs -0 git add --
           git diff --cached --name-only -z | while IFS= read -r -d '' file; do
             if ! git cat-file blob ":$file" | git lfs pointer --check --stdin; then
               echo "::error::A golden image isn't tracked by Git LFS"
