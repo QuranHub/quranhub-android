@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -54,13 +53,13 @@ class DeleteDownloadsTest {
 
     @Test
     fun deleting_the_second_recitation_keeps_the_first() {
-        val delete = hasContentDescription(app.string(R.string.delete)) and isEnabled()
+        val delete = hasContentDescription(app.string(R.string.delete), substring = true)
         ReaderRobot(app).assertPage(1).openDrawer().open(R.string.downloads_menu)
         app.onNodeWithText(app.string(R.string.tab_download_audio), ignoreCase = true).performClick()
         app.onNodeWithContentDescription(app.string(R.string.edit)).performClick()
         app.waitUntilNodeCount(delete, 2, TIMEOUT_MS)
 
-        app.onAllNodes(delete)[1].performClick()
+        app.onNode(delete and hasContentDescription(app.string(R.string.warsh_recitation), substring = true)).performClick()
         app.waitUntilExactlyOneExists(hasText(app.string(R.string.confirm_delete_description_recitations)), TIMEOUT_MS)
         app.onNodeWithText(app.string(R.string.delete), ignoreCase = true).performClick()
 

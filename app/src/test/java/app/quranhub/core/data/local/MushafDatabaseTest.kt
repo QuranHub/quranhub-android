@@ -1,13 +1,9 @@
 package app.quranhub.core.data.local
 
 import androidx.room.Room
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.quranhub.core.data.Constants
-import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.model.AyaPosition
-import app.quranhub.testutil.fakeApplication
-import io.mockk.every
-import java.io.File
+import app.quranhub.testutil.bundledMushafDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -21,15 +17,7 @@ class MushafDatabaseTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val database by lazy {
-        val copy = File("src/main/assets/databases/mushaf_metadata.db").copyTo(folder.newFile(), overwrite = true)
-        val app = fakeApplication().also { every { it.getDatabasePath(any()) } returns copy }
-        // No migration fallback, so opening fails if the asset's version or tables differ from the entities.
-        Room.databaseBuilder(app, MushafDatabase::class.java, copy.path)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
-    }
+    private val database by lazy { bundledMushafDatabase(folder.newFile()) }
 
     @After
     fun closeDatabase() = database.close()

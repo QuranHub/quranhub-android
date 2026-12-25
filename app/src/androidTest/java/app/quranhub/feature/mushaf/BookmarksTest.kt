@@ -63,7 +63,7 @@ class BookmarksTest {
     fun editing_a_bookmark_type_starts_from_its_current_type() {
         openBookmarks()
         app.onNodeWithContentDescription(app.string(R.string.edit)).performClick()
-        val typeIcon = hasContentDescription(app.string(R.string.choose_bookmark_type)) and
+        val typeIcon = hasContentDescription(app.string(R.string.choose_bookmark_type), substring = true) and
             hasAnyAncestor(hasText(aya(app.activity, AL_FATIHAH_2).pureText, substring = true))
         app.waitUntilExactlyOneExists(typeIcon, TIMEOUT_MS)
         app.onNode(typeIcon).performClick()
