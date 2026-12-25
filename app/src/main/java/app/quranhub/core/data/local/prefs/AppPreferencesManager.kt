@@ -71,8 +71,8 @@ object AppPreferencesManager {
     }
 
     fun persistAppLangSetting(context: Context, langCode: String) {
+        if (langCode != getAppLangSetting(context)) clearPreference(context, PREF_QURAN_TRANSLATION_BOOK)
         saveString(context, PREF_APP_LANG_SETTING, langCode)
-        clearPreference(context, PREF_QURAN_TRANSLATION_BOOK)
     }
 
     fun getScreenReadingBacklightSetting(context: Context): Boolean {

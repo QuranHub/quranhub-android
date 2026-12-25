@@ -18,7 +18,6 @@ import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.quranhub.R
-import app.quranhub.core.common.util.LocaleUtils
 import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.util.NetworkUtil
@@ -28,7 +27,6 @@ import timber.log.Timber
 /** Runs [QuranAudioDownloader] behind a notification, which stays while the work waits for a network. */
 class QuranAudioDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    private val localized = LocaleUtils.initAppLanguage(context)
     private val notificationManager = context.getSystemService(NotificationManager::class.java)
 
     override suspend fun doWork(): Result {
@@ -95,14 +93,14 @@ class QuranAudioDownloadWorker(context: Context, params: WorkerParameters) : Cor
     private fun notification(percent: Int?): Notification {
         NotificationManagerCompat.from(applicationContext).createNotificationChannel(
             NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
-                .setName(localized.getString(R.string.download_service_notification_channel_name))
-                .setDescription(localized.getString(R.string.download_service_notification_channel_description))
+                .setName(applicationContext.getString(R.string.download_service_notification_channel_name))
+                .setDescription(applicationContext.getString(R.string.download_service_notification_channel_description))
                 .build()
         )
         return NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setContentTitle(localized.getString(R.string.download_notification_title_quran_audio))
+            .setContentTitle(applicationContext.getString(R.string.download_notification_title_quran_audio))
             .setContentText(
-                localized.getString(
+                applicationContext.getString(
                     if (percent == null) R.string.download_notification_waiting else R.string.download_notification_content_text
                 )
             )
@@ -113,7 +111,7 @@ class QuranAudioDownloadWorker(context: Context, params: WorkerParameters) : Cor
             .setProgress(if (percent == null) 0 else 100, percent ?: 0, false)
             .addAction(
                 R.drawable.ic_close,
-                localized.getString(R.string.download_notification_cancel_button_title),
+                applicationContext.getString(R.string.download_notification_cancel_button_title),
                 CancelAudioDownloadsReceiver.pendingIntent(applicationContext),
             )
             .build()

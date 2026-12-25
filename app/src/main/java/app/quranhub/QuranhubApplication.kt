@@ -2,6 +2,7 @@ package app.quranhub
 
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.app.Application
 import app.quranhub.core.common.image.GlideCacheFetcher
 import app.quranhub.core.common.util.LocaleUtils
@@ -15,6 +16,7 @@ import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.initialize
 import timber.log.Timber
+import java.util.Locale
 
 open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
 
@@ -54,6 +56,16 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(LocaleUtils.initAppLanguage(base))
+    }
+
+    @Volatile
+    private var localized: Resources? = null
+
+    // The base context keeps the language the process started in, and ViewModels read their texts from here.
+    override fun getResources(): Resources {
+        val current = localized ?: super.getResources()
+        if (current.configuration.locales[0] == Locale.getDefault()) return current
+        return LocaleUtils.initAppLanguage(baseContext).resources.also { localized = it }
     }
 
     companion object {
