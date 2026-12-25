@@ -256,7 +256,7 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `choosing the current app language does nothing`() =
+    fun `choosing the already stored app language changes nothing`() =
         runTest(mainDispatcherRule.dispatcher) {
             AppPreferencesManager.persistAppLangSetting(application, "fr")
             AppPreferencesManager.persistQuranTranslationBook(application, "book-1")
@@ -271,16 +271,14 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `KNOWN ISSUE choosing the language that is only the system default does not persist it`() =
+    fun `choosing the system language keeps it when the system language changes`() =
         runTest(mainDispatcherRule.dispatcher) {
-            // The state already shows English (the system default) so selecting it is a no-op:
-            // nothing is stored, and a later system language change flips the app language.
             val viewModel = createViewModel()
 
             viewModel.onAppLanguageSelected(english)
             Locale.setDefault(Locale.forLanguageTag("ar"))
 
-            assertEquals("ar", AppPreferencesManager.getAppLangSetting(application))
+            assertEquals("en", AppPreferencesManager.getAppLangSetting(application))
             viewModel.assertNoEvents(this)
         }
 

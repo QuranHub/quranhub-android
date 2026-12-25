@@ -181,17 +181,14 @@ class FirstTimeWizardViewModelTest {
         }
 
     @Test
-    fun `KNOWN ISSUE choosing the language that is only the system default does not persist it`() =
+    fun `choosing the system language keeps it when the system language changes`() =
         runTest(mainDispatcherRule.dispatcher) {
-            // With no stored language getAppLangSetting() already returns the system language (English),
-            // so selecting English looks like "no change": nothing is stored, and a later system
-            // language change flips the app language although the user chose English explicitly.
             val viewModel = createViewModel()
 
             viewModel.onAppLanguageSelected(english)
             Locale.setDefault(Locale.forLanguageTag("ar"))
 
-            assertEquals("ar", AppPreferencesManager.getAppLangSetting(application))
+            assertEquals("en", AppPreferencesManager.getAppLangSetting(application))
             viewModel.assertNoEvents(this)
         }
 

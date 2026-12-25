@@ -114,11 +114,16 @@ class AppPreferencesManagerTest {
 
     @Test
     fun `app language follows another supported system language`() {
-        // Not "in" (Indonesian): modern JVMs report it as "id", unlike Android, so it can't be
-        // exercised on the JVM.
         Locale.setDefault(Locale(Constants.Language.URDU_CODE))
 
         assertEquals("ur", AppPreferencesManager.getAppLangSetting(context))
+    }
+
+    @Test
+    fun `app language follows an Indonesian system language`() {
+        Locale.setDefault(Locale.forLanguageTag("id-ID"))
+
+        assertEquals("in", AppPreferencesManager.getAppLangSetting(context))
     }
 
     @Test
