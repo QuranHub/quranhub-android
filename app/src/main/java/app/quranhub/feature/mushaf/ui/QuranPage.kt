@@ -24,7 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -39,8 +39,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -123,8 +123,14 @@ fun QuranPage(
         val scrollState = rememberScrollState()
         val selected = selectedIndex?.let(ayaPoints::getOrNull)
         val previous = selectedIndex?.let { ayaPoints.getOrNull(it - 1) }
-        LaunchedEffect(geometry, imageSize) {
-            selected?.let { scrollState.scrollTo(geometry.scrollY(it)) }
+        var pressedIndex by remember(geometry) { mutableStateOf<Int?>(null) }
+        LaunchedEffect(geometry, imageSize, selected) {
+            // The reader sees the aya they pressed, and its menu is open.
+            if (selected != null && selectedIndex == pressedIndex) return@LaunchedEffect
+            pressedIndex = null
+            if (selected == null) return@LaunchedEffect
+            geometry.scrollToShow(selected, previous, scrollState.value, height, zoom)
+                ?.let { scrollState.animateScrollTo(it) }
         }
         when {
             status == PageImageStatus.Failed -> LoadFailed(Modifier.align(Alignment.Center))
@@ -135,7 +141,7 @@ fun QuranPage(
         val currentStatus by rememberUpdatedState(status)
         val currentOnTap by rememberUpdatedState(onTap)
         val currentOnLongPress by rememberUpdatedState(onLongPress)
-        var imageTop by remember { mutableIntStateOf(0) }
+        var image by remember { mutableStateOf<LayoutCoordinates?>(null) }
         Column(
             Modifier.fillMaxSize().verticalScroll(scrollState),
             verticalArrangement = Arrangement.Center,
@@ -145,13 +151,10 @@ fun QuranPage(
                     .graphicsLayer { scaleX = zoom; scaleY = zoom },
                 contentAlignment = Alignment.Center,
             ) {
-                val imageModifier = with(density) {
-                    if (imageSize == null) Modifier.fillMaxWidth().heightIn(min = viewportHeight)
-                    else Modifier.size(imageSize.width.toDp(), imageSize.height.toDp())
-                }
+                val imageModifier = with(density) { Modifier.size(imageSize.width.toDp(), imageSize.height.toDp()) }
                 Box(
                     imageModifier
-                        .onGloballyPositioned { imageTop = it.positionInWindow().y.toInt() }
+                        .onGloballyPositioned { image = it }
                         .pointerInput(geometry, imageSize) {
                             detectTapGestures(
                                 onTap = { currentOnTap() },
@@ -160,7 +163,11 @@ fun QuranPage(
                                     val points = currentPoints
                                     val index = geometry.hitTest(points, touch.x.toInt(), touch.y.toInt())
                                     val aya = index?.let(points::getOrNull)
-                                    currentOnLongPress(index, geometry.actionsMenuY(imageTop, aya))
+                                    val menuY = aya?.let(geometry::actionsMenuOffsetY) ?: 0
+                                    pressedIndex = index
+                                    currentOnLongPress(
+                                        index, image?.localToWindow(Offset(0f, menuY.toFloat()))?.y?.toInt() ?: 0
+                                    )
                                 },
                             )
                         },

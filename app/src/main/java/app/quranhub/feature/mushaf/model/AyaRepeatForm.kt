@@ -22,9 +22,9 @@ data class AyaRepeatForm(
         data class Invalid(@StringRes val message: Int) : Result
     }
 
-    val fromAyaInvalid: Boolean get() = exceeds(fromAya, fromSura)
+    val fromAyaInvalid: Boolean get() = isInvalid(fromAya, fromSura)
 
-    val toAyaInvalid: Boolean get() = exceeds(toAya, toSura)
+    val toAyaInvalid: Boolean get() = isInvalid(toAya, toSura)
 
     /** A new start sura starts at its first aya. */
     fun withFromSura(sura: Int) = copy(fromSura = sura, fromAya = "1")
@@ -51,8 +51,6 @@ data class AyaRepeatForm(
             fromSura > toSura -> Result.Invalid(R.string.invalid_repeat_interval)
             fromSura == toSura && from > to -> Result.Invalid(R.string.enter_valid_aya)
             else -> {
-                // Known issue: the aya repeat count is taken from the group repeat field; [ayaRepeat] is ignored.
-                val groupRepeat = groupRepeat.toIntOrNull()?.takeIf { it != 0 } ?: 1
                 Result.Valid(
                     RepeatModel(
                         fromSura = fromSura + 1,
@@ -61,24 +59,27 @@ data class AyaRepeatForm(
                         toSura = toSura + 1,
                         toAya = to,
                         toAyaId = ayaId(toSura, to),
-                        groupRepeatNum = groupRepeat,
-                        ayaRepeatNum = groupRepeat,
-                        delayTime = delay.toIntOrNull() ?: 1,
+                        groupRepeatNum = repeats(groupRepeat),
+                        ayaRepeatNum = repeats(ayaRepeat),
+                        delayTime = delay.toIntOrNull() ?: 0,
                     )
                 )
             }
         }
     }
 
-    private fun exceeds(aya: String, sura: Int) = (aya.toIntOrNull() ?: 0) > suraAyaCounts[sura]
+    /** An aya still to be typed isn't invalid yet. */
+    private fun isInvalid(aya: String, sura: Int) = aya.toIntOrNull()?.let { it !in 1..suraAyaCounts[sura] } ?: false
+
+    private fun repeats(text: String) = text.toIntOrNull()?.takeIf { it != 0 } ?: 1
 
     private fun ayaId(sura: Int, aya: Int) = aya + suraAyaCounts.take(sura).sum()
 
     private fun digits(text: String, max: Int) = text.filter(Char::isDigit).take(max)
 
     companion object {
-        private const val AYA_DIGITS = 3
-        private const val COUNT_DIGITS = 2
+        const val AYA_DIGITS = 3
+        const val COUNT_DIGITS = 2
 
         /** Repeats from [sura]'s [suraAya] to the sura's end, or the first aya when no aya is selected. */
         fun startingAt(suraAyaCounts: List<Int>, sura: Int?, suraAya: Int?): AyaRepeatForm =

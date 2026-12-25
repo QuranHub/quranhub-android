@@ -12,14 +12,16 @@ import app.quranhub.feature.mushaf.interactor.TafseerInteractorImp
 import app.quranhub.core.data.model.TafseerModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 class TafseerViewModel @JvmOverloads constructor(
     application: Application,
@@ -38,6 +40,8 @@ class TafseerViewModel @JvmOverloads constructor(
         val appLanguage: String = Constants.Language.ARABIC_CODE,
         val translationLanguage: String = Constants.Language.ARABIC_CODE,
         val suraPickerOpen: Boolean = false,
+        /** Whether the list still has to go to the opened aya. */
+        val scrollPending: Boolean = true,
     ) {
         val languageIndex: Int get() = Constants.Language.CODES.indexOf(translationLanguage)
 
@@ -52,10 +56,10 @@ class TafseerViewModel @JvmOverloads constructor(
         val visibleTafseers: List<IndexedValue<TafseerModel>>
             get() = tafseerItems.withIndex().filter { it.value.pureText.containsIgnoringCase(query) }
 
-        /** Where the opened aya is in the list; null while there is none, or when a search hides part of the list. */
+        /** Where the opened aya is in the list; null while there is none, once it was shown, or when a search hides part of the list. */
         val scrollIndex: Int?
             get() = when {
-                loading || tafseerItems.isEmpty() || query.isNotEmpty() -> null
+                !scrollPending || loading || tafseerItems.isEmpty() || query.isNotEmpty() -> null
                 ayaNumber <= tafseerItems.size -> (ayaNumber - 1).coerceAtLeast(0)
                 else -> 0
             }
@@ -86,9 +90,15 @@ class TafseerViewModel @JvmOverloads constructor(
 
     private var loadJob: Job? = null
 
+    init {
+        addCloseable(interactor)
+    }
+
     /** Takes the screen's arguments; a sura or book picked since, or restored after process death, wins. */
     fun start(suraName: String, suraNumber: Int, ayaNumber: Int, bookDbName: String?, bookName: String?) {
-        setSelectedBook(savedState[KEY_BOOK_DB_NAME] ?: bookDbName, savedState[KEY_BOOK_NAME] ?: bookName)
+        if (currentBookId != null) {
+            setSelectedBook(savedState[KEY_BOOK_DB_NAME] ?: bookDbName, savedState[KEY_BOOK_NAME] ?: bookName)
+        }
         val pickedSura: Int? = savedState[KEY_SURA_NUMBER]
         _uiState.update {
             it.copy(
@@ -102,12 +112,13 @@ class TafseerViewModel @JvmOverloads constructor(
     /** Re-reads the languages shown, which may have changed while the screen was away. */
     fun refreshLanguages() {
         val app = getApplication<Application>()
-        _uiState.update {
-            it.copy(
-                appLanguage = AppPreferencesManager.getAppLangSetting(app),
-                translationLanguage = AppPreferencesManager.getQuranTranslationLanguage(app),
-            )
-        }
+        _uiState.update { it.copy(appLanguage = AppPreferencesManager.getAppLangSetting(app)) }
+        showTranslationLanguage(AppPreferencesManager.getQuranTranslationLanguage(app))
+    }
+
+    /** The list is at the opened aya; from here on the reader scrolls. */
+    fun onListShown() {
+        _uiState.update { it.copy(scrollPending = false) }
     }
 
     fun onQueryChange(query: String) {
@@ -162,62 +173,45 @@ class TafseerViewModel @JvmOverloads constructor(
 
     fun onTranslationLanguageChanged(languageCode: String) {
         AppPreferencesManager.persistQuranTranslationLanguage(getApplication(), languageCode)
+        showTranslationLanguage(languageCode)
+    }
+
+    /** A new language forgets the picked book, which is in the old one. */
+    private fun showTranslationLanguage(languageCode: String) {
+        if (languageCode == currentLanguage) return
         currentLanguage = languageCode
-        _uiState.update { it.copy(translationLanguage = languageCode) }
+        currentBookId = null
+        bookDbName = null
+        _uiState.update { it.copy(translationLanguage = languageCode, bookName = null) }
+        if (loadedSuraNumber != UNSET_SURA_NUMBER) loadTafseers(loadedSuraNumber)
     }
 
     private fun loadTafseers(suraNumber: Int) {
         loadedSuraNumber = suraNumber
         loadJob?.cancel()
-        _uiState.update { it.copy(loading = true) }
+        _uiState.update { it.copy(loading = true, chooseBook = false, scrollPending = true) }
         loadJob = viewModelScope.launch {
-            if (currentBookId != null) {
-                loadBookTafseers(suraNumber)
-            } else if (currentLanguage == Constants.Language.ARABIC_CODE) {
-                loadDefaultTafseers(suraNumber)
-            } else {
-                _uiState.update { it.copy(loading = false, tafseerItems = emptyList(), chooseBook = true) }
+            val chooseBook = currentBookId == null && currentLanguage != Constants.Language.ARABIC_CODE
+            val items = if (chooseBook) emptyList() else readTafseers(suraNumber)
+            _uiState.update { it.copy(loading = false, tafseerItems = items, chooseBook = chooseBook) }
+            if (chooseBook) {
                 _tafseerEvents.send(TafseerEvent.NoDownloadedBooks)
+            } else if (items.isEmpty()) {
+                _tafseerEvents.send(TafseerEvent.DataLoadFailed)
             }
         }
     }
 
-    // get aya tafseer from the default book of the mushaf database ("EL-Meyser")
-    private suspend fun loadDefaultTafseers(suraNumber: Int) {
-        try {
-            emitTafseerItems(interactor.getSuraTafseers(suraNumber).first())
-        } catch (e: Exception) {
-            onLoadFailed()
-        }
-    }
-
-    private suspend fun loadBookTafseers(suraNumber: Int) {
-        try {
-            val ayasTafseer = interactor.getSuraTafseers(suraNumber).first()
-            interactor.initTranslationDB(bookDbName)
-            val translations = interactor.getSuraBookTafseers(suraNumber).first()
-            emitTafseerItems(
-                if (translations.isEmpty() || ayasTafseer.isEmpty()) {
-                    emptyList()
-                } else {
-                    TafseerModel.map(translations, ayasTafseer)
-                }
-            )
-        } catch (e: Exception) {
-            onLoadFailed()
-        }
-    }
-
-    private suspend fun emitTafseerItems(tafseerItems: List<TafseerModel>) {
-        _uiState.update { it.copy(loading = false, tafseerItems = tafseerItems) }
-        if (tafseerItems.isEmpty()) {
-            _tafseerEvents.send(TafseerEvent.DataLoadFailed)
-        }
-    }
-
-    private suspend fun onLoadFailed() {
-        _uiState.update { it.copy(loading = false) }
-        _tafseerEvents.send(TafseerEvent.DataLoadFailed)
+    /** The sura's tafsir from the picked book, or from the mushaf database's own ("Al-Muyassar") without one. */
+    private suspend fun readTafseers(suraNumber: Int): List<TafseerModel> = try {
+        val ayas = interactor.getSuraTafseers(suraNumber)
+        if (currentBookId == null) ayas
+        else TafseerModel.map(interactor.getSuraBookTafseers(checkNotNull(bookDbName), suraNumber), ayas)
+    } catch (e: Exception) {
+        // A read that was already running when its load was cancelled can still fail with its own error.
+        currentCoroutineContext().ensureActive()
+        Timber.e(e, "Can't read the tafsir of sura $suraNumber")
+        emptyList()
     }
 
     companion object {
