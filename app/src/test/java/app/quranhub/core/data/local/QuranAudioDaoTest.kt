@@ -7,6 +7,7 @@ import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.local.entity.ReciterRecitation
 import app.quranhub.core.data.model.SuraAudioCount
 import app.quranhub.testutil.InMemoryUserDatabaseRule
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -95,21 +96,24 @@ class QuranAudioDaoTest {
     }
 
     @Test
-    fun `downloaded ayas are counted per sura of that reciter and recitation`() = runTest {
+    fun `downloaded ayas are counted per reciter and sura of that recitation`() = runTest {
         dao.insert(
             audio(hafsHusary, 1, 1), audio(hafsHusary, 1, 2), audio(hafsHusary, 2, 1),
             audio(hafsMinshawi, 1, 3), audio(warshHusary, 114, 1)
         )
 
-        assertEquals(setOf(SuraAudioCount(1, 2), SuraAudioCount(2, 1)), dao.countAyasBySura(1, "husary").toSet())
-        assertEquals(listOf(SuraAudioCount(114, 1)), dao.countAyasBySura(2, "husary"))
+        assertEquals(
+            setOf(SuraAudioCount("husary", 1, 2), SuraAudioCount("husary", 2, 1), SuraAudioCount("minshawi", 1, 1)),
+            dao.countAyasBySura(1).first().toSet(),
+        )
+        assertEquals(listOf(SuraAudioCount("husary", 114, 1)), dao.countAyasBySura(2).first())
     }
 
     @Test
     fun `an aya with two rows counts once`() = runTest {
         dao.insert(audio(hafsHusary, 1, 1), audio(hafsHusary, 1, 1))
 
-        assertEquals(listOf(SuraAudioCount(1, 1)), dao.countAyasBySura(1, "husary"))
+        assertEquals(listOf(SuraAudioCount("husary", 1, 1)), dao.countAyasBySura(1).first())
     }
 
     @Test

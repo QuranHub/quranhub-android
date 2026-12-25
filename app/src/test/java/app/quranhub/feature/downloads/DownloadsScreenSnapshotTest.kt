@@ -9,7 +9,7 @@ import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.feature.downloads.DownloadsNavState.Companion.TAB_AUDIO
 import app.quranhub.feature.downloads.DownloadsNavState.Companion.TAB_QURAN_IMAGES
 import app.quranhub.feature.downloads.model.DisplayableDownload
-import app.quranhub.feature.downloads.viewmodel.BaseDownloadsViewModel.DownloadsUiState
+import app.quranhub.feature.downloads.viewmodel.DownloadsUiState
 import app.quranhub.feature.downloads.viewmodel.DownloadsQuranImagesViewModel.QuranImagesUiState
 import app.quranhub.testutil.ArabicRtl
 import app.quranhub.testutil.RightToLeft
@@ -20,34 +20,40 @@ import org.junit.Test
 private val Recitations = DownloadsUiState(
     loading = false,
     downloads = listOf(
-        DisplayableDownload("Hafs from Asim", "1 reciters", true, true),
-        DisplayableDownload("Warsh from Nafi'", "0 reciters", true, false),
+        DisplayableDownload(0, "Hafs from Asim", 1, isDownloadable = true, isDeletable = true),
+        DisplayableDownload(1, "Warsh from Nafi'", 0, isDownloadable = true, isDeletable = false),
     ),
 )
 
 private val Reciters = DownloadsUiState(
     loading = false,
     downloads = listOf(
-        DisplayableDownload("Mishary bin Rashid Alafasy", "2 suras", true, true),
-        DisplayableDownload("Maher Al Muaiqly", "0 suras", true, false),
-        DisplayableDownload("Mahmoud Khalil Al-Husary", "114 suras", false, true),
+        DisplayableDownload("a", "Mishary bin Rashid Alafasy", 2, isDownloadable = true, isDeletable = true),
+        DisplayableDownload("b", "Maher Al Muaiqly", 0, isDownloadable = true, isDeletable = false),
+        DisplayableDownload("c", "Mahmoud Khalil Al-Husary", 114, isDownloadable = false, isDeletable = true),
     ),
 )
 
 private val Suras = DownloadsUiState(
     loading = false,
     downloads = listOf(
-        DisplayableDownload("Al-Fatihah", null, false, true),
-        DisplayableDownload("Al-Baqarah", null, true, false),
-        DisplayableDownload("Al 'Imran", null, true, false),
+        DisplayableDownload(1, "Al-Fatihah", null, isDownloadable = false, isDeletable = true),
+        DisplayableDownload(2, "Al-Baqarah", null, isDownloadable = true, isDeletable = false),
+        DisplayableDownload(3, "Al 'Imran", null, isDownloadable = true, isDeletable = false),
     ),
 )
 
-private val Loading = DownloadsUiState()
-private val Empty = DownloadsUiState(loading = false)
+/** JDKs differ in the digits of Arabic numbers, and Arabic words the counts one and two without any. */
+private fun <Id : Any> DownloadsUiState<Id>.withoutDigits() =
+    copy(downloads = downloads.mapIndexed { index, download ->
+        download.copy(downloadedCount = index % 2 + 1, isDeletable = true)
+    })
 
-private fun Paparazzi.snapshotList(
-    state: DownloadsUiState,
+private val Loading = DownloadsUiState<Int>()
+private val Empty = DownloadsUiState<Int>(loading = false)
+
+private fun <Id : Any> Paparazzi.snapshotList(
+    state: DownloadsUiState<Id>,
     description: Int,
     editable: Boolean = false,
     rtl: Boolean = false,
@@ -56,6 +62,9 @@ private fun Paparazzi.snapshotList(
         DownloadsListScreen(
             state = state,
             description = stringResource(description),
+            downloadedAmount =
+                if (description == R.string.description_manage_recitations_downloads) R.plurals.downloaded_reciters_num
+                else R.plurals.downloaded_amount_suras,
             editable = editable,
             onItemClick = {},
             onActionClick = {},
@@ -160,12 +169,12 @@ class DownloadsScreenArabicSnapshotTest {
 
     @Test
     fun `recitations content in Arabic`() = paparazzi.snapshotList(
-        Recitations, R.string.description_manage_recitations_downloads, rtl = true
+        Recitations.withoutDigits(), R.string.description_manage_recitations_downloads, rtl = true
     )
 
     @Test
     fun `reciters content in edit mode in Arabic`() = paparazzi.snapshotList(
-        Reciters, R.string.description_manage_reciters_downloads, editable = true, rtl = true
+        Reciters.withoutDigits(), R.string.description_manage_reciters_downloads, editable = true, rtl = true
     )
 
     @Test

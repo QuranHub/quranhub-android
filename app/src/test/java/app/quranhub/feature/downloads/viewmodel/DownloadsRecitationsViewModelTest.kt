@@ -1,19 +1,18 @@
 package app.quranhub.feature.downloads.viewmodel
 
 import app.quranhub.R
-import app.quranhub.core.data.Constants
+import app.quranhub.feature.downloads.model.DisplayableDownload
 import app.quranhub.testutil.FakeAudioDownloadsStore
 import app.quranhub.testutil.FakeQuranAudioDeletion
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -24,125 +23,85 @@ class DownloadsRecitationsViewModelTest {
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val application = fakeApplication(
-        strings = mapOf(
-            R.string.hafs_recitation to "Hafs",
-            R.string.warsh_recitation to "Warsh",
-            R.string.downloaded_reciters_num to "%d reciters"
-        )
+        strings = mapOf(R.string.hafs_recitation to "Hafs", R.string.warsh_recitation to "Warsh")
     )
     private val store = FakeAudioDownloadsStore()
     private val deletion = FakeQuranAudioDeletion()
 
-    private fun TestScope.createViewModel(): DownloadsRecitationsViewModel {
-        val viewModel = DownloadsRecitationsViewModel(application, store, deletion, mainDispatcherRule.dispatcher)
+    private fun createViewModel() =
+        DownloadsRecitationsViewModel(application, store, deletion, mainDispatcherRule.dispatcher)
+
+    /** A ViewModel whose list is on screen. */
+    private fun TestScope.shownViewModel() = createViewModel().also {
+        it.uiState.launchIn(backgroundScope)
         runCurrent()
-        return viewModel
     }
 
     @Test
-    fun `the state is loading until the list is loaded`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = DownloadsRecitationsViewModel(application, store, deletion, mainDispatcherRule.dispatcher)
-
-            assertTrue(viewModel.uiState.value.loading)
-        }
+    fun `the state is loading until the list is loaded`() {
+        assertEquals(DownloadsUiState<Int>(), createViewModel().uiState.value)
+    }
 
     @Test
-    fun `every recitation is listed by name in recitation order`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-
-            assertFalse(viewModel.uiState.value.loading)
-            assertEquals(listOf("Hafs", "Warsh"), viewModel.uiState.value.downloads.map { it.name })
-            assertEquals(Constants.Recitation.NAMES_STR_IDS.size, viewModel.uiState.value.downloads.size)
-        }
-
-    @Test
-    fun `a recitation without downloads is downloadable and not deletable`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val first = createViewModel().uiState.value.downloads.first()
-
-            assertEquals("0 reciters", first.downloadedAmount)
-            assertTrue(first.isDownloadable)
-            assertFalse(first.isDeletable)
-        }
+    fun `a recitation without downloads is downloadable and not deletable`() = runTest(mainDispatcherRule.dispatcher) {
+        assertEquals(
+            DownloadsUiState(
+                loading = false,
+                downloads = listOf(
+                    DisplayableDownload(0, "Hafs", downloadedCount = 0, isDownloadable = true, isDeletable = false),
+                    DisplayableDownload(1, "Warsh", downloadedCount = 0, isDownloadable = true, isDeletable = false),
+                ),
+            ),
+            shownViewModel().uiState.value,
+        )
+    }
 
     @Test
-    fun `a recitation with downloaded reciters shows their number and is deletable`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            store.downloadedRecitersCounts[1] = 3
+    fun `a recitation counts its reciters with audio and is deletable`() = runTest(mainDispatcherRule.dispatcher) {
+        store.setSuras(1, "a", complete = 1..3)
+        store.setSuras(1, "b", partial = listOf(2))
 
-            val downloads = createViewModel().uiState.value.downloads
+        val warsh = shownViewModel().uiState.value.downloads[1]
 
-            assertEquals("0 reciters", downloads[0].downloadedAmount)
-            assertFalse(downloads[0].isDeletable)
-            assertEquals("3 reciters", downloads[1].downloadedAmount)
-            assertTrue(downloads[1].isDeletable)
-            assertTrue(downloads[1].isDownloadable)
-        }
+        assertEquals(
+            DisplayableDownload(1, "Warsh", downloadedCount = 2, isDownloadable = true, isDeletable = true), warsh
+        )
+    }
 
     @Test
-    fun `deleting a recitation deletes it and refreshes the list`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            store.downloadedRecitersCounts[0] = 2
-            deletion.onDelete = { store.downloadedRecitersCounts[0] = 0 }
-            val viewModel = createViewModel()
-            assertTrue(viewModel.uiState.value.downloads[0].isDeletable)
+    fun `the list follows the downloads`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = shownViewModel()
 
-            viewModel.deleteRecitation(0)
-            runCurrent()
+        store.setSuras(0, "a", complete = listOf(1))
+        runCurrent()
 
-            assertEquals(listOf("recitation:0"), deletion.calls)
-            assertFalse(viewModel.uiState.value.downloads[0].isDeletable)
-            assertEquals("0 reciters", viewModel.uiState.value.downloads[0].downloadedAmount)
-        }
+        assertEquals(listOf(1, 0), viewModel.uiState.value.downloads.map { it.downloadedCount })
+    }
 
     @Test
-    fun `deleting targets the given recitation only`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
+    fun `downloads that can't be read leave the list empty`() = runTest(mainDispatcherRule.dispatcher) {
+        store.failure = IllegalStateException("db closed")
 
-            viewModel.deleteRecitation(1)
-            runCurrent()
-
-            assertEquals(listOf("recitation:1"), deletion.calls)
-        }
+        assertEquals(DownloadsUiState<Int>(loading = false), shownViewModel().uiState.value)
+    }
 
     @Test
-    fun `a failing delete is swallowed and the list is not refreshed`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            store.downloadedRecitersCounts[0] = 2
-            deletion.failure = IllegalStateException("io error")
-            val viewModel = createViewModel()
-            store.downloadedRecitersCounts[0] = 5
+    fun `deleting a recitation deletes only its audio`() = runTest(mainDispatcherRule.dispatcher) {
+        createViewModel().deleteRecitation(1)
+        runCurrent()
 
-            viewModel.deleteRecitation(0)
-            runCurrent()
-
-            assertEquals("2 reciters", viewModel.uiState.value.downloads[0].downloadedAmount)
-        }
+        assertEquals(listOf("recitation:1"), deletion.calls)
+    }
 
     @Test
-    fun `a failing load shows an empty list`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            store.failOnCounts = IllegalStateException("db closed")
+    fun `a delete that fails leaves the list as it is`() = runTest(mainDispatcherRule.dispatcher) {
+        store.setSuras(0, "a", complete = listOf(1))
+        deletion.failure = IllegalStateException("io error")
+        val viewModel = shownViewModel()
 
-            val viewModel = createViewModel()
+        viewModel.deleteRecitation(0)
+        runCurrent()
 
-            assertFalse(viewModel.uiState.value.loading)
-            assertTrue(viewModel.uiState.value.downloads.isEmpty())
-        }
-
-    @Test
-    fun `refresh picks up newly downloaded reciters`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createViewModel()
-            store.downloadedRecitersCounts[0] = 1
-
-            viewModel.refresh()
-            runCurrent()
-
-            assertEquals("1 reciters", viewModel.uiState.value.downloads[0].downloadedAmount)
-            assertTrue(viewModel.uiState.value.downloads[0].isDeletable)
-        }
+        assertEquals(listOf(true, false), viewModel.uiState.value.downloads.map { it.isDeletable })
+    }
 }
