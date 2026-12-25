@@ -34,7 +34,7 @@ class ForgetMissingDownloadsTest {
     @Before
     fun seedDownloads() = runTest {
         database.insertRecitations()
-        db.reciterDao.insert(Reciter("husary", "Husary", "Egypt", "u1"))
+        db.reciterDao.save(listOf(Reciter("husary", "Husary", "Egypt", "u1")))
         db.reciterRecitationDao.insert(ReciterRecitation(id = 1, recitationId = 1, reciterId = "husary"))
         db.quranAudioDao.insert(QuranAudio(page = 1, sura = 1, aya = 1, ayaId = 1, filePath = "/1.mp3", sheikhRecitationId = 1))
         db.translationBookDao.insert(book("en1"))

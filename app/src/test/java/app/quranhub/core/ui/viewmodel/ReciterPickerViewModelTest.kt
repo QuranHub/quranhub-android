@@ -143,6 +143,22 @@ class ReciterPickerViewModelTest {
         }
 
     @Test
+    fun `the listed reciters are stored with their localized details`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedRemote(model("a", en = "Alafasy"), model("b", en = "Husary"))
+
+            createViewModel()
+
+            assertEquals(
+                listOf(
+                    Reciter("a", "Alafasy", "Nation a", "https://audio/a"),
+                    Reciter("b", "Husary", "Nation b", "https://audio/b"),
+                ),
+                store.savedReciters
+            )
+        }
+
+    @Test
     fun `an empty remote list emits NoReciters`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel()
@@ -272,39 +288,8 @@ class ReciterPickerViewModelTest {
 
                 expectNoEvents()
             }
-            assertTrue(store.insertedReciters.isEmpty())
             assertNull(AppPreferencesManager.getReciterSheikhSetting(preferences))
             assertFalse(viewModel.uiState.value.isSelectEnabled)
-        }
-
-    @Test
-    fun `select stores a reciter that is missing from the database with its localized details`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            seedRemote(model("a", en = "Alafasy"))
-            val viewModel = createViewModel()
-            viewModel.onReciterClicked(0)
-
-            viewModel.onSelectClicked()
-            runCurrent()
-
-            assertEquals(
-                listOf(Reciter("a", "Alafasy", "Nation a", "https://audio/a")),
-                store.insertedReciters
-            )
-        }
-
-    @Test
-    fun `select does not insert a reciter that is already in the database`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            seedRemote(model("a"))
-            store.storedReciters["a"] = Reciter("a", "Old", "Old", "old")
-            val viewModel = createViewModel()
-            viewModel.onReciterClicked(0)
-
-            viewModel.onSelectClicked()
-            runCurrent()
-
-            assertTrue(store.insertedReciters.isEmpty())
         }
 
     @Test
@@ -378,30 +363,10 @@ class ReciterPickerViewModelTest {
         }
 
     @Test
-    fun `a failure while saving re-enables select and emits no event`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            seedRemote(model("a"))
-            store.failOnInsert = IllegalStateException("disk full")
-            val viewModel = createViewModel()
-            viewModel.onReciterClicked(0)
-
-            viewModel.events.test {
-                viewModel.onSelectClicked()
-                runCurrent()
-
-                expectNoEvents()
-            }
-            assertTrue(viewModel.uiState.value.isSelectEnabled)
-            assertNull(AppPreferencesManager.getReciterSheikhSetting(preferences))
-        }
-
-    @Test
-    fun `a reciter chosen from the local fallback is selected without re-inserting it`() =
+    fun `a reciter chosen from the local fallback is selected`() =
         runTest(mainDispatcherRule.dispatcher) {
             remote.failure = IllegalStateException("offline")
-            val local = Reciter("l1", "Local One", "Nation", "url1")
-            store.recitersByRecitation[0] = listOf(local)
-            store.storedReciters["l1"] = local
+            store.recitersByRecitation[0] = listOf(Reciter("l1", "Local One", "Nation", "url1"))
             val viewModel = createViewModel()
             viewModel.onReciterClicked(0)
 
@@ -412,7 +377,6 @@ class ReciterPickerViewModelTest {
                 val event = awaitItem() as ReciterPickerEvent.ReciterSelected
                 assertEquals("l1", event.reciterModel.id)
             }
-            assertTrue(store.insertedReciters.isEmpty())
             assertEquals("l1", AppPreferencesManager.getReciterSheikhSetting(preferences))
         }
 

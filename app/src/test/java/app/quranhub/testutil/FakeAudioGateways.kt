@@ -1,13 +1,14 @@
 package app.quranhub.testutil
 
 import android.app.Application
+import app.quranhub.core.data.download.QuranAudioDownloads
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.model.ReciterModel
 import app.quranhub.core.data.repository.RemoteReciters
 import app.quranhub.core.data.util.AudioDownloadsStore
 import app.quranhub.core.data.util.QuranAudioDeletion
-import app.quranhub.core.data.util.QuranAudioDownloads
 import io.mockk.every
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * [fakeApplication] whose `getSharedPreferences` is backed by [preferences], so both resource
@@ -23,68 +24,51 @@ fun fakeApplicationWithPreferences(
     }
 }
 
-/** In-memory [AudioDownloadsStore] with call records and failure hooks. */
+/** In-memory [AudioDownloadsStore] with failure hooks. */
 class FakeAudioDownloadsStore : AudioDownloadsStore {
     /** Reciters returned by [recitersForRecitation], per recitation id. */
     val recitersByRecitation = mutableMapOf<Int, List<Reciter>>()
 
-    /** Reciters "stored" in the DB (looked up by [reciterById]). */
-    val storedReciters = mutableMapOf<String, Reciter>()
-    val insertedReciters = mutableListOf<Reciter>()
+    val savedReciters = mutableListOf<Reciter>()
 
-    /** Downloaded sura ids per (recitation id, reciter id). */
+    /** Completely downloaded sura ids per (recitation id, reciter id). */
     val downloadedSuras = mutableMapOf<Pair<Int, String>, List<Int>>()
+
+    /** Ids of suras that miss some ayas, per (recitation id, reciter id). */
+    val partialSuras = mutableMapOf<Pair<Int, String>, List<Int>>()
     val downloadedRecitersCounts = mutableMapOf<Int, Int>()
 
-    var failOnRecitersForRecitation: Exception? = null
-    var failOnInsert: Exception? = null
     var failOnCounts: Exception? = null
 
-    override suspend fun recitersForRecitation(recitationId: Int): List<Reciter> {
-        failOnRecitersForRecitation?.let { throw it }
-        return recitersByRecitation[recitationId].orEmpty()
+    override suspend fun recitersForRecitation(recitationId: Int): List<Reciter> =
+        recitersByRecitation[recitationId].orEmpty()
+
+    override suspend fun saveReciters(reciters: List<Reciter>) {
+        savedReciters += reciters
     }
 
-    override suspend fun reciterById(reciterId: String): Reciter? = storedReciters[reciterId]
-
-    override suspend fun insertReciter(reciter: Reciter) {
-        failOnInsert?.let { throw it }
-        insertedReciters += reciter
-        storedReciters[reciter.id] = reciter
+    override suspend fun downloadedSuras(recitationId: Int, reciterId: String): Map<Int, Boolean> {
+        val key = recitationId to reciterId
+        return downloadedSuras[key].orEmpty().associateWith { true } + partialSuras[key].orEmpty().associateWith { false }
     }
-
-    override suspend fun downloadedSuraIds(recitationId: Int, reciterId: String): List<Int> =
-        downloadedSuras[recitationId to reciterId].orEmpty()
 
     override suspend fun downloadedRecitersCount(recitationId: Int): Int {
         failOnCounts?.let { throw it }
         return downloadedRecitersCounts[recitationId] ?: 0
     }
-
-    override suspend fun hasDownloadedAudio(recitationId: Int, reciterId: String, suraId: Int): Boolean =
-        suraId in downloadedSuras[recitationId to reciterId].orEmpty()
 }
 
-/** Records the calls in order; each can be made to fail. */
+/** Records the downloads in order, unless [failure] is set. */
 class FakeQuranAudioDownloads : QuranAudioDownloads {
-    /** `register:<recitation>:<reciter>`, `sura:<recitation>:<reciter>:<sura>`, `quran:<recitation>:<reciter>`. */
+    /** `sura:<recitation>:<reciter>:<sura>` or `quran:<recitation>:<reciter>`. */
     val calls = mutableListOf<String>()
-    var failOnRegister: Exception? = null
-    var failOnDownload: Exception? = null
+    var failure: Exception? = null
 
-    override suspend fun registerReciterRecitation(recitationId: Int, reciterId: String) {
-        failOnRegister?.let { throw it }
-        calls += "register:$recitationId:$reciterId"
-    }
+    override val finished = MutableSharedFlow<Unit>()
 
-    override fun downloadSura(recitationId: Int, reciterId: String, suraId: Int) {
-        failOnDownload?.let { throw it }
-        calls += "sura:$recitationId:$reciterId:$suraId"
-    }
-
-    override fun downloadQuran(recitationId: Int, reciterId: String) {
-        failOnDownload?.let { throw it }
-        calls += "quran:$recitationId:$reciterId"
+    override suspend fun download(recitationId: Int, reciterId: String, suraId: Int?) {
+        failure?.let { throw it }
+        calls += if (suraId == null) "quran:$recitationId:$reciterId" else "sura:$recitationId:$reciterId:$suraId"
     }
 }
 

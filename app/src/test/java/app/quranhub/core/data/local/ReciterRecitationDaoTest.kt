@@ -28,20 +28,15 @@ class ReciterRecitationDaoTest {
     @Before
     fun seedReferenceData() = runTest {
         database.insertRecitations()
-        reciterDao.insert(husary, minshawi)
+        reciterDao.save(listOf(husary, minshawi))
     }
 
     /** Pairs: husary reads Hafs and Warsh, minshawi reads Hafs only. Returns the generated ids. */
-    private suspend fun linkReciters(): Triple<Int, Int, Int> {
-        dao.insert(ReciterRecitation(recitationId = 1, reciterId = "husary"))
-        dao.insert(ReciterRecitation(recitationId = 2, reciterId = "husary"))
-        dao.insert(ReciterRecitation(recitationId = 1, reciterId = "minshawi"))
-        return Triple(
-            dao.getSheikhRecitationId(1, "husary"),
-            dao.getSheikhRecitationId(2, "husary"),
-            dao.getSheikhRecitationId(1, "minshawi")
-        )
-    }
+    private suspend fun linkReciters(): Triple<Int, Int, Int> = Triple(
+        dao.insert(ReciterRecitation(recitationId = 1, reciterId = "husary")).toInt(),
+        dao.insert(ReciterRecitation(recitationId = 2, reciterId = "husary")).toInt(),
+        dao.insert(ReciterRecitation(recitationId = 1, reciterId = "minshawi")).toInt(),
+    )
 
     private fun audio(sheikhRecitationId: Int, sura: Int, aya: Int) = QuranAudio(
         page = 1, sura = sura, aya = aya, ayaId = sura * 1000 + aya,
@@ -56,6 +51,22 @@ class ReciterRecitationDaoTest {
 
         assertEquals(1, found?.recitationId)
         assertEquals("minshawi", found?.reciterId)
+    }
+
+    @Test
+    fun `getOrInsert returns the stored pair`() = runTest {
+        val (_, _, hafsMinshawi) = linkReciters()
+
+        assertEquals(hafsMinshawi, dao.getOrInsert(1, "minshawi"))
+    }
+
+    @Test
+    fun `getOrInsert adds a pair that isn't stored`() = runTest {
+        linkReciters()
+
+        val id = dao.getOrInsert(2, "minshawi")
+
+        assertEquals(id, dao[2, "minshawi"]?.id)
     }
 
     @Test
@@ -101,29 +112,6 @@ class ReciterRecitationDaoTest {
     }
 
     @Test
-    fun `downloaded suras of a reciter are listed once each and only for that recitation`() = runTest {
-        val (hafsHusary, warshHusary, _) = linkReciters()
-        audioDao.insert(
-            audio(hafsHusary, sura = 1, aya = 1), audio(hafsHusary, sura = 1, aya = 2),
-            audio(hafsHusary, sura = 2, aya = 1),
-            audio(warshHusary, sura = 114, aya = 1)
-        )
-
-        assertEquals(setOf(1, 2), dao.getSurasIdsForReciterInRecitation(1, "husary").toSet())
-        assertEquals(2, dao.getSurasIdsForReciterInRecitation(1, "husary").size)
-        assertEquals(listOf(114), dao.getSurasIdsForReciterInRecitation(2, "husary"))
-    }
-
-    @Test
-    fun `downloaded suras of one reciter do not include another reciter's suras`() = runTest {
-        val (hafsHusary, _, hafsMinshawi) = linkReciters()
-        audioDao.insert(audio(hafsHusary, sura = 1, aya = 1), audio(hafsMinshawi, sura = 2, aya = 1))
-
-        assertEquals(listOf(1), dao.getSurasIdsForReciterInRecitation(1, "husary"))
-        assertEquals(listOf(2), dao.getSurasIdsForReciterInRecitation(1, "minshawi"))
-    }
-
-    @Test
     fun `deleting a pair by recitation and reciter keeps the other pairs`() = runTest {
         linkReciters()
 
@@ -161,9 +149,20 @@ class ReciterRecitationDaoTest {
     }
 
     @Test
-    fun `getSheikhRecitationId is 0 when the pair does not exist`() = runTest {
-        linkReciters()
+    fun `an inserted pair is found by the id that insert returns`() = runTest {
+        val (_, warshHusary, _) = linkReciters()
 
-        assertEquals(0, dao.getSheikhRecitationId(2, "minshawi"))
+        assertEquals(ReciterRecitation(warshHusary, 2, "husary"), dao.findById(warshHusary))
+    }
+
+    @Test
+    fun `saving a stored reciter again updates it and keeps its audio`() = runTest {
+        val (hafsHusary, _, _) = linkReciters()
+        audioDao.insert(audio(hafsHusary, sura = 1, aya = 1))
+
+        reciterDao.save(listOf(husary.copy(name = "الحصري")))
+
+        assertEquals("الحصري", reciterDao.getById("husary")?.name)
+        assertEquals(1, audioDao.getForSura(1, "husary", 1).size)
     }
 }

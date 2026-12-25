@@ -50,7 +50,7 @@ class AudioDownloadAmountViewModelTest {
         runTest(mainDispatcherRule.dispatcher) {
             startDownload()
 
-            assertEquals(listOf("register:1:sheikh-1", "sura:1:sheikh-1:18"), downloads.calls)
+            assertEquals(listOf("sura:1:sheikh-1:18"), downloads.calls)
         }
 
     @Test
@@ -60,7 +60,7 @@ class AudioDownloadAmountViewModelTest {
             startDownload()
 
             assertEquals(36, viewModel.uiState.value.suraId)
-            assertEquals(listOf("register:1:sheikh-1", "sura:1:sheikh-1:36"), downloads.calls)
+            assertEquals(listOf("sura:1:sheikh-1:36"), downloads.calls)
         }
 
     @Test
@@ -69,7 +69,7 @@ class AudioDownloadAmountViewModelTest {
             viewModel.onDownloadAllOptionSelected()
             startDownload()
 
-            assertEquals(listOf("register:1:sheikh-1", "quran:1:sheikh-1"), downloads.calls)
+            assertEquals(listOf("quran:1:sheikh-1"), downloads.calls)
         }
 
     @Test
@@ -89,7 +89,7 @@ class AudioDownloadAmountViewModelTest {
             viewModel.onSuraSelected(2)
             startDownload()
 
-            assertEquals(listOf("register:1:sheikh-1", "sura:1:sheikh-1:2"), downloads.calls)
+            assertEquals(listOf("sura:1:sheikh-1:2"), downloads.calls)
         }
 
     @Test
@@ -102,7 +102,7 @@ class AudioDownloadAmountViewModelTest {
             startDownload()
 
             assertEquals(55, viewModel.uiState.value.suraId)
-            assertEquals(listOf("register:1:sheikh-1", "sura:1:sheikh-1:55"), downloads.calls)
+            assertEquals(listOf("sura:1:sheikh-1:55"), downloads.calls)
         }
 
     @Test
@@ -131,38 +131,9 @@ class AudioDownloadAmountViewModelTest {
         }
 
     @Test
-    fun `a failing registration starts no download and emits no event`() =
+    fun `a download that can't be queued emits no event`() =
         runTest(mainDispatcherRule.dispatcher) {
-            downloads.failOnRegister = IllegalStateException("db closed")
-
-            viewModel.events.test {
-                viewModel.startDownload()
-                runCurrent()
-
-                expectNoEvents()
-            }
-            assertEquals(emptyList<String>(), downloads.calls)
-        }
-
-    @Test
-    fun `a failing sura download is swallowed and emits no event`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            downloads.failOnDownload = IllegalStateException("service unavailable")
-
-            viewModel.events.test {
-                viewModel.startDownload()
-                runCurrent()
-
-                expectNoEvents()
-            }
-            assertEquals(listOf("register:1:sheikh-1"), downloads.calls)
-        }
-
-    @Test
-    fun `a failing whole Quran download is swallowed and emits no event`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            viewModel.onDownloadAllOptionSelected()
-            downloads.failOnDownload = IllegalStateException("service unavailable")
+            downloads.failure = IllegalStateException("db closed")
 
             viewModel.events.test {
                 viewModel.startDownload()

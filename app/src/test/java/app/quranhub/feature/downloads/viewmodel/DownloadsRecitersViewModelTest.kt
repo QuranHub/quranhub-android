@@ -8,7 +8,6 @@ import app.quranhub.core.data.model.ReciterModel
 import app.quranhub.feature.downloads.viewmodel.BaseDownloadsViewModel.DownloadsEvent
 import app.quranhub.testutil.FakeAudioDownloadsStore
 import app.quranhub.testutil.FakeQuranAudioDeletion
-import app.quranhub.testutil.FakeQuranAudioDownloads
 import app.quranhub.testutil.FakeRemoteReciters
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
@@ -41,7 +40,6 @@ class DownloadsRecitersViewModelTest {
     private val remote = FakeRemoteReciters()
     private val store = FakeAudioDownloadsStore()
     private val deletion = FakeQuranAudioDeletion()
-    private val downloads = FakeQuranAudioDownloads()
 
     private val hafsKey = Constants.Recitation.keyForRecitation(0)
 
@@ -69,7 +67,7 @@ class DownloadsRecitersViewModelTest {
 
     private fun TestScope.createViewModel(recitationId: Int = 0): DownloadsRecitersViewModel {
         val viewModel = DownloadsRecitersViewModel(
-            application, recitationId, remote, store, deletion, downloads, mainDispatcherRule.dispatcher
+            application, recitationId, remote, store, deletion, mainDispatcherRule.dispatcher
         )
         runCurrent()
         return viewModel
@@ -83,7 +81,7 @@ class DownloadsRecitersViewModelTest {
     fun `the state is loading until the list is loaded`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = DownloadsRecitersViewModel(
-                application, 0, remote, store, deletion, downloads, mainDispatcherRule.dispatcher
+                application, 0, remote, store, deletion, mainDispatcherRule.dispatcher
             )
 
             assertTrue(viewModel.uiState.value.loading)
@@ -162,6 +160,19 @@ class DownloadsRecitersViewModelTest {
         }
 
     @Test
+    fun `a reciter whose 114th sura misses some ayas is still downloadable`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedRemote("a")
+            store.downloadedSuras[0 to "a"] = (1..113).toList()
+            store.partialSuras[0 to "a"] = listOf(114)
+
+            val item = createViewModel().items().single()
+
+            assertEquals("114 suras", item.downloadedAmount)
+            assertTrue(item.isDownloadable)
+        }
+
+    @Test
     fun `each reciter gets its own downloaded amount`() =
         runTest(mainDispatcherRule.dispatcher) {
             seedRemote("a", "b")
@@ -183,6 +194,16 @@ class DownloadsRecitersViewModelTest {
             val item = createViewModel(recitationId = 1).items().single()
 
             assertEquals("1 suras", item.downloadedAmount)
+        }
+
+    @Test
+    fun `the listed reciters are stored`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            seedRemote("a", "b")
+
+            createViewModel()
+
+            assertEquals(listOf(reciter("a"), reciter("b")), store.savedReciters)
         }
 
     // endregion
@@ -285,7 +306,7 @@ class DownloadsRecitersViewModelTest {
     // region download item
 
     @Test
-    fun `downloading an item registers the reciter and opens the amount dialog`() =
+    fun `downloading an item opens the amount dialog`() =
         runTest(mainDispatcherRule.dispatcher) {
             seedRemote("a", "b")
             val viewModel = createViewModel()
@@ -297,7 +318,6 @@ class DownloadsRecitersViewModelTest {
                 assertEquals(DownloadsEvent.OpenAudioDownloadAmountDialog(0, "b"), awaitItem())
                 expectNoEvents()
             }
-            assertEquals(listOf("register:0:b"), downloads.calls)
         }
 
     @Test
@@ -312,63 +332,6 @@ class DownloadsRecitersViewModelTest {
 
                 assertEquals(DownloadsEvent.OpenAudioDownloadAmountDialog(1, "w"), awaitItem())
             }
-            assertEquals(listOf("register:1:w"), downloads.calls)
-        }
-
-    @Test
-    fun `downloading an item inserts the reciter into the database when it is missing`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            seedRemote("a")
-            val viewModel = createViewModel()
-
-            viewModel.onDownloadItem(0)
-            runCurrent()
-
-            assertEquals(listOf(reciter("a")), store.insertedReciters)
-        }
-
-    @Test
-    fun `downloading an item does not insert a reciter that is already stored`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            seedRemote("a")
-            store.storedReciters["a"] = reciter("a")
-            val viewModel = createViewModel()
-
-            viewModel.onDownloadItem(0)
-            runCurrent()
-
-            assertTrue(store.insertedReciters.isEmpty())
-        }
-
-    @Test
-    fun `a failing registration emits no event`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            seedRemote("a")
-            downloads.failOnRegister = IllegalStateException("db closed")
-            val viewModel = createViewModel()
-
-            viewModel.events.test {
-                viewModel.onDownloadItem(0)
-                runCurrent()
-
-                expectNoEvents()
-            }
-        }
-
-    @Test
-    fun `a failing reciter insert registers nothing and emits no event`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            seedRemote("a")
-            store.failOnInsert = IllegalStateException("disk full")
-            val viewModel = createViewModel()
-
-            viewModel.events.test {
-                viewModel.onDownloadItem(0)
-                runCurrent()
-
-                expectNoEvents()
-            }
-            assertTrue(downloads.calls.isEmpty())
         }
 
     @Test
