@@ -32,7 +32,7 @@ class SuraIndexModelMapperTest {
     @Before
     fun saveDefaultLocale() {
         originalLocale = Locale.getDefault()
-        Locale.setDefault(Locale("en"))
+        Locale.setDefault(Locale.forLanguageTag("en"))
     }
 
     @After
@@ -75,7 +75,7 @@ class SuraIndexModelMapperTest {
 
     @Test
     fun `numeric columns use arabic-indic digits when the app language is arabic`() {
-        Locale.setDefault(Locale("ar"))
+        Locale.setDefault(Locale.forLanguageTag("ar"))
 
         val mapped = SuraIndexModelMapper.mapToString(baqarah, context)
 
@@ -89,7 +89,7 @@ class SuraIndexModelMapperTest {
 
     @Test
     fun `sura type is passed through without number formatting`() {
-        Locale.setDefault(Locale("ar"))
+        Locale.setDefault(Locale.forLanguageTag("ar"))
 
         val mapped = SuraIndexModelMapper.mapToString(baqarah.copy(type = "Meccan"), context)
 

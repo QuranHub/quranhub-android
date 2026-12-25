@@ -3,7 +3,6 @@ package app.quranhub.core.common.util
 import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 
@@ -21,7 +20,7 @@ class LocaleUtilsTest {
         Locale.setDefault(originalLocale)
     }
 
-    private fun useLanguage(language: String) = Locale.setDefault(Locale(language))
+    private fun useLanguage(language: String) = Locale.setDefault(Locale.forLanguageTag(language))
 
     @Test
     fun `appLanguage follows the default locale`() {
@@ -116,27 +115,10 @@ class LocaleUtilsTest {
         assertEquals("", LocaleUtils.formatNumber(""))
     }
 
-    // KNOWN ISSUE (#383): the Arabic branch converts every character with `toInt()`, so any
-    // non-digit throws instead of being passed through. This pins the CURRENT behavior; when
-    // the bug is fixed these tests should be replaced with ones asserting the pass-through.
     @Test
-    fun `KNOWN ISSUE arabic throws NumberFormatException on a decimal point`() {
+    fun `arabic keeps the characters that are no digits`() {
         useLanguage("ar")
 
-        assertThrows(NumberFormatException::class.java) { LocaleUtils.formatNumber("1.5") }
-    }
-
-    @Test
-    fun `KNOWN ISSUE arabic throws NumberFormatException on a minus sign`() {
-        useLanguage("ar")
-
-        assertThrows(NumberFormatException::class.java) { LocaleUtils.formatNumber("-1") }
-    }
-
-    @Test
-    fun `KNOWN ISSUE arabic throws NumberFormatException for a negative int`() {
-        useLanguage("ar")
-
-        assertThrows(NumberFormatException::class.java) { LocaleUtils.formatNumber(-5) }
+        assertEquals("-١.٥", LocaleUtils.formatNumber("-1.5"))
     }
 }

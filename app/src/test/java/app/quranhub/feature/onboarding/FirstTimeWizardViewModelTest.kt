@@ -1,5 +1,6 @@
 package app.quranhub.feature.onboarding
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
@@ -45,7 +46,8 @@ class FirstTimeWizardViewModelTest {
         Locale.setDefault(originalLocale)
     }
 
-    private fun createViewModel() = FirstTimeWizardViewModel(application)
+    private fun createViewModel(savedState: SavedStateHandle = SavedStateHandle()) =
+        FirstTimeWizardViewModel(application, savedState)
 
     private suspend fun FirstTimeWizardViewModel.assertNoEvents(testScope: TestScope) {
         events.test {
@@ -347,6 +349,20 @@ class FirstTimeWizardViewModelTest {
             viewModel.onStepSelected(FirstTimeWizardViewModel.FIRST_STEP)
 
             assertEquals("fre", viewModel.searchQuery.value)
+        }
+
+    @Test
+    fun `the step and its search survive losing the process`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val savedState = SavedStateHandle()
+            val viewModel = createViewModel(savedState)
+            viewModel.onNextClicked()
+            viewModel.onSearchQueryChanged("fre")
+
+            val restored = createViewModel(savedState)
+
+            assertEquals(FirstTimeWizardViewModel.TRANSLATIONS_STEP, restored.currentStep.value)
+            assertEquals("fre", restored.searchQuery.value)
         }
 
     @Test

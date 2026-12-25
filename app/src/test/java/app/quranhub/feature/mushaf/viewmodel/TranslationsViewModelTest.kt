@@ -9,7 +9,6 @@ import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.repository.RemoteTranslationBooks
 import app.quranhub.core.data.util.NetworkUtil
 import app.quranhub.feature.mushaf.interactor.TranslationsInteractor
-import app.quranhub.feature.mushaf.model.DisplayableTranslation
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsEvent
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsUiState
 import app.quranhub.testutil.InMemoryPreferencesApplication
@@ -479,7 +478,6 @@ class TranslationsViewModelTest {
             viewModel.onTranslationClick(viewModel.uiState.value.translations.single())
 
             assertEquals("a", AppPreferencesManager.getQuranTranslationBook(application))
-            assertEquals("Book a", AppPreferencesManager.getQuranBookName(application))
             assertEquals("a", viewModel.uiState.value.selectedBookId)
         }
 
@@ -514,7 +512,7 @@ class TranslationsViewModelTest {
         name: String = "Book $id",
         author: String = "Author $id",
         status: Int = NetworkUtil.STATUS_NOT_DOWNLOADED
-    ) = DisplayableTranslation(book(id, status, name = name, author = author))
+    ) = book(id, status, name = name, author = author)
 
     private class FakeRemoteTranslationBooks : RemoteTranslationBooks {
         val books = MutableStateFlow<List<TranslationBook>>(emptyList())

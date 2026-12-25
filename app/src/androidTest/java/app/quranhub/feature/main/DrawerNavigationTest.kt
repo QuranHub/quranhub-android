@@ -1,6 +1,6 @@
 package app.quranhub.feature.main
 
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.quranhub.R
 import app.quranhub.feature.mushaf.ReaderRobot
 import app.quranhub.testutil.SeedRule

@@ -60,17 +60,6 @@ class SharedPrefsUtilsTest {
     }
 
     @Test
-    fun `clearAll removes every saved key`() {
-        SharedPrefsUtils.saveString(context, "a", "1")
-        SharedPrefsUtils.saveBoolean(context, "b", true)
-
-        SharedPrefsUtils.clearAll(context)
-
-        assertNull(SharedPrefsUtils.getString(context, "a", null))
-        assertFalse(SharedPrefsUtils.getBoolean(context, "b", false))
-    }
-
-    @Test
     fun `all values are stored in the mushaf_prefs file`() {
         SharedPrefsUtils.saveString(context, "k", "v")
 

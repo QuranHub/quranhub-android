@@ -44,7 +44,7 @@ class ReaderRobot(private val rule: AppRule) {
     }
 
     fun seekTo(page: Int) = apply {
-        rule.onNode(seekBar).performSemanticsAction(SemanticsActions.SetProgress) { it(page.toFloat()) }
+        rule.onNode(seekBar).performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(page.toFloat()) }
     }
 
     /** Long-presses the middle of the page, which lies on an aya on every page. */

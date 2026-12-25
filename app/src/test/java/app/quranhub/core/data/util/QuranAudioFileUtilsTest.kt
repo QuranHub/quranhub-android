@@ -38,15 +38,10 @@ class QuranAudioFileUtilsTest {
         assertEquals("999999.mp3", QuranAudioFileUtils.getFileName(sura = 999, aya = 999))
     }
 
-    /**
-     * KNOWN ISSUE (characterization test, not desired behavior): a negative number is not
-     * rejected. Its minus sign counts as a digit, so `-1` is "padded" to `0-1` and the result is
-     * a malformed file name instead of `null`. Callers pass one-based numbers, so this is not
-     * reachable from the UI today. If input validation is added, flip this to `assertNull`.
-     */
     @Test
-    fun `KNOWN ISSUE getFileName does not reject a negative sura`() {
-        assertEquals("0-1001.mp3", QuranAudioFileUtils.getFileName(sura = -1, aya = 1))
+    fun `getFileName returns null for a number below one`() {
+        assertNull(QuranAudioFileUtils.getFileName(sura = -1, aya = 1))
+        assertNull(QuranAudioFileUtils.getFileName(sura = 1, aya = 0))
     }
 
     @Test

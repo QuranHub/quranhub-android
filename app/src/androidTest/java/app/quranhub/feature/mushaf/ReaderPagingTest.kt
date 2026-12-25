@@ -1,7 +1,7 @@
 package app.quranhub.feature.mushaf
 
 import android.content.pm.ActivityInfo
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.quranhub.feature.main.MainActivity
 import app.quranhub.testutil.SeedRule
 import app.quranhub.testutil.onboarded

@@ -2,7 +2,7 @@ package app.quranhub.feature.mushaf
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import app.quranhub.R
 import app.quranhub.feature.main.MainActivity
