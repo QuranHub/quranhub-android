@@ -72,10 +72,10 @@ class MushafPageGeometryTest {
     }
 
     @Test
-    fun `container as wide as the image leaves the image and scale factor untouched`() {
+    fun `container as wide as the image shows it unscaled`() {
         val geometry = geometry(HAFS_ID, 3)
-        assertNull(geometry.measure(807, 100, isPortrait = true))
-        assertEquals(0.0, geometry.scaleFactor, 0.0)
+        assertEquals(ImageSize(807, 1205), geometry.measure(807, 2000, isPortrait = true))
+        assertEquals(1.0, geometry.scaleFactor, 0.0)
     }
 
     @Test
@@ -96,7 +96,7 @@ class MushafPageGeometryTest {
     fun `portrait page taller than its container shrinks the scale to fit the height`() {
         val geometry = geometry(HAFS_ID, 3)
         val size = geometry.measure(1614, 1205, isPortrait = true)
-        assertEquals(1205, size!!.height)
+        assertEquals(1205, size.height)
         assertEquals(1.0, geometry.scaleFactor, 0.0)
     }
 
@@ -174,18 +174,45 @@ class MushafPageGeometryTest {
         assertEquals(488, hafsPage3().actionsMenuOffsetY(ayaB))
     }
 
+    private val low = AyaPoint(400, 1000)
+    private val beforeLow = AyaPoint(500, 860)
+    private val linesOfLow = hafsPage3().highlightLines(low, beforeLow)
+    private val topOfLow = linesOfLow.minOf { it.top }
+    private val bottomOfLow = linesOfLow.maxOf { it.top + it.height }
+
+    private fun MushafPageGeometry.scrollToLow(scroll: Int, zoom: Float = 1f) =
+        scrollToShow(low, beforeLow, scroll, viewport = 1600, zoom)
+
     @Test
-    fun `actions menu y is the aya's menu offset below the image top`() {
-        assertEquals(300 + 488, hafsPage3().actionsMenuY(imageTop = 300, aya = ayaB))
+    fun `an aya that shows clear of the bars needs no scroll`() {
+        assertNull(hafsPage3().scrollToLow(scroll = topOfLow - 400))
+        assertNull(hafsPage3().scrollToLow(scroll = bottomOfLow - 1000))
     }
 
     @Test
-    fun `actions menu y without an aya sits at the image top`() {
-        assertEquals(300, hafsPage3().actionsMenuY(imageTop = 300, aya = null))
+    fun `an aya partly under the top bar is scrolled below it`() {
+        assertEquals(topOfLow - 400, hafsPage3().scrollToLow(scroll = topOfLow - 399))
     }
 
     @Test
-    fun `scroll position is the scaled aya y`() {
-        assertEquals(340, hafsPage3().scrollY(ayaB))
+    fun `an aya partly under the bottom panel is scrolled below the top bar`() {
+        assertEquals(topOfLow - 400, hafsPage3().scrollToLow(scroll = bottomOfLow - 1001))
+    }
+
+    @Test
+    fun `an aya at the page's top is scrolled to the page's start`() {
+        assertEquals(0, hafsPage3().scrollToShow(ayaA, null, scroll = 900, viewport = 1000, zoom = 1f))
+    }
+
+    @Test
+    fun `a page zoomed around its centre is scrolled to where the aya moved`() {
+        assertEquals(
+            (1205 + (topOfLow - 1205) * 1.5f - 400).toInt(), hafsPage3().scrollToLow(scroll = 0, zoom = 1.5f),
+        )
+    }
+
+    @Test
+    fun `nothing is scrolled to before the page is measured`() {
+        assertNull(geometry(HAFS_ID, 3).scrollToLow(scroll = 5000))
     }
 }

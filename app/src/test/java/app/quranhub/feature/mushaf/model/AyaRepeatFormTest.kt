@@ -112,10 +112,27 @@ class AyaRepeatFormTest {
     }
 
     @Test
-    fun `KNOWN ISSUE the aya repeat count is taken from the group repeat field`() {
+    fun `the aya and group repeat counts come from their own fields`() {
         val repeat = form().withGroupRepeat("3").withAyaRepeat("5").repeat()
 
-        assertEquals(3, repeat.ayaRepeatNum)
+        assertEquals(5 to 3, repeat.ayaRepeatNum to repeat.groupRepeatNum)
+    }
+
+    @Test
+    fun `an empty or zero aya repeat count repeats once`() {
+        assertEquals(1, form().withAyaRepeat("").repeat().ayaRepeatNum)
+        assertEquals(1, form().withAyaRepeat("0").repeat().ayaRepeatNum)
+    }
+
+    @Test
+    fun `aya zero is invalid`() {
+        assertTrue(form(fromAya = "0").fromAyaInvalid)
+        assertTrue(form(toAya = "0").toAyaInvalid)
+    }
+
+    @Test
+    fun `an aya still to be typed isn't marked invalid`() {
+        assertFalse(form(fromAya = "").fromAyaInvalid)
     }
 
     @Test
@@ -124,7 +141,7 @@ class AyaRepeatFormTest {
     }
 
     @Test
-    fun `KNOWN ISSUE an empty delay becomes one second`() {
-        assertEquals(1, form().withDelay("").repeat().delayTime)
+    fun `an empty delay is no delay`() {
+        assertEquals(0, form().withDelay("").repeat().delayTime)
     }
 }

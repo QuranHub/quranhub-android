@@ -136,6 +136,16 @@ class AppPreferencesManagerTest {
     }
 
     @Test
+    fun `changing the app language keeps the book of a translation language of its own`() {
+        AppPreferencesManager.persistQuranTranslationLanguage(context, Constants.Language.URDU_CODE)
+        AppPreferencesManager.persistQuranTranslationBook(context, "book-1")
+
+        AppPreferencesManager.persistAppLangSetting(context, Constants.Language.ARABIC_CODE)
+
+        assertEquals("book-1", AppPreferencesManager.getQuranTranslationBook(context))
+    }
+
+    @Test
     fun `changing the app language keeps the saved reciter`() {
         AppPreferencesManager.persistReciterSheikhSetting(context, "sheikh-1")
 
@@ -170,6 +180,16 @@ class AppPreferencesManagerTest {
         AppPreferencesManager.persistQuranTranslationLanguage(context, Constants.Language.URDU_CODE)
 
         assertNull(AppPreferencesManager.getQuranTranslationBook(context))
+    }
+
+    @Test
+    fun `persisting the same translation language keeps the saved book`() {
+        AppPreferencesManager.persistQuranTranslationLanguage(context, Constants.Language.URDU_CODE)
+        AppPreferencesManager.persistQuranTranslationBook(context, "book-1")
+
+        AppPreferencesManager.persistQuranTranslationLanguage(context, Constants.Language.URDU_CODE)
+
+        assertEquals("book-1", AppPreferencesManager.getQuranTranslationBook(context))
     }
 
     @Test
