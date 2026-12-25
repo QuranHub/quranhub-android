@@ -53,7 +53,6 @@ import app.quranhub.core.ui.dialogs.DialogFrame
 import app.quranhub.core.ui.dialogs.ScreenFractionDialog
 import app.quranhub.core.ui.dialogs.StandardDialogSize
 import app.quranhub.core.ui.theme.QuranhubColors
-import app.quranhub.feature.mushaf.model.DisplayableTranslation
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsEvent
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsUiState
@@ -83,8 +82,8 @@ fun TranslationsLibraryScreen(
     state: TranslationsUiState,
     onMenuClick: () -> Unit,
     onQueryChange: (String) -> Unit,
-    onTranslationClick: (DisplayableTranslation) -> Unit,
-    onActionClick: (DisplayableTranslation) -> Unit,
+    onTranslationClick: (TranslationBook) -> Unit,
+    onActionClick: (TranslationBook) -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Color.White)) {
         TitledSearchToolbar(stringResource(R.string.library_menu), state.query, onMenuClick, onQueryChange)
@@ -126,8 +125,8 @@ private fun TranslationsDialogRoute(viewModel: TranslationsViewModel, onTranslat
 @Composable
 fun TranslationsDialogContent(
     state: TranslationsUiState,
-    onTranslationClick: (DisplayableTranslation) -> Unit,
-    onActionClick: (DisplayableTranslation) -> Unit,
+    onTranslationClick: (TranslationBook) -> Unit,
+    onActionClick: (TranslationBook) -> Unit,
 ) {
     DialogFrame(stringResource(R.string.translations_dialog_title)) {
         Spacer(Modifier.height(2.dp))
@@ -159,8 +158,8 @@ private fun TranslationsEvents(viewModel: TranslationsViewModel, onTranslationSe
 @Composable
 fun TranslationsList(
     state: TranslationsUiState,
-    onTranslationClick: (DisplayableTranslation) -> Unit,
-    onActionClick: (DisplayableTranslation) -> Unit,
+    onTranslationClick: (TranslationBook) -> Unit,
+    onActionClick: (TranslationBook) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -187,7 +186,7 @@ fun TranslationsList(
 
 @Composable
 private fun TranslationRow(
-    translation: DisplayableTranslation,
+    translation: TranslationBook,
     isSelected: Boolean,
     onClick: () -> Unit,
     onActionClick: () -> Unit,
@@ -213,7 +212,7 @@ private fun TranslationRow(
 }
 
 @Composable
-private fun BoxScope.RowAction(translation: DisplayableTranslation, isSelected: Boolean, onClick: () -> Unit) {
+private fun BoxScope.RowAction(translation: TranslationBook, isSelected: Boolean, onClick: () -> Unit) {
     when (translation.downloadStatus) {
         NetworkUtil.STATUS_DOWNLOADED ->
             if (isSelected) Image(painterResource(R.drawable.check_gold_ic), null)

@@ -56,7 +56,6 @@ abstract class UserDatabase : RoomDatabase() {
         @Volatile
         private var instance: UserDatabase? = null
 
-        @JvmStatic
         fun getInstance(context: Context): UserDatabase {
             return instance ?: synchronized(UserDatabase::class.java) {
                 instance ?: databaseBuilder(

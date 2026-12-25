@@ -16,7 +16,6 @@ abstract class TranslationDatabase : RoomDatabase() {
 
     companion object {
 
-        @JvmStatic
         fun newInstance(context: Context, databaseName: String): TranslationDatabase {
             return databaseBuilder(
                 context.applicationContext,

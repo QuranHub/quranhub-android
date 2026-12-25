@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import app.quranhub.feature.mushaf.interactor.TopicInteractor
 import app.quranhub.feature.mushaf.interactor.TopicInteractorImp
 import app.quranhub.core.data.model.SearchModel
-import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +26,7 @@ class TopicViewModel @JvmOverloads constructor(
         val query: String = ""
     ) {
         val visibleAyahs: List<SearchModel>
-            get() = ayahs.orEmpty().filter { it.pureText.orEmpty().containsIgnoringCase(query) }
+            get() = ayahs.orEmpty().filter { it.pureText.orEmpty().contains(query, ignoreCase = true) }
     }
 
     private val _uiState = MutableStateFlow(TopicAyasUiState(query = savedState[KEY_QUERY] ?: ""))
@@ -62,6 +61,3 @@ class TopicViewModel @JvmOverloads constructor(
         const val KEY_QUERY = "query"
     }
 }
-
-internal fun String.containsIgnoringCase(query: String) =
-    lowercase(Locale.getDefault()).contains(query.lowercase(Locale.getDefault()))

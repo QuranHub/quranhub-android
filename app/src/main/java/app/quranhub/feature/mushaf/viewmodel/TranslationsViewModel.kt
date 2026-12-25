@@ -13,7 +13,6 @@ import app.quranhub.core.data.repository.RemoteTranslationBooks
 import app.quranhub.core.data.repository.TranslationsRepository
 import app.quranhub.feature.mushaf.interactor.TranslationsInteractor
 import app.quranhub.feature.mushaf.interactor.TranslationsInteractorImp
-import app.quranhub.feature.mushaf.model.DisplayableTranslation
 import app.quranhub.core.data.util.NetworkUtil
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -49,16 +48,16 @@ class TranslationsViewModel @JvmOverloads constructor(
 
     data class TranslationsUiState(
         val loading: Boolean = true,
-        val translations: List<DisplayableTranslation> = emptyList(),
+        val translations: List<TranslationBook> = emptyList(),
         val query: String = "",
         val selectedBookId: String? = null
     ) {
-        val visibleTranslations: List<DisplayableTranslation>
+        val visibleTranslations: List<TranslationBook>
             get() = translations
-                .filter { it.name.containsIgnoringCase(query) || it.author.containsIgnoringCase(query) }
+                .filter { it.name.contains(query, ignoreCase = true) || it.author.contains(query, ignoreCase = true) }
                 .sortedWith { a, b -> a.name.compareTo(b.name, ignoreCase = true) }
 
-        fun isSelected(translation: DisplayableTranslation) =
+        fun isSelected(translation: TranslationBook) =
             translation.downloadStatus == NetworkUtil.STATUS_DOWNLOADED && translation.id == selectedBookId
     }
 
@@ -139,20 +138,16 @@ class TranslationsViewModel @JvmOverloads constructor(
         _uiState.update { it.copy(selectedBookId = AppPreferencesManager.getQuranTranslationBook(getApplication())) }
     }
 
-    fun onTranslationClick(translation: DisplayableTranslation) {
+    fun onTranslationClick(translation: TranslationBook) {
         if (translation.downloadStatus != NetworkUtil.STATUS_DOWNLOADED) return
-        val book = translation.translationBook
-        val app = getApplication<Application>()
-        AppPreferencesManager.persistQuranTranslationBook(app, book.id)
-        AppPreferencesManager.persistBookDbName(app, book.databaseName)
-        AppPreferencesManager.persistBookName(app, book.name)
-        _uiState.update { it.copy(selectedBookId = book.id) }
-        viewModelScope.launch { _events.send(TranslationsEvent.Selected(book)) }
+        AppPreferencesManager.persistQuranTranslationBook(getApplication(), translation.id)
+        _uiState.update { it.copy(selectedBookId = translation.id) }
+        viewModelScope.launch { _events.send(TranslationsEvent.Selected(translation)) }
     }
 
-    fun onActionClick(translation: DisplayableTranslation) {
+    fun onActionClick(translation: TranslationBook) {
         when (translation.downloadStatus) {
-            NetworkUtil.STATUS_NOT_DOWNLOADED -> download(translation.translationBook)
+            NetworkUtil.STATUS_NOT_DOWNLOADED -> download(translation)
             NetworkUtil.STATUS_DOWNLOADING -> translationDownloads.cancel(translation.id)
         }
     }
@@ -169,15 +164,13 @@ class TranslationsViewModel @JvmOverloads constructor(
         remote: List<TranslationBook>,
         local: List<TranslationBook>,
         downloads: List<TranslationDownload>
-    ): List<DisplayableTranslation> =
+    ): List<TranslationBook> =
         (local + remote).distinctBy { it.id }.map { book ->
             val download = downloads.find { it.bookId == book.id && !it.failed }
-            DisplayableTranslation(
-                if (download == null) book
-                else book.copy(
-                    downloadStatus = NetworkUtil.STATUS_DOWNLOADING,
-                    downloadLevelPercentage = download.percent
-                )
+            if (download == null) book
+            else book.copy(
+                downloadStatus = NetworkUtil.STATUS_DOWNLOADING,
+                downloadLevelPercentage = download.percent
             )
         }
 

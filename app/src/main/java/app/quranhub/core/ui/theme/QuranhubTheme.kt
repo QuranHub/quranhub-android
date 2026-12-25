@@ -16,7 +16,6 @@ import app.quranhub.R
 object QuranhubColors {
     val Primary = Color(0xFF283E4A)
     val PrimaryLight = Color(0xFF526976)
-    val PrimaryDark = Color(0xFF001822)
     val Accent = Color(0xFF328CAE)
     val LightGrey = Color(0xFFF0F0F0)
     val DarkGrey = Color(0xDAA5A5A5)

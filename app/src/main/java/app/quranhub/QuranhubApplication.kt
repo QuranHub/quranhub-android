@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.app.Application
+import android.os.StrictMode
 import app.quranhub.core.common.image.GlideCacheFetcher
 import app.quranhub.core.common.util.LocaleUtils
 import app.quranhub.core.data.service.createMessagesChannel
@@ -29,7 +30,12 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
+        if (BuildConfig.DEBUG) {
+            Timber.plant(Timber.DebugTree())
+            // StrictMode.enableDefaults() would turn off the crash on network access that release builds have.
+            StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder(StrictMode.getThreadPolicy()).detectAll().penaltyLog().build())
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder(StrictMode.getVmPolicy()).detectAll().penaltyLog().build())
+        }
         LocaleUtils.initAppLanguage(this)
 
         // Initialize App Check with the Play Integrity provider.
@@ -87,9 +93,5 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
         val current = localized ?: super.getResources()
         if (current.configuration.locales[0] == Locale.getDefault()) return current
         return LocaleUtils.initAppLanguage(baseContext).resources.also { localized = it }
-    }
-
-    companion object {
-        private val TAG = QuranhubApplication::class.java.simpleName
     }
 }

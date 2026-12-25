@@ -35,6 +35,8 @@ class TafseerViewModel @JvmOverloads constructor(
         val bookName: String? = null,
         val chooseBook: Boolean = false,
         val query: String = "",
+        /** How often picking a sura cleared the search; the search field starts again with each. */
+        val searchResets: Int = 0,
         val suraName: String = "",
         val ayaNumber: Int = 0,
         val appLanguage: String = Constants.Language.ARABIC_CODE,
@@ -54,7 +56,7 @@ class TafseerViewModel @JvmOverloads constructor(
 
         /** Items matching the query, keeping their index in [tafseerItems]. */
         val visibleTafseers: List<IndexedValue<TafseerModel>>
-            get() = tafseerItems.withIndex().filter { it.value.pureText.containsIgnoringCase(query) }
+            get() = tafseerItems.withIndex().filter { it.value.pureText.contains(query, ignoreCase = true) }
 
         /** Where the opened aya is in the list; null while there is none, once it was shown, or when a search hides part of the list. */
         val scrollIndex: Int?
@@ -79,6 +81,7 @@ class TafseerViewModel @JvmOverloads constructor(
     private val _uiState = MutableStateFlow(
         TafseerUiState(
             query = savedState[KEY_QUERY] ?: "",
+            searchResets = savedState[KEY_SEARCH_RESETS] ?: 0,
             appLanguage = AppPreferencesManager.getAppLangSetting(application),
             translationLanguage = currentLanguage,
         )
@@ -156,7 +159,10 @@ class TafseerViewModel @JvmOverloads constructor(
         savedState[KEY_SURA_NUMBER] = suraNumber
         savedState[KEY_SURA_NAME] = suraName
         onQueryChange("")
-        _uiState.update { it.copy(suraName = suraName, ayaNumber = 1) }
+        // Saved like the field's text: a number used again would bring back the text saved under it.
+        val searchResets = _uiState.value.searchResets + 1
+        savedState[KEY_SEARCH_RESETS] = searchResets
+        _uiState.update { it.copy(suraName = suraName, ayaNumber = 1, searchResets = searchResets) }
         loadTafseers(suraNumber)
     }
 
@@ -219,6 +225,7 @@ class TafseerViewModel @JvmOverloads constructor(
         private const val KEY_BOOK_DB_NAME = "book_db_name"
         private const val KEY_BOOK_NAME = "book_name"
         private const val KEY_QUERY = "query"
+        private const val KEY_SEARCH_RESETS = "search_resets"
         private const val KEY_SURA_NAME = "sura_name"
         private const val KEY_SURA_NUMBER = "sura_number"
     }

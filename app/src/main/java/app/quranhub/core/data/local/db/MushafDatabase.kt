@@ -43,7 +43,6 @@ abstract class MushafDatabase : RoomDatabase() {
         @Volatile
         private var instance: MushafDatabase? = null
 
-        @JvmStatic
         fun getInstance(context: Context): MushafDatabase {
             val appContext = context.applicationContext
             return instance ?: synchronized(MushafDatabase::class.java) {

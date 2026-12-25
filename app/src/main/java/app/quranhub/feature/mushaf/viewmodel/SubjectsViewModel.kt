@@ -26,7 +26,7 @@ class SubjectsViewModel @JvmOverloads constructor(
         val query: String = ""
     ) {
         val visibleSubjects: List<TopicModel>
-            get() = subjects.orEmpty().filter { it.topicName.containsIgnoringCase(query) }
+            get() = subjects.orEmpty().filter { it.topicName.contains(query, ignoreCase = true) }
     }
 
     private val _uiState = MutableStateFlow(SubjectsUiState(query = savedState[KEY_QUERY] ?: ""))

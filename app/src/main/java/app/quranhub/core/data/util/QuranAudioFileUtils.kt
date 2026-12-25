@@ -6,25 +6,10 @@ import java.io.File
 
 object QuranAudioFileUtils {
 
-    /**
-     * Generates & returns the Quran audio file name for the given args.
-     *
-     * @param sura Sura number (one-based index).
-     * @param aya  Aya number in sura (one-based index).
-     * @return Audio file name constructed for sura & aya, or `null` if the provided args
-     * is incorrect.
-     */
+    /** The name of an aya's audio file, for example `002255.mp3`, or `null` if a number can't be in it. */
     fun getFileName(sura: Int, aya: Int): String? {
-        /*
-        Aya audio file name should be on the format: XXXYYY.mp3
-        Where XXX is a 3 digit sura number (one-based) & YYY is a 3 digit aya number (one-based).
-        */
-        val suraSb = StringBuilder(Integer.toString(sura))
-        val ayaSb = StringBuilder(Integer.toString(aya))
-        if (suraSb.length > 3 || ayaSb.length > 3) return null // maximum is 3 digit number; incorrect arg
-        while (suraSb.length < 3) suraSb.insert(0, 0)
-        while (ayaSb.length < 3) ayaSb.insert(0, 0)
-        return "$suraSb$ayaSb.mp3"
+        if (sura !in 1..999 || aya !in 1..999) return null
+        return sura.toString().padStart(3, '0') + aya.toString().padStart(3, '0') + ".mp3"
     }
 
     /**

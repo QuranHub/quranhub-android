@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -160,11 +161,13 @@ fun TafseerScreen(
                 ToolbarLabel(bookName, Modifier.widthIn(max = 84.dp))
                 FilterButton(R.string.choose_book, onBookClick)
             }
-            SearchField(
-                state.query,
-                onQueryChange,
-                Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-            )
+            key(state.searchResets) {
+                SearchField(
+                    state.query,
+                    onQueryChange,
+                    Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
+                )
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val direction = if (state.rowsLeftToRight) LayoutDirection.Ltr else LayoutDirection.Rtl

@@ -1,7 +1,6 @@
 package app.quranhub.core.data
 
 import app.quranhub.R
-import java.io.File
 
 object Constants {
     const val STATIC_FILES_BASE_URL = "https://www.quranhub.app"
@@ -37,10 +36,6 @@ object Constants {
     }
 
     object Directory {
-        const val ROOT_PUBLIC = "QuranHub"
-
-        @JvmField
-        val LIBRARY_PUBLIC = ROOT_PUBLIC + File.separator + "Library"
         const val NOTE_VOICE_RECORDER = "Note_Recorder"
         const val AYA_VOICE_RECORDER = "Aya_Recorder"
         const val QURAN_AUDIO = ".quran_audio"
@@ -57,7 +52,6 @@ object Constants {
         const val DEFAULT_APP_LANGUAGE = ENGLISH_CODE
 
         /* It's important that the indices of languages is the same in CODES, NAMES_STR_IDS & FLAGS_DRAWABLE_IDS */
-        @JvmField
         val CODES = listOf(
             ENGLISH_CODE,
             ARABIC_CODE,
@@ -68,7 +62,6 @@ object Constants {
             URDU_CODE
         )
 
-        @JvmField
         val NAMES_STR_IDS = intArrayOf(
             R.string.english_language,
             R.string.arabic_language,
@@ -79,7 +72,6 @@ object Constants {
             R.string.urdu_language
         )
 
-        @JvmField
         val FLAGS_DRAWABLE_IDS = intArrayOf(
             R.drawable.flag_en,
             R.drawable.flag_ar,
@@ -98,7 +90,6 @@ object Constants {
         const val WARSH_ID = 1
 
         /* It's important that the index of any recitation name is the same as the ID integer given for it above */
-        @JvmField
         val NAMES_STR_IDS = intArrayOf(R.string.hafs_recitation, R.string.warsh_recitation)
 
         /** Maps a recitation ID to its Firestore document key. */

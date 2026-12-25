@@ -20,7 +20,6 @@ data class SuraIndexModelMapper(
 ) {
 
     companion object {
-        @JvmStatic
         fun mapToString(model: SuraIndexModel, context: Context): SuraIndexModelMapper {
             val indexModelMapper = SuraIndexModelMapper()
             val suraName =
