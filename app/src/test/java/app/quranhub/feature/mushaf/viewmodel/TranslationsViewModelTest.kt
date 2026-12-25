@@ -205,6 +205,20 @@ class TranslationsViewModelTest {
         }
 
     @Test
+    fun `no remote books, as without a connection, reports FetchFailed until some arrive`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+
+            viewModel.events.test {
+                assertEquals(TranslationsEvent.FetchFailed, awaitItem())
+                remote.books.value = listOf(book("a"))
+                runCurrent()
+                expectNoEvents()
+            }
+            assertEquals(listOf("a"), viewModel.rows().map { it.id })
+        }
+
+    @Test
     fun `a failing remote fetch still lists the local books`() =
         runTest(mainDispatcherRule.dispatcher) {
             remote.failure = IllegalStateException("firestore unavailable")
@@ -472,7 +486,7 @@ class TranslationsViewModelTest {
     @Test
     fun `clicking a downloaded translation reports it as Selected`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(localBooks = listOf(downloaded("a")))
+            val viewModel = createWith(remoteBooks = listOf(book("a")), localBooks = listOf(downloaded("a")))
 
             viewModel.events.test {
                 viewModel.onTranslationClick(viewModel.uiState.value.translations.single())
