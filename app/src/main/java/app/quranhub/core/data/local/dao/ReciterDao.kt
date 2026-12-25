@@ -1,8 +1,8 @@
 package app.quranhub.core.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Upsert
 import app.quranhub.core.data.local.entity.Reciter
 
 @Dao
@@ -16,6 +16,6 @@ interface ReciterDao {
     @Query("SELECT * FROM Reciter Where id=:reciterId")
     suspend fun getById(reciterId: String?): Reciter?
 
-    @Insert
-    suspend fun insert(vararg reciters: Reciter)
+    @Upsert
+    suspend fun save(reciters: List<Reciter>)
 }

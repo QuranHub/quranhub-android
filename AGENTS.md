@@ -21,8 +21,8 @@ Single source tree under `app/src/main/java/app/quranhub/`:
   - `feature/onboarding` — first-run wizard.
   - `feature/main` — app shell/host: the single `MainActivity`, the Navigation 3 host + drawer, and `MainViewModel` (back stack, launch destination). It is the only package allowed to reference other features (it maps destination keys to their screens).
 - `core/` — shared code, must never import from `feature/`:
-  - `core/data` — Room DBs/DAOs/entities, prefs, repositories, downloaders, audio-download + messaging services, shared Quran metadata models.
-  - `core/common` — app-wide utils, the `base/` activity, typed flow holders (`flowholder/`: audio playback state, download-finished).
+  - `core/data` — Room DBs/DAOs/entities, prefs, repositories, WorkManager downloads (`download/`), messaging service, shared Quran metadata models.
+  - `core/common` — app-wide utils, the `base/` activity, the typed flow holder (`flowholder/`: audio playback state).
   - `core/ui` — shared Compose dialogs (`dialogs/`: options list, reciter/audio-amount pickers with their ViewModels in `viewmodel/`, delete confirmation, `ScreenFractionDialog` sizing), the search field (`widget/`), the theme (`theme/`) and `util/appViewModel`.
 - Single Activity on Navigation 3: `MainViewModel` owns the back stack (Parcelable `Destination` keys in `SavedStateHandle`), `MainNavHost` shows it in a `NavDisplay` inside a Material3 `ModalNavigationDrawer`, and each feature exposes an `XxxDestination` composable taking navigation lambdas. No Fragments, no other Activities. `res/` stays flat (Android constraint).
 
@@ -40,9 +40,8 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 | `feature/` (total) | ~136k | covered by `feature/mushaf` child node |
 | `feature/mushaf` | ~99k | YES (child node above) |
 | `feature/downloads` | ~17.6k | NO |
-| `core/data` (local+remote+repository) | ~19k | NO — see Room gotchas below |
+| `core/data` (local+download+repository) | ~19k | NO — see Room gotchas below |
 | `feature/settings`, `feature/main`, `feature/onboarding`, `core/common`, `core/ui` | <6k each | NO |
-| `:lib:prdownloader-service` | ~5.7k | NO |
 
 ### Global Invariants
 
@@ -62,16 +61,16 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 ## Modules
 
 - `:app` — the entire application (single source tree under `app/src/main/java/app/quranhub/`).
-- `:lib:prdownloader-service` — local Android library wrapping `com.github.amitshekhariitbhu:PRDownloader` (served via jitpack, declared in `settings.gradle.kts`). Used by download services.
 
 ## Architecture notes (not obvious from filenames)
 
 - All UI is Compose; `res/` keeps only resources (values, drawables, fonts, `xml/` configs). ViewBinding and DataBinding are off. Kotlin-only sources.
-- No Views remain. `BaseActivity` is a `ComponentActivity`, and the window theme `AppTheme` (`res/values/styles.xml`) has the platform parent `android:Theme.Material.Light.NoActionBar`; it only sets the window background, status bar and font. The launcher starts on `SplashTheme` (`androidx.core:core-splashscreen`), which `installSplashScreen()` replaces with `AppTheme`. Drawables must use `@color/…`, not `?colorPrimary`: the platform theme doesn't define the AppCompat attributes, and an unresolved one draws nothing. `appcompat` is not a dependency of the app or `:lib:prdownloader-service`, but firebase-perf pulls it in (and Coil pulls `appcompat-resources`), so a leftover `androidx.appcompat` import still compiles: don't add one. The notification-permission snackbar is a Compose `SnackbarHost` in `MainNavHost`, fired by `MainViewModel.notificationPermissionDenied`.
+- No Views remain. `BaseActivity` is a `ComponentActivity`, and the window theme `AppTheme` (`res/values/styles.xml`) has the platform parent `android:Theme.Material.Light.NoActionBar`; it only sets the window background, status bar and font. The launcher starts on `SplashTheme` (`androidx.core:core-splashscreen`), which `installSplashScreen()` replaces with `AppTheme`. Drawables must use `@color/…`, not `?colorPrimary`: the platform theme doesn't define the AppCompat attributes, and an unresolved one draws nothing. `appcompat` is not a dependency of the app, but firebase-perf pulls it in (and Coil pulls `appcompat-resources`), so a leftover `androidx.appcompat` import still compiles: don't add one. The notification-permission snackbar is a Compose `SnackbarHost` in `MainNavHost`, fired by `MainViewModel.notificationPermissionDenied`.
 - Compose screens: a stateless `XxxScreen(state, onEvent…)` composable plus a thin `XxxRoute(viewModel, …)` that collects the ViewModel's `StateFlow` with `collectAsStateWithLifecycle` and handles one-time Channel events in a `LaunchedEffect` (see `feature/settings/SettingsScreen.kt`). Each screen's `XxxDestination` builds its ViewModels (`core/ui/util/appViewModel`, scoped to the Nav3 entry) and calls the route; dialogs are composables sized by `ScreenFractionDialog` and opened from screen state (`core/ui/dialogs`).
 - Compose theme: `core/ui/theme/QuranhubTheme.kt` — hand-written Material3 light scheme from the XML colours and the `main_font` (Droid Kufi) typography, light only. Use plain dp/sp; there are no dimension resources.
-- No DI framework; wiring is manual (ViewModels via `viewModelScope` + factory DSL). Cross-component communication uses explicit, typed flow holders (e.g. `core/common/flowholder/AudioPlaybackStateHolder`, `core/common/flowholder/DownloadFinishedHolder`) — not events or implicit channels. Async uses coroutines + Flows only.
-- `feature/` is feature-organized (`main` shell, `mushaf`, `settings`, `downloads`, `onboarding`); `core/data` splits into `local` (Room), `remote` (api.quranhub.app REST), `repository`, `service` (FCM, audio downloader).
+- No DI framework; wiring is manual (ViewModels via `viewModelScope` + factory DSL). Cross-component communication uses explicit, typed flows (`core/common/flowholder/AudioPlaybackStateHolder`, `QuranAudioDownloads.finished`) — not events or implicit channels. Async uses coroutines + Flows only.
+- Downloads (`core/data/download`): WorkManager runs them, OkHttp fetches the files. `QuranAudioDownloadQueue` runs one audio download at a time; `QuranAudioDownloader` (plain, JVM-tested) skips what is there and adds a row per file. `retryDownload` decides when to give up. Its worker must never return a failure: that would cancel the downloads queued behind it. `TranslationDownloadJobs` runs one job per book and stores the book once its file is complete.
+- `feature/` is feature-organized (`main` shell, `mushaf`, `settings`, `downloads`, `onboarding`); `core/data` splits into `local` (Room), `repository` (Firestore), `download` (WorkManager), `service` (FCM).
 - Entry point `QuranhubApplication` (also Coil's `SingletonImageLoader.Factory`; `core/common/image/GlideCacheFetcher` serves images from the old Glide disk cache, no Glide dependency) re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic.
 - Firebase: `app/google-services.json` is committed. Crashlytics is toggled via the `enableCrashlytics` manifest placeholder (true in release, false in debug), not by build-type-specific code. Likewise, Firebase Performance's logcat output (`firebase_performance_logcat_enabled`) is driven by the `enablePerfLogcat` placeholder (true in debug, false in release) so release builds don't log from the main thread.
 
@@ -154,7 +153,6 @@ Room tests run on the plain JVM against the bundled SQLite driver (`androidx.sql
 - **DAOs:** use `InMemoryUserDatabaseRule` (empty in-memory `UserDatabase` on `BundledSQLiteDriver`, main-thread queries allowed because the JVM's null main-looper stub would break Room's check). It does not run the production seed callback; call its `insertRecitations()` when a row needs a recitation.
 - **Exceptions:** constraint and other SQLite failures surface as `androidx.sqlite.SQLiteException`, which on Android is a typealias for the `android.database.SQLException` stub, so the message is always null; assert the type only.
 - **Migrations:** `UserDatabaseMigrationTest` uses the driver-based `MigrationTestHelper(instrumentation, file, BundledSQLiteDriver(), UserDatabase::class, autoMigrationSpecs = …)` with a mocked `Instrumentation` whose context opens `app/schemas/<db>/<version>.json` straight from the filesystem (Gradle runs unit tests from the `app/` directory) and a real temp file. New exported schemas are picked up automatically. Raw SQL goes through `SQLiteConnection` (`execSQL`, `prepare(…).use { it.step() }`).
-- Gradle does not accept `--tests` without the `:app:` prefix when more than one module has tests: `./gradlew :app:testDebugUnitTest --tests '*BookmarkDaoTest'`.
 
 ## Conventions
 

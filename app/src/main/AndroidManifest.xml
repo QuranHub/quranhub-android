@@ -53,10 +53,13 @@
         </provider>
 
         <service
-            android:name=".core.data.service.QuranAudioDownloaderService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
+
+        <receiver
+            android:name=".core.data.download.CancelAudioDownloadsReceiver"
+            android:exported="false" />
 
         <service
             android:name=".feature.mushaf.audio_manager.AyaAudioService"

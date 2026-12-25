@@ -10,7 +10,6 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.disk.directory
-import com.downloader.PRDownloader
 import com.google.firebase.Firebase
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
@@ -30,9 +29,6 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
         Firebase.appCheck.installAppCheckProviderFactory(
             PlayIntegrityAppCheckProviderFactory.getInstance()
         )
-
-        // initialize PRDownloader library (for downloading files)
-        PRDownloader.initialize(applicationContext)
     }
 
     // Called by the system when the device configuration changes while your component is running.

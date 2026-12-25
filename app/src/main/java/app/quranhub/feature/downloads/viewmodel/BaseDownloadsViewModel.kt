@@ -42,6 +42,8 @@ abstract class BaseDownloadsViewModel(
         ) : DownloadsEvent
 
         data object DownloadStarted : DownloadsEvent
+
+        data object NoInternet : DownloadsEvent
     }
 
     data class DownloadsUiState(

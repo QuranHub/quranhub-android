@@ -24,7 +24,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.repeatOnLifecycle
 import app.quranhub.R
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
-import app.quranhub.core.common.flowholder.DownloadFinishedHolder
+import app.quranhub.core.data.download.QuranAudioDownloadQueue
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialog
 import app.quranhub.core.ui.dialogs.QuranRecitersDialog
@@ -113,7 +113,7 @@ fun MushafReaderDestination(
     }
     LaunchedEffect(audio, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            launch { DownloadFinishedHolder.finished.collect { audio.onDownloadFinished() } }
+            launch { QuranAudioDownloadQueue(activity).finished.collect { audio.onDownloadFinished() } }
             launch { audio.follow() }
             launch {
                 viewModel.events.collect { event ->

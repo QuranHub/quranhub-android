@@ -3,6 +3,7 @@ package app.quranhub.core.data.local.dao
 import androidx.room.Dao
 import androidx.room.Query
 import app.quranhub.core.data.local.entity.Aya
+import app.quranhub.core.data.model.AyaPosition
 import app.quranhub.core.data.model.MyNoteModel
 import app.quranhub.core.data.model.PageSuras
 import app.quranhub.core.data.model.SearchModel
@@ -73,9 +74,7 @@ interface AyaDao {
     @Query("select DISTINCT (page), sura from aya ")
     suspend fun getSuraPage(): List<PageSuras>
 
-    @Query("SELECT * FROM Aya where id=(SELECT MIN(id) FROM Aya WHERE sura=:sura)")
-    suspend fun getFirstAyaInSura(sura: Int): Aya?
-
-    @Query("SELECT * FROM Aya where id=(SELECT MAX(id) FROM Aya WHERE sura=:sura)")
-    suspend fun getLastAyaInSura(sura: Int): Aya?
+    /** The ayas of [sura], or of the whole Quran when it is null. */
+    @Query("SELECT id, sura, sura_aya, page FROM Aya WHERE :sura IS NULL OR sura=:sura ORDER BY id")
+    suspend fun getPositions(sura: Int?): List<AyaPosition>
 }

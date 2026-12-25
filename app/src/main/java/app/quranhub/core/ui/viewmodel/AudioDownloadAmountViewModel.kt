@@ -3,8 +3,8 @@ package app.quranhub.core.ui.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.quranhub.core.data.util.QuranAudioDownloads
-import app.quranhub.core.data.util.QuranAudioDownloadsImpl
+import app.quranhub.core.data.download.QuranAudioDownloadQueue
+import app.quranhub.core.data.download.QuranAudioDownloads
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,15 +17,14 @@ import timber.log.Timber
 
 /**
  * ViewModel for the Quran audio download-amount dialog: tracks the chosen
- * download amount & sura, registers the reciter's recitation in the local
- * database and starts the download.
+ * download amount & sura, and starts the download.
  */
 class AudioDownloadAmountViewModel @JvmOverloads constructor(
     application: Application,
     private val recitationId: Int,
     private val reciterId: String,
     initialSuraId: Int,
-    private val audioDownloads: QuranAudioDownloads = QuranAudioDownloadsImpl(application)
+    private val audioDownloads: QuranAudioDownloads = QuranAudioDownloadQueue(application)
 ) : AndroidViewModel(application) {
 
     sealed interface AudioDownloadAmountEvent {
@@ -58,16 +57,9 @@ class AudioDownloadAmountViewModel @JvmOverloads constructor(
     fun startDownload() {
         viewModelScope.launch {
             try {
-                // Store SheikhRecitation for the downloaded recitation & reciter in DB
-                audioDownloads.registerReciterRecitation(recitationId, reciterId)
-
-                if (_uiState.value.selectedOption == OPTION_DOWNLOAD_SURA) {
-                    audioDownloads.downloadSura(
-                        recitationId, reciterId, _uiState.value.suraId
-                    )
-                } else {
-                    audioDownloads.downloadQuran(recitationId, reciterId)
-                }
+                val state = _uiState.value
+                val suraId = state.suraId.takeIf { state.selectedOption == OPTION_DOWNLOAD_SURA }
+                audioDownloads.download(recitationId, reciterId, suraId)
                 _events.send(AudioDownloadAmountEvent.DownloadStarted)
             } catch (e: Exception) {
                 Timber.e(e, "Failed to start Quran audio download")

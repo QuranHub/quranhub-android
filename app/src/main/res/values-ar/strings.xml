@@ -500,7 +500,6 @@
     <string name="downloads_manager_title">إدارة التنزيلات</string>
     <string name="download_service_notification_channel_name">تحميلات الملفات</string>
     <string name="download_service_notification_channel_description">إشعارات عن عمليات تحميل الملفات الجارية</string>
-    <string name="msg_download_no_reciter">رجاءاً قم باختيار قارئ أولا!</string>
     <string name="repeat">التكرار</string>
     <string name="from_aya">من الآيه</string>
     <string name="to_aya">إلى الآيه</string>
@@ -510,6 +509,7 @@
     <string name="delay_time">زمن السكون بين الآيات</string>
     <string name="start_repeating">ابدأ التكرار</string>
     <string name="download_notification_content_text">جاري التحميل</string>
+    <string name="download_notification_waiting">في انتظار الاتصال بالإنترنت</string>
     <string name="download_notification_title_quran_audio">تحميل صوتيات القرآن</string>
     <string name="download_notification_cancel_button_title">إلغاء</string>
     <string name="enter_valid_aya">أدخل رقم آيه صحيح</string>
