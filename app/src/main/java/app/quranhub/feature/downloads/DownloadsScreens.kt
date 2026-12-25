@@ -1,5 +1,6 @@
 package app.quranhub.feature.downloads
 
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,8 +55,8 @@ import app.quranhub.core.data.Constants
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.downloads.DownloadsNavState.Companion.TAB_AUDIO
 import app.quranhub.feature.downloads.model.DisplayableDownload
-import app.quranhub.feature.downloads.viewmodel.BaseDownloadsViewModel.DownloadsUiState
 import app.quranhub.feature.downloads.viewmodel.DownloadsQuranImagesViewModel.QuranImagesUiState
+import app.quranhub.feature.downloads.viewmodel.DownloadsUiState
 
 private val ListDivider = Color(0xFFDDDDDD)
 private val UnselectedTab = Color(0xFF757575)
@@ -147,26 +149,30 @@ fun DownloadsManagerScreen(
     }
 }
 
-/** A downloads list: rows stay visible under the spinner while reloading. */
+/** A downloads list; [downloadedAmount] words the rows' counts. */
 @Composable
-fun DownloadsListScreen(
-    state: DownloadsUiState,
+fun <Id : Any> DownloadsListScreen(
+    state: DownloadsUiState<Id>,
     description: String,
+    @PluralsRes downloadedAmount: Int?,
     editable: Boolean,
-    onItemClick: (position: Int) -> Unit,
-    onActionClick: (position: Int) -> Unit,
+    onItemClick: (Id) -> Unit,
+    onActionClick: (Id) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize()) {
         Description(description)
         Box(Modifier.weight(1f).fillMaxWidth().padding(top = 5.dp)) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
-                itemsIndexed(state.downloads) { index, download ->
+                items(state.downloads, key = { it.id }) { download ->
                     DownloadRow(
                         download = download,
+                        amount = download.downloadedCount?.let { count ->
+                            downloadedAmount?.let { pluralStringResource(it, count, count) }
+                        },
                         editable = editable,
-                        onClick = { onItemClick(index) },
-                        onActionClick = { onActionClick(index) },
+                        onClick = { onItemClick(download.id) },
+                        onActionClick = { onActionClick(download.id) },
                     )
                     HorizontalDivider(thickness = 1.dp, color = ListDivider)
                 }
@@ -193,7 +199,8 @@ private fun Description(text: String) {
 
 @Composable
 private fun DownloadRow(
-    download: DisplayableDownload,
+    download: DisplayableDownload<*>,
+    amount: String?,
     editable: Boolean,
     onClick: () -> Unit,
     onActionClick: () -> Unit,
@@ -218,7 +225,7 @@ private fun DownloadRow(
                 fontSize = 14.sp,
             )
             Text(
-                text = download.downloadedAmount.orEmpty(),
+                text = amount.orEmpty(),
                 color = QuranhubColors.PrimaryLight,
                 fontSize = 14.sp,
             )

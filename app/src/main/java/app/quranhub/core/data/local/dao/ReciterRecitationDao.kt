@@ -14,12 +14,6 @@ interface ReciterRecitationDao {
     @Query("SELECT * FROM ReciterRecitation WHERE id=:id")
     suspend fun findById(id: Int): ReciterRecitation?
 
-    @Query(
-        "SELECT COUNT(DISTINCT sr.reciter_id) FROM ReciterRecitation as sr JOIN QuranAudio as q " +
-                "ON sr.id=q.sheikh_recitation_id WHERE sr.recitation_id=:recitationId"
-    )
-    suspend fun getNumOfRecitersWithDownloads(recitationId: Int): Int
-
     @Insert
     suspend fun insert(reciterRecitation: ReciterRecitation): Long
 

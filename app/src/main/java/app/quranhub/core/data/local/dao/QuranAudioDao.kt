@@ -7,6 +7,7 @@ import androidx.room.Query
 import app.quranhub.core.data.local.entity.AyaRecorder
 import app.quranhub.core.data.local.entity.QuranAudio
 import app.quranhub.core.data.model.SuraAudioCount
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface QuranAudioDao {
@@ -18,11 +19,11 @@ interface QuranAudioDao {
     suspend fun getForSura(recitationId: Int, reciterId: String?, suraId: Int): List<QuranAudio>
 
     @Query(
-        "SELECT q.sura, COUNT(DISTINCT q.aya_id) AS ayas FROM QuranAudio as q JOIN ReciterRecitation as sr " +
-                "ON q.sheikh_recitation_id=sr.id WHERE sr.recitation_id=:recitationId " +
-                "AND sr.reciter_id=:reciterId GROUP BY q.sura"
+        "SELECT sr.reciter_id AS reciterId, q.sura, COUNT(DISTINCT q.aya_id) AS ayas " +
+                "FROM QuranAudio as q JOIN ReciterRecitation as sr ON q.sheikh_recitation_id=sr.id " +
+                "WHERE sr.recitation_id=:recitationId GROUP BY sr.reciter_id, q.sura"
     )
-    suspend fun countAyasBySura(recitationId: Int, reciterId: String): List<SuraAudioCount>
+    fun countAyasBySura(recitationId: Int): Flow<List<SuraAudioCount>>
 
     @Query("SELECT aya_id FROM QuranAudio WHERE sheikh_recitation_id=:reciterRecitationId")
     suspend fun getAyaIds(reciterRecitationId: Int): List<Int>
