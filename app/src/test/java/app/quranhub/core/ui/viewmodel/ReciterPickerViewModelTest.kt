@@ -232,7 +232,7 @@ class ReciterPickerViewModelTest {
         }
 
     @Test
-    fun `KNOWN ISSUE a preselected local reciter leaves select disabled unlike a preselected remote one`() =
+    fun `a preselected local reciter can be selected right away`() =
         runTest(mainDispatcherRule.dispatcher) {
             remote.failure = IllegalStateException("offline")
             store.recitersByRecitation[0] = listOf(Reciter("l1", "Local One", "Nation", "url1"))
@@ -240,6 +240,18 @@ class ReciterPickerViewModelTest {
             val state = createViewModel(selectedReciterId = "l1").uiState.value
 
             assertEquals(0, state.selectedReciterIndex)
+            assertTrue(state.isSelectEnabled)
+        }
+
+    @Test
+    fun `a preselected reciter that isn't downloaded can't be selected offline`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            remote.failure = IllegalStateException("offline")
+            store.recitersByRecitation[0] = listOf(Reciter("l1", "Local One", "Nation", "url1"))
+
+            val state = createViewModel(selectedReciterId = "l2").uiState.value
+
+            assertEquals(-1, state.selectedReciterIndex)
             assertFalse(state.isSelectEnabled)
         }
 

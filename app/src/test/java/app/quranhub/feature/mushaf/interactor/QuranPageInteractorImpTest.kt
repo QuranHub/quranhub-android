@@ -58,23 +58,10 @@ class QuranPageInteractorImpTest {
 
     @Test
     fun `a custom bookmark saves its new type and bookmarks the aya with it`() = runTest {
-        val custom = BookmarkType(typeId = 20, bookmarkTypeName = "Tajweed", colorIndex = 4)
+        interactor.insertCustomBookmark(aya(2), "Tajweed", colorIndex = 4)
 
-        interactor.insertCustomBookmark(aya(2), custom)
-
-        assertEquals(BookmarkModel(bookmarkTypeId = 20, colorIndex = 4), interactor.getBookmarkType(2))
-        assertTrue(custom in interactor.getBookmarkTypes())
-    }
-
-    @Test
-    fun `bookmarking with an already saved custom type does not duplicate the type`() = runTest {
-        val custom = BookmarkType(20, "Tajweed", 4)
-        interactor.insertCustomBookmark(aya(2), custom)
-
-        interactor.insertCustomBookmark(aya(3), custom)
-
-        assertEquals(1, interactor.getBookmarkTypes().count { it.typeId == 20 })
-        assertEquals(20, interactor.getBookmarkType(3)?.bookmarkTypeId)
+        val custom = interactor.getBookmarkTypes().single { it.bookmarkTypeName == "Tajweed" }
+        assertEquals(BookmarkModel(custom.typeId, colorIndex = 4), interactor.getBookmarkType(2))
     }
 
     @Test

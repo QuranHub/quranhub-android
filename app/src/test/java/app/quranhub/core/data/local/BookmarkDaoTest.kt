@@ -24,24 +24,18 @@ class BookmarkDaoTest {
     private val custom = BookmarkType(typeId = 10, bookmarkTypeName = "Custom", colorIndex = 3)
 
     @Test
-    fun `an inserted bookmark type can be read back`() = runTest {
-        dao.insertBookmarkType(custom)
+    fun `a new bookmark type gets the next free id`() = runTest {
+        database.insertBookmarkType(custom)
 
-        assertEquals(listOf(custom), dao.getAllBookmarkTypes())
-    }
+        val id = dao.insertBookmarkType("Tajweed", colorIndex = 7)
 
-    @Test
-    fun `inserting an existing bookmark type id keeps the original and does not throw`() = runTest {
-        dao.insertBookmarkType(custom)
-
-        dao.insertBookmarkType(BookmarkType(10, "Renamed", colorIndex = 7))
-
-        assertEquals(listOf(custom), dao.getAllBookmarkTypes())
+        assertEquals(11L, id)
+        assertEquals(listOf(custom, BookmarkType(11, "Tajweed", 7)), dao.getAllBookmarkTypes())
     }
 
     @Test
     fun `an inserted aya bookmark round-trips including the embedded aya`() = runTest {
-        dao.insertBookmarkType(favorite)
+        database.insertBookmarkType(favorite)
         val bookmark = AyaBookmark(bookmarkId = 7, bookmarkTypeId = 1, aya = aya(id = 7, page = 3, juz = 2))
 
         dao.insertAyaBookmark(bookmark)
@@ -51,8 +45,8 @@ class BookmarkDaoTest {
 
     @Test
     fun `inserting a bookmark for the same id replaces the previous one`() = runTest {
-        dao.insertBookmarkType(favorite)
-        dao.insertBookmarkType(custom)
+        database.insertBookmarkType(favorite)
+        database.insertBookmarkType(custom)
         dao.insertAyaBookmark(AyaBookmark(7, bookmarkTypeId = 1, aya = aya(7)))
 
         val replacement = AyaBookmark(7, bookmarkTypeId = 10, aya = aya(7))
@@ -70,7 +64,7 @@ class BookmarkDaoTest {
 
     @Test
     fun `deleting a bookmark by id removes only that bookmark`() = runTest {
-        dao.insertBookmarkType(favorite)
+        database.insertBookmarkType(favorite)
         dao.insertAyaBookmark(AyaBookmark(7, 1, aya(7)))
         dao.insertAyaBookmark(AyaBookmark(8, 1, aya(8)))
 
@@ -81,7 +75,7 @@ class BookmarkDaoTest {
 
     @Test
     fun `deleting a bookmark that does not exist leaves the others untouched`() = runTest {
-        dao.insertBookmarkType(favorite)
+        database.insertBookmarkType(favorite)
         dao.insertAyaBookmark(AyaBookmark(7, 1, aya(7)))
 
         dao.deleteAyaBookmark(404)
@@ -91,8 +85,8 @@ class BookmarkDaoTest {
 
     @Test
     fun `changing a bookmark type updates only that bookmark`() = runTest {
-        dao.insertBookmarkType(favorite)
-        dao.insertBookmarkType(custom)
+        database.insertBookmarkType(favorite)
+        database.insertBookmarkType(custom)
         dao.insertAyaBookmark(AyaBookmark(7, 1, aya(7)))
         dao.insertAyaBookmark(AyaBookmark(8, 1, aya(8)))
 
@@ -105,7 +99,7 @@ class BookmarkDaoTest {
     @Test
     fun `changing a bookmark to an unknown type is rejected by the foreign key`() {
         runTest {
-            dao.insertBookmarkType(favorite)
+            database.insertBookmarkType(favorite)
             dao.insertAyaBookmark(AyaBookmark(7, 1, aya(7)))
         }
 
@@ -116,7 +110,7 @@ class BookmarkDaoTest {
 
     @Test
     fun `getBookmarkType joins the bookmark to its type and color`() = runTest {
-        dao.insertBookmarkType(custom)
+        database.insertBookmarkType(custom)
         dao.insertAyaBookmark(AyaBookmark(7, 10, aya(7)))
 
         assertEquals(BookmarkModel(bookmarkTypeId = 10, colorIndex = 3), dao.getBookmarkType(7))
@@ -124,8 +118,8 @@ class BookmarkDaoTest {
 
     @Test
     fun `getBookmarkType follows a type change`() = runTest {
-        dao.insertBookmarkType(favorite)
-        dao.insertBookmarkType(custom)
+        database.insertBookmarkType(favorite)
+        database.insertBookmarkType(custom)
         dao.insertAyaBookmark(AyaBookmark(7, 1, aya(7)))
 
         dao.changeAyaBookmarkType(7, 10)
@@ -135,14 +129,14 @@ class BookmarkDaoTest {
 
     @Test
     fun `getBookmarkType is null for an aya without a bookmark`() = runTest {
-        dao.insertBookmarkType(favorite)
+        database.insertBookmarkType(favorite)
 
         assertNull(dao.getBookmarkType(7))
     }
 
     @Test
     fun `getBookmarkType is null after the bookmark is deleted`() = runTest {
-        dao.insertBookmarkType(favorite)
+        database.insertBookmarkType(favorite)
         dao.insertAyaBookmark(AyaBookmark(7, 1, aya(7)))
 
         dao.deleteAyaBookmark(7)
