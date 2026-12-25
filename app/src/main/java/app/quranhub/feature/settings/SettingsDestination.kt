@@ -45,6 +45,7 @@ private enum class SettingsPicker { AppLanguage, TranslationLanguage, Recitation
 fun SettingsDestination(onNavigateUp: () -> Unit, onAppLanguageChanged: () -> Unit) {
     val viewModel = appViewModel { SettingsViewModel(it) }
     val context = LocalContext.current
+    val shareTitle = stringResource(R.string.share_app_title)
     var picker by rememberSaveable { mutableStateOf<SettingsPicker?>(null) }
     Column(Modifier.fillMaxSize().background(Color.White)) {
         SettingsTopBar(onNavigateUp)
@@ -67,7 +68,7 @@ fun SettingsDestination(onNavigateUp: () -> Unit, onAppLanguageChanged: () -> Un
                         .setType("text/plain")
                         .putExtra(Intent.EXTRA_TEXT, "https://play.google.com/store/apps/details?id=app.quranhub")
                     context.startActivity(
-                        Intent.createChooser(shareIntent, context.getString(R.string.share_app_title))
+                        Intent.createChooser(shareIntent, shareTitle)
                     )
                 },
             )

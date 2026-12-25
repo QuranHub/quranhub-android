@@ -19,6 +19,7 @@ jobs:
   ci:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -35,7 +36,7 @@ jobs:
     - uses: actions/checkout@v7
       with:
         lfs: ${{ matrix.lfs || false }}
-    - name: set up JDK 21
+    - name: Set up JDK 25
       uses: actions/setup-java@v6
       with:
         java-version: '25'
@@ -43,7 +44,5 @@ jobs:
     - name: Set up Gradle
       uses: gradle/actions/setup-gradle@v6
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
     - name: Run ${{ matrix.tasks }}
       run: ./gradlew ${{ matrix.tasks }}

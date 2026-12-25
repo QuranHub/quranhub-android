@@ -68,7 +68,8 @@ android {
         }
     }
     lint {
-        abortOnError = false
+        // False positive: play-services asks for Fragment 1.1.0, but 1.5.4 is what resolves, and the app has no Fragments.
+        disable += "InvalidFragmentVersionForActivityResult"
     }
 
     testOptions {
@@ -77,6 +78,8 @@ android {
         unitTests {
             // Framework stubs missing from layoutlib return defaults instead of throwing on the JVM
             isReturnDefaultValues = true
+            // UserDatabaseMigrationTest reads these files directly, so Gradle can't see them as inputs
+            all { it.inputs.dir("schemas").withPathSensitivity(PathSensitivity.RELATIVE) }
         }
     }
 }
@@ -89,12 +92,10 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     // Misc.
-    implementation(libs.core.ktx)
+    implementation(libs.core)
     implementation(libs.timber)
     implementation(libs.media)
-    implementation(libs.activity.ktx)
     implementation(libs.androidx.annotation)
-    implementation(libs.kotlin.parcelize.runtime)
     implementation(libs.kotlinx.coroutines.android)
 
     // UI-related
@@ -120,14 +121,9 @@ dependencies {
 
     // Room
     implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
     ksp(libs.room.compiler)
 
-    // Lifecycle, ViewModel & LiveData
-    implementation(libs.lifecycle.viewmodel.ktx)
-    implementation(libs.lifecycle.livedata.ktx)
-    implementation(libs.lifecycle.runtime.ktx)
-    implementation(libs.lifecycle.common.java8)
+    implementation(libs.lifecycle.livedata)
 
     // Firebase
     implementation(platform(libs.firebase.bom))

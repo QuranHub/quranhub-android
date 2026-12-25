@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.integerArrayResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -73,12 +74,13 @@ fun BookmarksRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.bookmarksEvents.collect { event ->
                 val message = when (event) {
-                    is BookmarksEvent.ListNotEditable -> context.getString(R.string.msg_no_bookmarks)
+                    is BookmarksEvent.ListNotEditable -> resources.getString(R.string.msg_no_bookmarks)
                     is BookmarksEvent.ShowError -> event.message
                 }
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -223,7 +225,6 @@ private fun BookmarkRow(
             OrnamentedSuraName(
                 bookmark.suraName.orEmpty(),
                 small.copy(fontFamily = ThuluthFont, fontWeight = FontWeight.Bold),
-                Modifier.size(16.dp),
                 Modifier.padding(horizontal = 8.dp),
             )
             Spacer(Modifier.weight(0.6f))

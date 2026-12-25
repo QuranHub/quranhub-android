@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -58,13 +58,14 @@ fun NotesRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.notesEvents.collect { event ->
                 when (event) {
                     is NotesEvent.ListNotEditable ->
-                        Toast.makeText(context, context.getString(R.string.no_notes), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.no_notes), Toast.LENGTH_SHORT).show()
                     is NotesEvent.ShowError -> Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
                 }
             }
@@ -198,7 +199,6 @@ private fun NoteRow(
                 OrnamentedSuraName(
                     suraName,
                     listText(12.sp).copy(fontWeight = FontWeight.Bold),
-                    Modifier.size(16.dp),
                 )
             }
             Text(noteType, Modifier.padding(end = 12.dp), style = listText(12.sp, DefaultText))

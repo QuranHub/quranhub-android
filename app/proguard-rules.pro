@@ -10,11 +10,6 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# Needed for reflection over generics (Gson TypeToken, Retrofit call adapters).
+# Firestore's toObjects() fills these classes by reflection, generic map fields included.
 -keepattributes Signature,InnerClasses,EnclosingMethod
-
-# Gson deserializes these by reflection. Fields without @SerializedName must
-# keep their names, and Firestore's toObjects() resolves Kotlin data-class
-# getters/setters reflectively - so keep members of all POJOs.
 -keep class app.quranhub.core.data.model.** { *; }
-

@@ -2,20 +2,19 @@ package app.quranhub.core.data.util
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 object SharedPrefsUtils {
-
-    private val TAG = SharedPrefsUtils::class.java.simpleName
 
     private const val PREF_FILE_NAME = "mushaf_prefs"
 
     @JvmStatic
     fun saveString(context: Context, key: String, value: String) {
-        getSharedPreference(context).edit().putString(key, value).apply()
+        getSharedPreference(context).edit { putString(key, value) }
     }
 
     fun saveFloat(context: Context, key: String, value: Float) {
-        getSharedPreference(context).edit().putFloat(key, value).apply()
+        getSharedPreference(context).edit { putFloat(key, value) }
     }
 
     fun getFloat(context: Context, key: String, defValue: Float): Float {
@@ -24,12 +23,12 @@ object SharedPrefsUtils {
 
     @JvmStatic
     fun saveInteger(context: Context, key: String, value: Int) {
-        getSharedPreference(context).edit().putInt(key, value).apply()
+        getSharedPreference(context).edit { putInt(key, value) }
     }
 
     @JvmStatic
     fun saveBoolean(context: Context, key: String, value: Boolean) {
-        getSharedPreference(context).edit().putBoolean(key, value).apply()
+        getSharedPreference(context).edit { putBoolean(key, value) }
     }
 
     @JvmStatic
@@ -49,7 +48,7 @@ object SharedPrefsUtils {
 
     @JvmStatic
     fun clearPreference(context: Context, key: String) {
-        getSharedPreference(context).edit().remove(key).apply()
+        getSharedPreference(context).edit { remove(key) }
     }
 
     fun contains(context: Context, key: String): Boolean {
@@ -57,7 +56,7 @@ object SharedPrefsUtils {
     }
 
     fun clearAll(context: Context) {
-        getSharedPreference(context).edit().clear().apply()
+        getSharedPreference(context).edit { clear() }
     }
 
     private fun getSharedPreference(context: Context): SharedPreferences {

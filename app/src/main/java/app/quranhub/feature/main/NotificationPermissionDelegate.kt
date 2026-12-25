@@ -22,9 +22,8 @@ class NotificationPermissionDelegate(
         )
 
     fun askNotificationPermission() {
-        if (!activityIsInteractive()) return
-        val granted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) ==
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !activityIsInteractive()) return
+        val granted = ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         if (viewModel.shouldRequestNotificationPermission(Build.VERSION.SDK_INT, granted)) {
             requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)

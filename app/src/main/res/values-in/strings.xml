@@ -52,14 +52,11 @@
     <string name="msg_no_bookmarks">Tidak ada batas yang tersedia</string>
     <string name="no_internet">Pastikan tersambung dengan internet</string>
     <string name="mushaf">Halaman</string>
-    <string name="no_space">No available space to downloaded this file</string>
 
-    <string name="download_file">proses pengunduhan</string>
     <string name="tooltip_quran_night_mode">aktivkan//non aktivkan modus malam</string>
     <string name="tooltip_quran_search">pencarian dalam Al Qur\'an</string>
     <string name="sura_makya">makkiyah</string>
     <string name="sura_madnya">madaniyah</string>
-    <string name="storage_perm"> Aplikasi ini membutuhkan  memori khusus untuk membuka file </string>
     <string name="accept_perm">silahkan sepakati untuk setuju</string>
     <string name="file_not_exist">file tidak ditemukan</string>
     <string name="settings_title">pengaturan</string>
@@ -71,16 +68,10 @@
     <string name="setting_app_lang">bahasa sesuai dengan pengguna</string>
     <string name="setting_screen_reading_backlight">nyalakan layar ketika membaca</string>
     <string name="setting_last_read_page">simpan secara otomatis terakhir membaca</string>
-    <string name="setting_reading_warnings">peringatan membaca</string>
-    <string name="setting_reading_alarm">waktu pengingat</string>
     <string name="setting_quran_reader">suara qari\' secara otomatis</string>
-    <string name="setting_audio_download_manager">pengaturan pengunduhan suara</string>
     <string name="setting_about_app_version">tentang nuskhah aplikasi</string>
     <string name="setting_share_app"> bergabung dengan aplikasi</string>
     <string name="data_failed">gagal dalam pengambilan keterangan</string>
-    <string name="open_file">membuka file pada</string>
-    <string name="in_this_app">dalam program</string>
-    <string name="out_this_app"> program luar</string>
     <string name="hafs_recitation">Hafs dari Ashim</string>
     <string name="warsh_recitation">warsy dari nafi</string>
     <string name="app_lang_setting_dialog_title">pilih bahasa program</string>
@@ -100,10 +91,8 @@
     <string name="tafseer_text">Terjemahan</string>
     <string name="more">Lebih banyak</string>
     <string name="collapse">Jatuh</string>
-    <string name="translation_text">Terjemahan</string>
     <string name="translations_dialog_title">Pilih buku terjemahan/tafsir</string>
     <string name="error_translations_web_service">Gagal mendapatkan terjemahan yang tersedia untuk diunduh!</string>
-    <string name="translation_dowload_permission_rationale">Aplikasi ini memerlukan izin untuk mengunduh berkas terjemahan.</string>
     <string name="error_download_translation">Unduhan gagal!</string>
     <string name="setting_quran_translation_lang">Bahasa terjemahan Quran</string>
     <string name="translation_lang_setting_dialog_title">Pilih bahasa terjemahan Quran</string>
@@ -482,7 +471,7 @@
     <string name="write_here">Tulis di sini</string>
     <string name="add_voice">Tambahkan perekam suara</string>
     <string name="note_details">Anda dapat menjelajahi catatan Anda nanti dari daftar catatan saya</string>
-    <string name="voice_recorded">Suara direkam...</string>
+    <string name="voice_recorded">Suara direkam…</string>
     <string name="voice_listen">Dengarkan</string>
     <string name="note_added">Catatan berhasil ditambahkan</string>
     <string name="note_empty">Silakan masukkan teks catatan atau perekam catatan</string>
@@ -490,7 +479,6 @@
     <string name="save">Simpan</string>
     <string name="all_types">Semua tipe</string>
     <string name="note_filter">Tampilkan berdasarkan tipe catatan</string>
-    <string name="books">Buku-buku</string>
     <string name="no_notes">Tidak ada catatan</string>
     <string name="showcase_title_sura_index">Klik nama surah untuk pergi ke indeks surah</string>
     <string name="showcase_title_aya_longclick">Sentuh dan tahan ayat untuk memberi sorot dan menampilkan lebih banyak opsi</string>
@@ -526,7 +514,6 @@
     <string name="msg_downloaded_reciters_only">Menampilkan hanya qari Al-Quran yang sebelumnya diunduh</string>
     <string name="msg_internet_connection_failed">Koneksi internet gagal</string>
     <string name="select">Pilih</string>
-    <string name="error_general">Terjadi kesalahan!</string>
     <string name="no_reciters">Tidak ada qari untuk bacaan yang dipilih!</string>
     <string name="description_manage_recitations_downloads">Kelola file audio bacaan Al-Quran. Pilih bacaan untuk melihat dan mengelola qari yang tersedia.</string>
     <string name="description_manage_reciters_downloads">Kelola file audio qari Al-Quran. Pilih qari untuk melihat dan mengelola surah individual.</string>

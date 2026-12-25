@@ -115,6 +115,5 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
 
     override fun onCleared() {
         close()
-        super.onCleared()
     }
 }

@@ -235,7 +235,6 @@ class TranslationsViewModel @JvmOverloads constructor(
         // cleanup DB deletes still run via NonCancellable
         downloaders.values.forEach { it.cancel() }
         downloaders.clear()
-        super.onCleared()
     }
 
     private fun notifyDownloadFailed() {

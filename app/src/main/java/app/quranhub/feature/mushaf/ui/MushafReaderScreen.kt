@@ -185,7 +185,7 @@ private fun TopBar(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BorderlessIcon(R.drawable.ic_menu_dark_24dp, stringResource(R.string.menu)) { onAction(ReaderAction.Menu) }
+            BorderlessIcon(R.drawable.ic_menu_dark_24dp, contentDescription = stringResource(R.string.menu)) { onAction(ReaderAction.Menu) }
             BarTextButton(
                 suraName, TextAlign.Start, { onAction(ReaderAction.Sura) },
                 Modifier.weight(4f).padding(horizontal = 8.dp).onGloballyPositioned { onSuraNamePlaced(it.boundsInWindow()) },
@@ -300,8 +300,8 @@ private fun WithTooltip(text: String, content: @Composable () -> Unit) {
 @Composable
 private fun BorderlessIcon(
     @DrawableRes icon: Int,
-    contentDescription: String? = null,
     modifier: Modifier = Modifier,
+    contentDescription: String? = null,
     onClick: () -> Unit,
 ) {
     Image(
