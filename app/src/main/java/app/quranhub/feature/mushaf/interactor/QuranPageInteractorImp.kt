@@ -46,10 +46,8 @@ class QuranPageInteractorImp @JvmOverloads constructor(
     }
 
     // Leaving the reader must not save the type without its bookmark.
-    override suspend fun insertCustomBookmark(currentAya: Aya, type: BookmarkType) = withContext(NonCancellable) {
-        bookmarkDao.insertBookmarkType(type)
-        bookmarkDao.insertAyaBookmark(
-            AyaBookmark(currentAya.id, type.typeId, currentAya)
-        )
+    override suspend fun insertCustomBookmark(currentAya: Aya, typeName: String, colorIndex: Int) = withContext(NonCancellable) {
+        val typeId = bookmarkDao.insertBookmarkType(typeName, colorIndex).toInt()
+        bookmarkDao.insertAyaBookmark(AyaBookmark(currentAya.id, typeId, currentAya))
     }
 }

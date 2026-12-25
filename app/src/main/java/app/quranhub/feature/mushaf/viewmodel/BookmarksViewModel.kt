@@ -85,7 +85,8 @@ class BookmarksViewModel @JvmOverloads constructor(
                         loading = false,
                         bookmarks = displayableBookmarks,
                         bookmarkTypes = types,
-                        isListEditable = displayableBookmarks.isNotEmpty()
+                        isListEditable = displayableBookmarks.isNotEmpty(),
+                        isEditMode = it.isEditMode && displayableBookmarks.isNotEmpty(),
                     )
                 }
             } catch (e: CancellationException) {

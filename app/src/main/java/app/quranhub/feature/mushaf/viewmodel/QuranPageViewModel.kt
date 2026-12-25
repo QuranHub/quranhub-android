@@ -267,10 +267,7 @@ class QuranPageViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             setSaving(true)
             try {
-                val typeId = _uiState.value.bookmarkTypes.size + 1
-                quranPageInteractor.insertCustomBookmark(
-                    aya, BookmarkType(typeId, bookmarkTypeName, colorIndex)
-                )
+                quranPageInteractor.insertCustomBookmark(aya, bookmarkTypeName, colorIndex)
                 _events.send(
                     QuranPageEvent.ShowMessage(
                         context.getString(R.string.success_insert_bookmark)

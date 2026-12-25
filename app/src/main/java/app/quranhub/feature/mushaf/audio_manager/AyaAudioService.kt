@@ -69,7 +69,7 @@ class AyaAudioService : MediaSessionService() {
             .build()
         playlist = AyaPlaylist(scope, DownloadedAyaAudio(this), ExoAyaPlayer(applicationContext, player))
         player.addListener(PlaylistListener(playlist))
-        session = MediaSession.Builder(this, SessionPlayer(player, playlist, onStop = ::stopSelf))
+        session = MediaSession.Builder(this, SessionPlayer(player, playlist, onStop = ::pauseAllPlayersAndStopSelf))
             .setSessionActivity(readerIntent())
             .setCallback(StopCallback())
             .setMediaButtonPreferences(
@@ -139,7 +139,7 @@ class AyaAudioService : MediaSessionService() {
             customCommand: SessionCommand,
             args: Bundle,
         ): ListenableFuture<SessionResult> {
-            stopSelf()
+            pauseAllPlayersAndStopSelf()
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
     }
