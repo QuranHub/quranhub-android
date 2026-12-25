@@ -575,4 +575,10 @@
     <string name="share_app_title">Share app download link</string>
 
     <string name="msg_notification_permission_denied">%1$s can\'t show notifications without your permission</string>
+    <string name="close">Close</string>
+    <string name="play_recording">Play recording</string>
+    <string name="playback_position">Playback position</string>
+    <string name="bookmark_color">Color %s</string>
+    <string name="toggle_bars">show or hide the bars</string>
+    <string name="aya_options">open the verse options</string>
 </resources>

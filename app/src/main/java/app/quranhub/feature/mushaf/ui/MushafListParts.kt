@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -152,6 +153,7 @@ internal fun ToolbarIcon(
                 interactionSource = null,
                 indication = ripple(bounded = false),
                 enabled = visible,
+                role = Role.Button,
                 onClick = onClick,
             ),
         contentScale = ContentScale.None,

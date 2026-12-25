@@ -36,6 +36,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
@@ -207,7 +208,7 @@ private fun filterLabel(
 
 @Composable
 private fun FilterCell(label: String, onClick: () -> Unit, modifier: Modifier) {
-    Box(modifier.clickable(onClick = onClick)) {
+    Box(modifier.clickable(role = Role.DropdownList, onClick = onClick)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
             Text(label, color = Color.White, fontSize = 14.sp, maxLines = 1)
             HorizontalDivider(thickness = 1.dp, color = QuranhubColors.Accent)

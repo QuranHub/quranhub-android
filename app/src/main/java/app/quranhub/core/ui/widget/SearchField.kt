@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -76,7 +77,7 @@ fun SearchField(
                     Image(
                         painterResource(R.drawable.clear_search_delete_gray_small_ic),
                         contentDescription = stringResource(R.string.search_box_clear),
-                        modifier = Modifier.padding(start = 16.dp).clickable(onClick = onClear),
+                        modifier = Modifier.padding(start = 16.dp).clickable(role = Role.Button, onClick = onClear),
                         colorFilter = ColorFilter.tint(HintGrey),
                     )
                 }

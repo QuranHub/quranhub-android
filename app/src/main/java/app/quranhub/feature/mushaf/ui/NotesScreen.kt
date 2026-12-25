@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -170,12 +171,12 @@ private fun NoteRow(
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painterResource(if (isEditMode) R.drawable.ic_delete else R.drawable.arrow_backward_gray_ic),
-                contentDescription = if (isEditMode) stringResource(R.string.delete) else null,
+                contentDescription = "${stringResource(if (isEditMode) R.string.delete else R.string.edit_note)} $suraName ${formatNumber(note.suraAya)}",
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .width(24.dp)
                     .then(if (isEditMode) Modifier else Modifier.height(24.dp))
-                    .clickable(onClick = if (isEditMode) onDeleteClick else onDetailsClick),
+                    .clickable(role = Role.Button, onClick = if (isEditMode) onDeleteClick else onDetailsClick),
             )
             AyaText(
                 note.text.orEmpty(),

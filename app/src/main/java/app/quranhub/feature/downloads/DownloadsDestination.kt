@@ -127,7 +127,7 @@ private fun AudioRoute(entry: AudioEntry, open: (AudioScreen) -> Unit, pick: (Do
                 downloadedAmount = null,
                 deleteDescription = stringResource(R.string.confirm_delete_description_suras),
                 editable = entry.editable,
-                onItemClick = {},
+                onItemClick = null,
                 onDownloadClick = viewModel::downloadSura,
                 onDeleteConfirmed = viewModel::deleteSura,
             )
@@ -161,7 +161,7 @@ private fun <Id : Any> DownloadsListRoute(
     @PluralsRes downloadedAmount: Int?,
     deleteDescription: String,
     editable: Boolean,
-    onItemClick: (Id) -> Unit,
+    onItemClick: ((Id) -> Unit)?,
     onDownloadClick: (Id) -> Unit,
     onDeleteConfirmed: (Id) -> Unit,
 ) {

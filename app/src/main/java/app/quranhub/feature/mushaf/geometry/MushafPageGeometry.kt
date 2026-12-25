@@ -157,6 +157,17 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
         return lines
     }
 
+    /**
+     * The widest of an aya's [lines] as one box. Ayas share lines, so a box around all of them would cover the
+     * neighbors, and its center could be on one of those.
+     */
+    fun mainBox(lines: List<LineRect>): LineRect {
+        val widest = lines.maxBy { it.width }
+        val box = lines.filter { it.left == widest.left && it.width == widest.width }
+        val top = box.minOf { it.top }
+        return widest.copy(top = top, height = box.maxOf { it.top + it.height } - top)
+    }
+
     /** Y offset of the aya actions menu below the image top. */
     fun actionsMenuOffsetY(aya: AyaPoint): Int = (scaledY(aya.y, false) + 1.2 * lineHeight).toInt()
 
