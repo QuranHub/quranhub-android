@@ -18,6 +18,7 @@ class TranslationsRepository : RemoteTranslationBooks {
     private val db = FirebaseFirestore.getInstance()
 
     override fun getTranslationsForLanguage(languageCode: String): Flow<List<TranslationBook>> = db.collection("tafseers")
+        .whereEqualTo("language", languageCode)
         .dataObjects<TranslationModel>()
         .map { translations ->
             translations.map {
@@ -31,8 +32,6 @@ class TranslationsRepository : RemoteTranslationBooks {
                     NetworkUtil.STATUS_NOT_DOWNLOADED,
                     0
                 )
-            }.filter {
-                it.language == languageCode
             }
         }
 }

@@ -99,6 +99,7 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.androidx.annotation)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     // UI-related
     implementation(libs.coil.compose)

@@ -11,10 +11,12 @@ import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
 import app.quranhub.core.data.util.SharedPrefsUtils.getFloat
 import app.quranhub.core.data.util.SharedPrefsUtils.getInteger
 import app.quranhub.core.data.util.SharedPrefsUtils.getString
+import app.quranhub.core.data.util.SharedPrefsUtils.getStringSet
 import app.quranhub.core.data.util.SharedPrefsUtils.saveBoolean
 import app.quranhub.core.data.util.SharedPrefsUtils.saveFloat
 import app.quranhub.core.data.util.SharedPrefsUtils.saveInteger
 import app.quranhub.core.data.util.SharedPrefsUtils.saveString
+import app.quranhub.core.data.util.SharedPrefsUtils.saveStringSet
 
 object AppPreferencesManager {
 
@@ -31,6 +33,7 @@ object AppPreferencesManager {
     private const val PREF_QURAN_TRANSLATION_LANGUAGE = "PREF_QURAN_TRANSLATION_LANGUAGE"
     private const val PREF_QURAN_TRANSLATION_BOOK = "PREF_QURAN_TRANSLATION_BOOK"
     private const val PREF_RECITER_SHEIKH_SETTING = "PREF_RECITER_SHEIKH_SETTING"
+    private const val PREF_MESSAGES_TOPICS = "PREF_MESSAGES_TOPICS"
 
     // FancyShowCaseView's file and showOnce ids: renaming any of them shows the coach mark again to users who saw it.
     private const val SHOWCASE_PREFS = "PrefShowCaseView"
@@ -72,6 +75,13 @@ object AppPreferencesManager {
 
     fun persistAppLangSetting(context: Context, langCode: String) {
         forgettingOtherLanguagesBook(context) { saveString(context, PREF_APP_LANG_SETTING, langCode) }
+    }
+
+    /** The topics the device may be subscribed to. */
+    fun getMessagesTopics(context: Context): Set<String> = getStringSet(context, PREF_MESSAGES_TOPICS)
+
+    fun persistMessagesTopics(context: Context, topics: Set<String>) {
+        saveStringSet(context, PREF_MESSAGES_TOPICS, topics)
     }
 
     fun getScreenReadingBacklightSetting(context: Context): Boolean {

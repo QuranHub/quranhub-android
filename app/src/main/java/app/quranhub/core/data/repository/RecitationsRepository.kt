@@ -1,40 +1,24 @@
 package app.quranhub.core.data.repository
 
 import app.quranhub.core.data.model.ReciterModel
-import com.google.android.gms.tasks.Task
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.QuerySnapshot
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
+import com.google.firebase.firestore.toObjects
+import kotlinx.coroutines.tasks.await
+import java.io.IOException
 
 /** Source of the remote reciters of a recitation. */
 interface RemoteReciters {
     suspend fun getRecitersForRecitation(recitationKey: String): List<ReciterModel>
 }
 
-class RecitationsRepository : RemoteReciters {
-
-    private val db = FirebaseFirestore.getInstance()
+class RecitationsRepository(
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
+) : RemoteReciters {
 
     override suspend fun getRecitersForRecitation(recitationKey: String): List<ReciterModel> {
-        return suspendCancellableCoroutine { continuation ->
-            db.collection("recitations")
-                .document(recitationKey)
-                .collection("reciters")
-                .get()
-                .addOnCompleteListener { task: Task<QuerySnapshot> ->
-                    if (task.isSuccessful) {
-                        continuation.resume(
-                            task.result.toObjects(ReciterModel::class.java)
-                        )
-                    } else {
-                        continuation.resumeWithException(
-                            task.exception
-                                ?: IllegalStateException("Firestore task failed without exception")
-                        )
-                    }
-                }
-        }
+        val reciters = db.collection("recitations").document(recitationKey).collection("reciters").get().await()
+        // Offline, Firestore doesn't fail: it answers with what it has, which is nothing before the first load.
+        if (reciters.isEmpty && reciters.metadata.isFromCache) throw IOException("No reciters without a connection")
+        return reciters.toObjects<ReciterModel>()
     }
 }

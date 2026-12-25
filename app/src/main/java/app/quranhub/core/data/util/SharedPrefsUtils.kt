@@ -46,6 +46,14 @@ object SharedPrefsUtils {
         return getSharedPreference(context).getString(key, defValue)
     }
 
+    fun saveStringSet(context: Context, key: String, values: Set<String>) {
+        getSharedPreference(context).edit { putStringSet(key, values) }
+    }
+
+    fun getStringSet(context: Context, key: String): Set<String> {
+        return getSharedPreference(context).getStringSet(key, null).orEmpty()
+    }
+
     @JvmStatic
     fun clearPreference(context: Context, key: String) {
         getSharedPreference(context).edit { remove(key) }
