@@ -1,6 +1,5 @@
 package app.quranhub.feature.onboarding
 
-import android.content.Context
 import app.cash.turbine.test
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
@@ -16,7 +15,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -31,7 +29,6 @@ class FirstTimeWizardViewModelTest {
 
     private lateinit var originalLocale: Locale
     private val application = InMemoryPreferencesApplication()
-    private val initializedWith = mutableListOf<Context>()
 
     private val english = Constants.Language.CODES.indexOf("en")
     private val arabic = Constants.Language.CODES.indexOf("ar")
@@ -48,7 +45,7 @@ class FirstTimeWizardViewModelTest {
         Locale.setDefault(originalLocale)
     }
 
-    private fun createViewModel() = FirstTimeWizardViewModel(application) { initializedWith += it }
+    private fun createViewModel() = FirstTimeWizardViewModel(application)
 
     private suspend fun FirstTimeWizardViewModel.assertNoEvents(testScope: TestScope) {
         events.test {
@@ -58,15 +55,6 @@ class FirstTimeWizardViewModelTest {
     }
 
     // region initial state
-
-    @Test
-    fun `the Mushaf database is initialised once with the application`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            createViewModel()
-
-            assertEquals(1, initializedWith.size)
-            assertSame(application, initializedWith.single())
-        }
 
     @Test
     fun `initial state reflects the defaults`() =

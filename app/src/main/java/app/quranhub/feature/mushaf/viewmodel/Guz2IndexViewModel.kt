@@ -11,11 +11,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
-class Guz2IndexViewModel(application: Application) : AndroidViewModel(application) {
+class Guz2IndexViewModel @JvmOverloads constructor(
+    application: Application,
+    private val guz2IndexInteractor: Guz2IndexInteractor = Guz2IndexInteractorImp(application)
+) : AndroidViewModel(application) {
 
     data class JuzIndexUiState(
         val loading: Boolean = true,
@@ -28,8 +33,6 @@ class Guz2IndexViewModel(application: Application) : AndroidViewModel(applicatio
 
     class IndexItemClickEvent(val page: Int)
 
-    private val guz2IndexInteractor: Guz2IndexInteractor = Guz2IndexInteractorImp(application)
-
     private val _uiState = MutableStateFlow(JuzIndexUiState())
     val uiState: StateFlow<JuzIndexUiState> = _uiState.asStateFlow()
 
@@ -38,9 +41,14 @@ class Guz2IndexViewModel(application: Application) : AndroidViewModel(applicatio
 
     init {
         viewModelScope.launch {
-            guz2IndexInteractor.allHizbQuarterDataModel.collect { hizbQuarterDataModels ->
-                _uiState.update { it.copy(loading = false, items = hizbQuarterDataModels) }
-            }
+            guz2IndexInteractor.allHizbQuarterDataModel
+                .catch { e ->
+                    Timber.e(e, "Failed to load the juz index")
+                    _uiState.update { it.copy(loading = false) }
+                }
+                .collect { hizbQuarterDataModels ->
+                    _uiState.update { it.copy(loading = false, items = hizbQuarterDataModels) }
+                }
         }
     }
 
