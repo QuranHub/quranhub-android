@@ -15,7 +15,7 @@ data class SuraIndexModelMapper(
     var page: String? = null,
     var suraType: String? = null,
     var numOfAya: String? = null,
-    var suraHezb: String? = null,
+    var suraHizb: String? = null,
     var suraRob3: String? = null
 ) {
 
@@ -28,7 +28,7 @@ data class SuraIndexModelMapper(
             indexModelMapper.id = formatNumber(model.id)
             indexModelMapper.page = formatNumber(model.page)
             indexModelMapper.numOfAya = formatNumber(model.ayas)
-            indexModelMapper.suraHezb = formatNumber(model.sura_hezb)
+            indexModelMapper.suraHizb = formatNumber(model.sura_hizb)
             indexModelMapper.suraRob3 = formatNumber(model.sura_rob3)
             indexModelMapper.name = suraName
             indexModelMapper.suraType = model.type

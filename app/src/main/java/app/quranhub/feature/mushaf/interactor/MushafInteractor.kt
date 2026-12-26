@@ -5,7 +5,7 @@ import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
 
-interface Mus7fInteractor : AutoCloseable {
+interface MushafInteractor : AutoCloseable {
     suspend fun getPageInfo(currentPage: Int): QuranPageInfo?
     suspend fun getAyaTafseer(bookDbName: String, ayaId: Int): String?
     suspend fun getTafseerBook(currentTafsserId: String): TranslationBook?

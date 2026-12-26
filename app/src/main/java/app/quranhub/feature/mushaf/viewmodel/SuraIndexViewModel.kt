@@ -4,8 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.R
-import app.quranhub.feature.mushaf.interactor.SuraGuz2IndexInteractor
-import app.quranhub.feature.mushaf.interactor.SuraGuz2IndexInteractorImp
+import app.quranhub.feature.mushaf.interactor.SuraIndexInteractor
+import app.quranhub.feature.mushaf.interactor.SuraIndexInteractorImp
 import app.quranhub.core.data.model.SuraIndexModel
 import app.quranhub.feature.mushaf.model.SuraIndexModelMapper
 import kotlinx.coroutines.channels.Channel
@@ -32,8 +32,8 @@ class SuraIndexViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private val context: Application = application
-    private val suraGuz2IndexInteractor: SuraGuz2IndexInteractor =
-        SuraGuz2IndexInteractorImp(application)
+    private val suraIndexInteractor: SuraIndexInteractor =
+        SuraIndexInteractorImp(application)
 
     private val _uiState = MutableStateFlow(SuraIndexUiState())
     val uiState: StateFlow<SuraIndexUiState> = _uiState.asStateFlow()
@@ -48,7 +48,7 @@ class SuraIndexViewModel(application: Application) : AndroidViewModel(applicatio
     private fun loadSuraIndex() {
         viewModelScope.launch {
             try {
-                val suraIndexModels = suraGuz2IndexInteractor.getSuraIndex()
+                val suraIndexModels = suraIndexInteractor.getSuraIndex()
                 _uiState.value = SuraIndexUiState(
                     loading = false,
                     items = suraIndexModels.map { mapToViewItem(it) }

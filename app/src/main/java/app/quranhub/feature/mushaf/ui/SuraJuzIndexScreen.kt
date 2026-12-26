@@ -36,7 +36,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
-import app.quranhub.feature.mushaf.viewmodel.Guz2IndexViewModel
+import app.quranhub.feature.mushaf.viewmodel.JuzIndexViewModel
 import app.quranhub.feature.mushaf.viewmodel.SuraIndexViewModel
 import app.quranhub.feature.mushaf.viewmodel.SuraIndexViewModel.SuraIndexEvent
 import androidx.compose.ui.Alignment
@@ -60,7 +60,7 @@ import app.quranhub.core.data.model.HizbQuarterDataModel
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.core.ui.widget.SearchField
 import app.quranhub.feature.mushaf.model.SuraIndexModelMapper
-import app.quranhub.feature.mushaf.viewmodel.Guz2IndexViewModel.JuzIndexUiState
+import app.quranhub.feature.mushaf.viewmodel.JuzIndexViewModel.JuzIndexUiState
 import app.quranhub.feature.mushaf.viewmodel.SuraIndexViewModel.SuraIndexUiState
 
 const val SURA_INDEX_TAB = 0
@@ -71,7 +71,7 @@ private val ListDivider = Color(0xFFDDDDDD)
 @Composable
 fun SuraJuzIndexRoute(
     suraViewModel: SuraIndexViewModel,
-    juzViewModel: Guz2IndexViewModel,
+    juzViewModel: JuzIndexViewModel,
     selectedTab: Int,
     query: String,
     juzFilter: Int,

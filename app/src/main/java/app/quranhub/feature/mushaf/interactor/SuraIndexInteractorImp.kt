@@ -4,7 +4,7 @@ import android.content.Context
 import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.model.SuraIndexModel
 
-class SuraGuz2IndexInteractorImp(context: Context) : SuraGuz2IndexInteractor {
+class SuraIndexInteractorImp(context: Context) : SuraIndexInteractor {
 
     private val mushafDatabase: MushafDatabase = MushafDatabase.getInstance(context)
 

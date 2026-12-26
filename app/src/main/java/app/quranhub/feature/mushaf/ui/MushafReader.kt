@@ -89,9 +89,9 @@ private fun RecorderDialogs(
         }
     }
     when (recorder) {
-        is VoiceRecorderViewModel.AyaRecorder.Recording ->
+        is VoiceRecorderViewModel.RecorderDialog.Recording ->
             AyaRecorderDialog(seconds, viewModel::stopRecording, viewModel::close)
-        is VoiceRecorderViewModel.AyaRecorder.Player -> playback?.let {
+        is VoiceRecorderViewModel.RecorderDialog.Player -> playback?.let {
             AyaRecorderPlayerDialog(
                 it,
                 viewModel.playback::togglePlay,

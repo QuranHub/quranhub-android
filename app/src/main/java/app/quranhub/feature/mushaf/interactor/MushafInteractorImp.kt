@@ -7,7 +7,7 @@ import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.TranslationBooks
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Aya
-import app.quranhub.core.data.local.entity.AyaRecorder
+import app.quranhub.core.data.local.entity.RecordedAya
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.PageSuras
@@ -18,7 +18,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
 
-class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
+class MushafInteractorImp(context: Context) : MushafInteractor {
 
     private val mushafDatabase: MushafDatabase = MushafDatabase.getInstance(context)
     private val userDatabase: UserDatabase = UserDatabase.getInstance(context)
@@ -72,7 +72,7 @@ class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
 
     override suspend fun saveRecorderPath(ayaId: Int, recorderPath: String) {
         val recitation = AppPreferencesManager.getRecitationSetting(context)
-        userDatabase.quranAudioDao.insertAyaRecorder(AyaRecorder(ayaId, recitation, recorderPath))
+        userDatabase.quranAudioDao.insertAyaRecorder(RecordedAya(ayaId, recitation, recorderPath))
     }
 
     override suspend fun deleteAyaVoiceRecorder(ayaId: Int) {

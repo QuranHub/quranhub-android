@@ -2,7 +2,7 @@ package app.quranhub.feature.mushaf.viewmodel
 
 import app.cash.turbine.test
 import app.quranhub.R
-import app.quranhub.feature.mushaf.viewmodel.VoiceRecorderViewModel.AyaRecorder
+import app.quranhub.feature.mushaf.viewmodel.VoiceRecorderViewModel.RecorderDialog
 import app.quranhub.feature.mushaf.viewmodel.VoiceRecorderViewModel.RecorderEvent
 import app.quranhub.testutil.FakeRecordingPlayer
 import app.quranhub.testutil.FakeVoiceRecorder
@@ -80,7 +80,7 @@ class VoiceRecorderViewModelTest {
     fun `recording opens the recorder`() {
         record(7)
 
-        assertEquals(AyaRecorder.Recording(7), viewModel.state.value)
+        assertEquals(RecorderDialog.Recording(7), viewModel.state.value)
     }
 
     @Test
@@ -213,7 +213,7 @@ class VoiceRecorderViewModelTest {
 
         viewModel.openPlayer(7)
 
-        assertEquals(AyaRecorder.Player(7), viewModel.state.value)
+        assertEquals(RecorderDialog.Player(7), viewModel.state.value)
     }
 
     @Test

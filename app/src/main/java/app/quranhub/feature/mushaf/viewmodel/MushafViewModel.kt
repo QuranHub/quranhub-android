@@ -10,8 +10,8 @@ import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
-import app.quranhub.feature.mushaf.interactor.Mus7fInteractorImp
+import app.quranhub.feature.mushaf.interactor.MushafInteractor
+import app.quranhub.feature.mushaf.interactor.MushafInteractorImp
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.core.data.model.QuranPageInfo
@@ -33,7 +33,7 @@ import timber.log.Timber
 class MushafViewModel @JvmOverloads constructor(
     application: Application,
     private val savedStateHandle: SavedStateHandle,
-    private val interactor: Mus7fInteractor = Mus7fInteractorImp(application),
+    private val interactor: MushafInteractor = MushafInteractorImp(application),
 ) : AndroidViewModel(application) {
 
     sealed interface MushafEvent {

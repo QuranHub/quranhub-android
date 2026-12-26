@@ -17,8 +17,8 @@ import app.quranhub.feature.mushaf.model.DisplayableBookmark
 import app.quranhub.feature.mushaf.model.DisplayedNote
 import app.quranhub.feature.mushaf.model.SuraIndexModelMapper
 import app.quranhub.feature.mushaf.viewmodel.BookmarksViewModel.BookmarksUiState
-import app.quranhub.feature.mushaf.viewmodel.Guz2IndexViewModel.Companion.ALL_JUZ
-import app.quranhub.feature.mushaf.viewmodel.Guz2IndexViewModel.JuzIndexUiState
+import app.quranhub.feature.mushaf.viewmodel.JuzIndexViewModel.Companion.ALL_JUZ
+import app.quranhub.feature.mushaf.viewmodel.JuzIndexViewModel.JuzIndexUiState
 import app.quranhub.feature.mushaf.viewmodel.NotesViewModel.NotesUiState
 import app.quranhub.feature.mushaf.viewmodel.SuraIndexViewModel.SuraIndexUiState
 import app.quranhub.testutil.ArabicRtl

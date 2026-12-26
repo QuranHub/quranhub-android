@@ -5,7 +5,7 @@ import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.model.HizbQuarterDataModel
 import kotlinx.coroutines.flow.Flow
 
-class Guz2IndexInteractorImp(context: Context) : Guz2IndexInteractor {
+class JuzIndexInteractorImp(context: Context) : JuzIndexInteractor {
 
     private val mushafDatabase: MushafDatabase = MushafDatabase.getInstance(context)
 

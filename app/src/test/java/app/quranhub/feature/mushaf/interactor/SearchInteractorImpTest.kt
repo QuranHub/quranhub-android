@@ -10,12 +10,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Hizb quarter `n` of juz `j` is quarter id `(j-1)*8 + n`; hezb 2 starts 4 quarters later. */
+/** Hizb quarter `n` of juz `j` is quarter id `(j-1)*8 + n`; hizb 2 starts 4 quarters later. */
 class SearchInteractorImpTest {
 
     private val term = "الله"
 
-    // Quarter 6 is juz 1, hezb 2, quarter 2.
+    // Quarter 6 is juz 1, hizb 2, quarter 2.
     private val ayaDao = FakeAyaDao()
     private val interactor = SearchInteractorImp(
         fakeApplication(),
@@ -24,12 +24,12 @@ class SearchInteractorImpTest {
     )
 
     @Test
-    fun `results are tagged with the hezb and quarter of the quarter holding their aya`() = runTest {
+    fun `results are tagged with the hizb and quarter of the quarter holding their aya`() = runTest {
         ayaDao.searchResults = listOf(SearchModel(id = 5), SearchModel(id = 15))
 
         val results = interactor.searchAya(term)
 
-        assertEquals(listOf(5 to (1 to 1), 15 to (2 to 2)), results.map { it.id to (it.hezb to it.quarter) })
+        assertEquals(listOf(5 to (1 to 1), 15 to (2 to 2)), results.map { it.id to (it.hizb to it.quarter) })
     }
 
     @Test
@@ -61,42 +61,42 @@ class SearchInteractorImpTest {
     }
 
     @Test
-    fun `hezb 1 of a juz covers the first four quarters of that juz`() = runTest {
-        interactor.searchWithSuraAndJuzAndHizb(term, selectedSura = 0, selectedJuz = 2, selectedHezb = 1)
+    fun `hizb 1 of a juz covers the first four quarters of that juz`() = runTest {
+        interactor.searchWithSuraAndJuzAndHizb(term, selectedSura = 0, selectedJuz = 2, selectedHizb = 1)
 
-        assertEquals(listOf(listOf("juzHezb", term, 2, 9, 12)), ayaDao.searchCalls)
+        assertEquals(listOf(listOf("juzHizb", term, 2, 9, 12)), ayaDao.searchCalls)
     }
 
     @Test
-    fun `hezb 2 of a juz covers the last four quarters of that juz`() = runTest {
-        interactor.searchWithSuraAndJuzAndHizb(term, selectedSura = 0, selectedJuz = 2, selectedHezb = 2)
+    fun `hizb 2 of a juz covers the last four quarters of that juz`() = runTest {
+        interactor.searchWithSuraAndJuzAndHizb(term, selectedSura = 0, selectedJuz = 2, selectedHizb = 2)
 
-        assertEquals(listOf(listOf("juzHezb", term, 2, 13, 16)), ayaDao.searchCalls)
+        assertEquals(listOf(listOf("juzHizb", term, 2, 13, 16)), ayaDao.searchCalls)
     }
 
     @Test
-    fun `hezb search with a sura keeps both the sura and the hezb interval`() = runTest {
-        interactor.searchWithSuraAndJuzAndHizb(term, selectedSura = 2, selectedJuz = 1, selectedHezb = 2)
+    fun `hizb search with a sura keeps both the sura and the hizb interval`() = runTest {
+        interactor.searchWithSuraAndJuzAndHizb(term, selectedSura = 2, selectedJuz = 1, selectedHizb = 2)
 
-        assertEquals(listOf(listOf("suraJuzHezb", term, 2, 1, 5, 8)), ayaDao.searchCalls)
+        assertEquals(listOf(listOf("suraJuzHizb", term, 2, 1, 5, 8)), ayaDao.searchCalls)
     }
 
     @Test
     fun `a quarter search keeps only that one quarter`() = runTest {
         interactor.searchWithSuraAndJuzAndHizbQuarter(
-            term, selectedSura = 0, selectedJuz = 2, selectedHezb = 2, selectedQuarter = 3
+            term, selectedSura = 0, selectedJuz = 2, selectedHizb = 2, selectedQuarter = 3
         )
 
-        assertEquals(listOf(listOf("juzHezb", term, 2, 15, 15)), ayaDao.searchCalls)
+        assertEquals(listOf(listOf("juzHizb", term, 2, 15, 15)), ayaDao.searchCalls)
     }
 
     @Test
     fun `a quarter search with a sura also filters by the sura`() = runTest {
         interactor.searchWithSuraAndJuzAndHizbQuarter(
-            term, selectedSura = 2, selectedJuz = 1, selectedHezb = 1, selectedQuarter = 4
+            term, selectedSura = 2, selectedJuz = 1, selectedHizb = 1, selectedQuarter = 4
         )
 
-        assertEquals(listOf(listOf("suraJuzHezb", term, 2, 1, 4, 4)), ayaDao.searchCalls)
+        assertEquals(listOf(listOf("suraJuzHizb", term, 2, 1, 4, 4)), ayaDao.searchCalls)
     }
 
     @Test

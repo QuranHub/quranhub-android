@@ -26,7 +26,7 @@ import app.quranhub.core.ui.dialogs.OptionsListDialog
 import app.quranhub.core.ui.util.appViewModel
 import app.quranhub.feature.mushaf.model.SearchFilter
 import app.quranhub.feature.mushaf.viewmodel.BookmarksViewModel
-import app.quranhub.feature.mushaf.viewmodel.Guz2IndexViewModel
+import app.quranhub.feature.mushaf.viewmodel.JuzIndexViewModel
 import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel
 import app.quranhub.feature.mushaf.viewmodel.NotesViewModel
 import app.quranhub.feature.mushaf.viewmodel.SearchViewModel
@@ -47,10 +47,10 @@ fun SuraJuzIndexDestination(
     onOpenPage: (page: Int) -> Unit,
 ) {
     val suraViewModel = appViewModel { SuraIndexViewModel(it) }
-    val juzViewModel = appViewModel { Guz2IndexViewModel(it) }
+    val juzViewModel = appViewModel { JuzIndexViewModel(it) }
     var selectedTab by rememberSaveable { mutableIntStateOf(initialTab) }
     var query by rememberSaveable { mutableStateOf("") }
-    var juzFilter by rememberSaveable { mutableIntStateOf(Guz2IndexViewModel.ALL_JUZ) }
+    var juzFilter by rememberSaveable { mutableIntStateOf(JuzIndexViewModel.ALL_JUZ) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     SuraJuzIndexRoute(

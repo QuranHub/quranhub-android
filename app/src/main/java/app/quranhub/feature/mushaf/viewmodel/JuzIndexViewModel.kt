@@ -3,8 +3,8 @@ package app.quranhub.feature.mushaf.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import app.quranhub.feature.mushaf.interactor.Guz2IndexInteractor
-import app.quranhub.feature.mushaf.interactor.Guz2IndexInteractorImp
+import app.quranhub.feature.mushaf.interactor.JuzIndexInteractor
+import app.quranhub.feature.mushaf.interactor.JuzIndexInteractorImp
 import app.quranhub.core.data.model.HizbQuarterDataModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -17,9 +17,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-class Guz2IndexViewModel @JvmOverloads constructor(
+class JuzIndexViewModel @JvmOverloads constructor(
     application: Application,
-    private val guz2IndexInteractor: Guz2IndexInteractor = Guz2IndexInteractorImp(application)
+    private val juzIndexInteractor: JuzIndexInteractor = JuzIndexInteractorImp(application)
 ) : AndroidViewModel(application) {
 
     data class JuzIndexUiState(
@@ -41,7 +41,7 @@ class Guz2IndexViewModel @JvmOverloads constructor(
 
     init {
         viewModelScope.launch {
-            guz2IndexInteractor.allHizbQuarterDataModel
+            juzIndexInteractor.allHizbQuarterDataModel
                 .catch { e ->
                     Timber.e(e, "Failed to load the juz index")
                     _uiState.update { it.copy(loading = false) }

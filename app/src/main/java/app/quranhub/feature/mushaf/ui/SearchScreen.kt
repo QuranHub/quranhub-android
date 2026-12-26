@@ -239,7 +239,7 @@ internal fun AyaSearchRow(aya: SearchModel, onClick: () -> Unit) {
             Text(stringResource(R.string.juz), Modifier.padding(start = 12.dp), style = small)
             Text(formatNumber(aya.juz), Modifier.padding(start = 2.dp), style = small)
             Text(stringResource(R.string.hizb), Modifier.padding(start = 12.dp), style = small)
-            Text(formatNumber(aya.hezb), Modifier.padding(start = 2.dp), style = small)
+            Text(formatNumber(aya.hizb), Modifier.padding(start = 2.dp), style = small)
             Text(stringResource(R.string.rub3), Modifier.padding(start = 12.dp), style = small)
             Text(formatNumber(aya.quarter), Modifier.padding(start = 2.dp), style = small)
             Spacer(Modifier.weight(0.4f))

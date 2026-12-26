@@ -117,7 +117,7 @@ class BookmarksViewModel @JvmOverloads constructor(
                 ayaContent = ayaBookmark.aya.pureText,
                 ayaId = ayaBookmark.aya.id,
                 suraAyaNumber = ayaBookmark.aya.suraAya,
-                guz2Number = ayaBookmark.aya.juz,
+                juzNumber = ayaBookmark.aya.juz,
                 hizbNumber = hizbQuarterData?.hizb ?: 0,
                 rub3Number = hizbQuarterData?.quarter ?: 0,
                 suraName = suraNames.getOrNull(ayaBookmark.aya.sura - 1),

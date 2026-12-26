@@ -25,7 +25,7 @@ class SuraIndexModelMapperTest {
         page = 7,
         ayas = 286,
         type = "Medinan",
-        sura_hezb = 9,
+        sura_hizb = 9,
         sura_rob3 = 4
     )
 
@@ -66,7 +66,7 @@ class SuraIndexModelMapperTest {
                 page = "7",
                 suraType = "Medinan",
                 numOfAya = "286",
-                suraHezb = "9",
+                suraHizb = "9",
                 suraRob3 = "4"
             ),
             mapped
@@ -83,7 +83,7 @@ class SuraIndexModelMapperTest {
         assertEquals("٥", mapped.guz)
         assertEquals("٧", mapped.page)
         assertEquals("٢٨٦", mapped.numOfAya)
-        assertEquals("٩", mapped.suraHezb)
+        assertEquals("٩", mapped.suraHizb)
         assertEquals("٤", mapped.suraRob3)
     }
 

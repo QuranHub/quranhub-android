@@ -42,11 +42,11 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
     newPlayer: () -> RecordingPlayer = ::MediaRecordingPlayer,
 ) : AndroidViewModel(application), RecordingPrompt {
 
-    sealed interface AyaRecorder {
+    sealed interface RecorderDialog {
         val ayaId: Int
 
-        data class Recording(override val ayaId: Int) : AyaRecorder
-        data class Player(override val ayaId: Int) : AyaRecorder
+        data class Recording(override val ayaId: Int) : RecorderDialog
+        data class Player(override val ayaId: Int) : RecorderDialog
     }
 
     sealed interface RecorderEvent {
@@ -61,8 +61,8 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
     private val recording = AyaRecording(recorder, viewModelScope, recordingsDir)
     val playback = RecordingPlayback(viewModelScope, newPlayer)
 
-    private val _state = MutableStateFlow<AyaRecorder?>(null)
-    val state: StateFlow<AyaRecorder?> = _state.asStateFlow()
+    private val _state = MutableStateFlow<RecorderDialog?>(null)
+    val state: StateFlow<RecorderDialog?> = _state.asStateFlow()
 
     val recordedSeconds: StateFlow<Int> = recording.seconds
 
@@ -84,11 +84,11 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
             _events.trySend(RecorderEvent.ShowMessage(context.getString(R.string.recording_failed)))
             return
         }
-        _state.value = AyaRecorder.Recording(ayaId)
+        _state.value = RecorderDialog.Recording(ayaId)
     }
 
     fun stopRecording() {
-        val current = _state.value as? AyaRecorder.Recording ?: return
+        val current = _state.value as? RecorderDialog.Recording ?: return
         val saved = recording.stop() && recording.save(current.ayaId)
         close()
         _events.trySend(
@@ -106,11 +106,11 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
             return
         }
         playback.load(file.path)
-        _state.value = AyaRecorder.Player(ayaId)
+        _state.value = RecorderDialog.Player(ayaId)
     }
 
     fun deleteRecording() {
-        val player = _state.value as? AyaRecorder.Player ?: return
+        val player = _state.value as? RecorderDialog.Player ?: return
         close()
         _events.trySend(RecorderEvent.RecordingRemoved(player.ayaId))
     }

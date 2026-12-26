@@ -6,7 +6,7 @@ data class DisplayableBookmark(
     var ayaContent: String? = null,
     var ayaId: Int = 0,
     var suraAyaNumber: Int = 0,
-    var guz2Number: Int = 0,
+    var juzNumber: Int = 0,
     var hizbNumber: Int = 0,
     var rub3Number: Int = 0,
     var suraName: String? = null,

@@ -4,8 +4,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import app.quranhub.core.data.local.entity.AyaRecorder
 import app.quranhub.core.data.local.entity.QuranAudio
+import app.quranhub.core.data.local.entity.RecordedAya
 import app.quranhub.core.data.model.SuraAudioCount
 import kotlinx.coroutines.flow.Flow
 
@@ -53,7 +53,7 @@ interface QuranAudioDao {
     suspend fun getAyaRecorderPath(ayaId: Int, recitation: Int): String?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAyaRecorder(recorder: AyaRecorder)
+    suspend fun insertAyaRecorder(recorder: RecordedAya)
 
     @Query("delete from AyaRecorder where ayaId=:ayaId and recitation=:recitation")
     suspend fun deleteAyaVoiceRecorder(ayaId: Int, recitation: Int)

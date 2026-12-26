@@ -40,26 +40,26 @@ class SearchInteractorImp @JvmOverloads constructor(
         inputSearch: String,
         selectedSura: Int,
         selectedJuz: Int,
-        selectedHezb: Int
+        selectedHizb: Int
     ): List<SearchModel> {
-        val hezbRange = HezbInterval.hezbRange(selectedJuz, selectedHezb)
-        val startHezbInterval = hezbRange.first
-        val endHezbInterval = hezbRange.last
+        val hizbRange = HizbInterval.hizbRange(selectedJuz, selectedHizb)
+        val startHizbInterval = hizbRange.first
+        val endHizbInterval = hizbRange.last
         return searchAndAttachHizbQuarters {
             if (selectedSura == 0) {
-                ayaDao.getJuzHezbSearchResult(
+                ayaDao.getJuzHizbSearchResult(
                     inputSearch,
                     selectedJuz,
-                    startHezbInterval,
-                    endHezbInterval
+                    startHizbInterval,
+                    endHizbInterval
                 )
             } else {
-                ayaDao.getSuraJuzHezbSearchResult(
+                ayaDao.getSuraJuzHizbSearchResult(
                     inputSearch,
                     selectedSura,
                     selectedJuz,
-                    startHezbInterval,
-                    endHezbInterval
+                    startHizbInterval,
+                    endHizbInterval
                 )
             }
         }
@@ -69,25 +69,25 @@ class SearchInteractorImp @JvmOverloads constructor(
         inputSearch: String,
         selectedSura: Int,
         selectedJuz: Int,
-        selectedHezb: Int,
+        selectedHizb: Int,
         selectedQuarter: Int
     ): List<SearchModel> {
-        val startHezbInterval = HezbInterval.quarterId(selectedJuz, selectedHezb, selectedQuarter)
+        val startHizbInterval = HizbInterval.quarterId(selectedJuz, selectedHizb, selectedQuarter)
         return searchAndAttachHizbQuarters {
             if (selectedSura == 0) {
-                ayaDao.getJuzHezbSearchResult(
+                ayaDao.getJuzHizbSearchResult(
                     inputSearch,
                     selectedJuz,
-                    startHezbInterval,
-                    startHezbInterval
+                    startHizbInterval,
+                    startHizbInterval
                 )
             } else {
-                ayaDao.getSuraJuzHezbSearchResult(
+                ayaDao.getSuraJuzHizbSearchResult(
                     inputSearch,
                     selectedSura,
                     selectedJuz,
-                    startHezbInterval,
-                    startHezbInterval
+                    startHizbInterval,
+                    startHizbInterval
                 )
             }
         }

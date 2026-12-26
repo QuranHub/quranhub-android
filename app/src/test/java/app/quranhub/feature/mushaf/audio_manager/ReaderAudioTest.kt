@@ -8,7 +8,7 @@ import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.feature.mushaf.model.RepeatModel
-import app.quranhub.feature.mushaf.viewmodel.FakeMus7fInteractor
+import app.quranhub.feature.mushaf.viewmodel.FakeMushafInteractor
 import app.quranhub.feature.mushaf.viewmodel.FakeQuranPageInteractor
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
@@ -49,7 +49,7 @@ class ReaderAudioTest {
             preferences.getSharedPreferences(firstArg(), secondArg())
         }
     }
-    private val mushafInteractor = FakeMus7fInteractor()
+    private val mushafInteractor = FakeMushafInteractor()
     private val pageInteractor = FakeQuranPageInteractor()
     private val player = FakePlayer()
     private val recorder = FakeRecorder()

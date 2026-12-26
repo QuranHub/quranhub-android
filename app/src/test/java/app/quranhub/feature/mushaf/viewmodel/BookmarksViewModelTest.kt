@@ -124,7 +124,7 @@ class BookmarksViewModelTest {
                 ayaContent = "pure 8",
                 ayaId = 8,
                 suraAyaNumber = 2,
-                guz2Number = 1,
+                juzNumber = 1,
                 hizbNumber = 1,
                 rub3Number = 2,
                 suraName = "Al-Baqarah",

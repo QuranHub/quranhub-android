@@ -11,6 +11,6 @@ data class SearchModel(
     var page: Int = 0,
     @ColumnInfo("sura_aya") var suraAya: Int = 0,
     var juz: Int = 0,
-    @Ignore var hezb: Int = 0,
+    @Ignore var hizb: Int = 0,
     @Ignore var quarter: Int = 0
 )

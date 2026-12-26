@@ -17,17 +17,17 @@ import app.quranhub.core.data.local.dao.ReciterDao
 import app.quranhub.core.data.local.dao.ReciterRecitationDao
 import app.quranhub.core.data.local.dao.TranslationBookDao
 import app.quranhub.core.data.local.entity.AyaBookmark
-import app.quranhub.core.data.local.entity.AyaRecorder
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.local.entity.QuranAudio
 import app.quranhub.core.data.local.entity.Recitation
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.local.entity.ReciterRecitation
+import app.quranhub.core.data.local.entity.RecordedAya
 import app.quranhub.core.data.local.entity.TranslationBook
 
 @Database(
-    entities = [AyaBookmark::class, BookmarkType::class, TranslationBook::class, Note::class, Recitation::class, Reciter::class, ReciterRecitation::class, QuranAudio::class, AyaRecorder::class],
+    entities = [AyaBookmark::class, BookmarkType::class, TranslationBook::class, Note::class, Recitation::class, Reciter::class, ReciterRecitation::class, QuranAudio::class, RecordedAya::class],
     version = 6,
     autoMigrations = [
         AutoMigration(from = 3, to = 4),

@@ -265,7 +265,7 @@ class SearchViewModelTest {
         }
 
     @Test
-    fun `search by sura juz and hezb publishes the interactor results`() =
+    fun `search by sura juz and hizb publishes the interactor results`() =
         runTest(mainDispatcherRule.dispatcher) {
             interactor.onSearchWithSuraAndJuzAndHizb = { result(5) }
             viewModel.pickJuz(1)
@@ -625,9 +625,9 @@ class SearchViewModelTest {
             inputSearch: String,
             selectedSura: Int,
             selectedJuz: Int,
-            selectedHezb: Int
+            selectedHizb: Int
         ): List<SearchModel> {
-            calls += "searchWithSuraAndJuzAndHizb($inputSearch, $selectedSura, $selectedJuz, $selectedHezb)"
+            calls += "searchWithSuraAndJuzAndHizb($inputSearch, $selectedSura, $selectedJuz, $selectedHizb)"
             return onSearchWithSuraAndJuzAndHizb()
         }
 
@@ -635,10 +635,10 @@ class SearchViewModelTest {
             inputSearch: String,
             selectedSura: Int,
             selectedJuz: Int,
-            selectedHezb: Int,
+            selectedHizb: Int,
             selectedQuarter: Int
         ): List<SearchModel> {
-            calls += "searchWithSuraAndJuzAndHizbQuarter($inputSearch, $selectedSura, $selectedJuz, $selectedHezb, $selectedQuarter)"
+            calls += "searchWithSuraAndJuzAndHizbQuarter($inputSearch, $selectedSura, $selectedJuz, $selectedHizb, $selectedQuarter)"
             return emptyList()
         }
     }

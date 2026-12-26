@@ -12,16 +12,16 @@ internal object HizbQuarterSearchMapper {
         searchModels: List<SearchModel>,
         hizbQuarters: List<HizbQuarter>
     ): List<SearchModel> = withContext(Dispatchers.Default) {
-        val ayaHezbQuarterIndex = IntArray(Constants.Quran.NUM_OF_VERSES + 1)
+        val ayaHizbQuarterIndex = IntArray(Constants.Quran.NUM_OF_VERSES + 1)
         for (hizbQuarter in hizbQuarters) {
             for (i in hizbQuarter.ayaFrom..hizbQuarter.ayaTo) {
-                ayaHezbQuarterIndex[i] = hizbQuarter.id
+                ayaHizbQuarterIndex[i] = hizbQuarter.id
             }
         }
         for (searchModel in searchModels) {
-            val hezbQuarterData = ayaHezbQuarterIndex[searchModel.id]
-            searchModel.hezb = (hezbQuarterData - 1) / 4 + 1
-            searchModel.quarter = (hezbQuarterData - 1) % 4 + 1
+            val hizbQuarterData = ayaHizbQuarterIndex[searchModel.id]
+            searchModel.hizb = (hizbQuarterData - 1) / 4 + 1
+            searchModel.quarter = (hizbQuarterData - 1) % 4 + 1
         }
         searchModels
     }

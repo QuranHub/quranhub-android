@@ -17,50 +17,50 @@ class HizbQuarterSearchMapperTest {
         HizbQuarterSearchMapper.attachHizbQuarters(listOf(SearchModel(id = ayaId)), quarters).single()
 
     @Test
-    fun `hizb quarter 1 maps to hezb 1 quarter 1`() = runTest {
+    fun `hizb quarter 1 maps to hizb 1 quarter 1`() = runTest {
         val model = map(ayaId = 10)
 
-        assertEquals(1, model.hezb)
+        assertEquals(1, model.hizb)
         assertEquals(1, model.quarter)
     }
 
     @Test
-    fun `hizb quarter 4 maps to hezb 1 quarter 4`() = runTest {
+    fun `hizb quarter 4 maps to hizb 1 quarter 4`() = runTest {
         val model = map(ayaId = 40)
 
-        assertEquals(1, model.hezb)
+        assertEquals(1, model.hizb)
         assertEquals(4, model.quarter)
     }
 
     @Test
-    fun `hizb quarter 5 maps to hezb 2 quarter 1`() = runTest {
+    fun `hizb quarter 5 maps to hizb 2 quarter 1`() = runTest {
         val model = map(ayaId = 50)
 
-        assertEquals(2, model.hezb)
+        assertEquals(2, model.hizb)
         assertEquals(1, model.quarter)
     }
 
     @Test
-    fun `hizb quarter 8 maps to hezb 2 quarter 4`() = runTest {
+    fun `hizb quarter 8 maps to hizb 2 quarter 4`() = runTest {
         val model = map(ayaId = 80)
 
-        assertEquals(2, model.hezb)
+        assertEquals(2, model.hizb)
         assertEquals(4, model.quarter)
     }
 
     @Test
-    fun `hizb quarter 9 starts the next juz with hezb 3 quarter 1`() = runTest {
+    fun `hizb quarter 9 starts the next juz with hizb 3 quarter 1`() = runTest {
         val model = map(ayaId = 90)
 
-        assertEquals(3, model.hezb)
+        assertEquals(3, model.hizb)
         assertEquals(1, model.quarter)
     }
 
     @Test
-    fun `last hizb quarter 240 maps to hezb 60 quarter 4`() = runTest {
+    fun `last hizb quarter 240 maps to hizb 60 quarter 4`() = runTest {
         val model = map(ayaId = 2400)
 
-        assertEquals(60, model.hezb)
+        assertEquals(60, model.hizb)
         assertEquals(4, model.quarter)
     }
 
@@ -71,7 +71,7 @@ class HizbQuarterSearchMapperTest {
 
         val mapped = HizbQuarterSearchMapper.attachHizbQuarters(models, quarters)
 
-        assertEquals(listOf(2, 2, 2), mapped.map { it.hezb })
+        assertEquals(listOf(2, 2, 2), mapped.map { it.hizb })
         assertEquals(listOf(2, 2, 2), mapped.map { it.quarter })
     }
 
@@ -97,7 +97,7 @@ class HizbQuarterSearchMapperTest {
 
         assertSame(models, mapped)
         assertEquals(listOf(90, 10, 50), mapped.map { it.id })
-        assertEquals(listOf(3, 1, 2), mapped.map { it.hezb })
+        assertEquals(listOf(3, 1, 2), mapped.map { it.hizb })
     }
 
     @Test
@@ -106,7 +106,7 @@ class HizbQuarterSearchMapperTest {
 
         val mapped = HizbQuarterSearchMapper.attachHizbQuarters(listOf(model), sparseQuarters).single()
 
-        assertEquals(SearchModel(10, 2, "pure", "text", 7, 3, 1, hezb = 1, quarter = 1), mapped)
+        assertEquals(SearchModel(10, 2, "pure", "text", 7, 3, 1, hizb = 1, quarter = 1), mapped)
     }
 
     @Test
@@ -117,18 +117,18 @@ class HizbQuarterSearchMapperTest {
     }
 
     @Test
-    fun `with no hizb quarter ranges a result gets hezb 1 and quarter 0`() = runTest {
+    fun `with no hizb quarter ranges a result gets hizb 1 and quarter 0`() = runTest {
         val model = map(ayaId = 10, quarters = emptyList())
 
-        assertEquals(1, model.hezb)
+        assertEquals(1, model.hizb)
         assertEquals(0, model.quarter)
     }
 
     @Test
-    fun `aya not covered by any range gets hezb 1 and quarter 0`() = runTest {
+    fun `aya not covered by any range gets hizb 1 and quarter 0`() = runTest {
         val model = map(ayaId = 11)
 
-        assertEquals(1, model.hezb)
+        assertEquals(1, model.hizb)
         assertEquals(0, model.quarter)
     }
 

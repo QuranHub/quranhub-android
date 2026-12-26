@@ -1,9 +1,9 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import app.quranhub.core.data.model.HizbQuarterDataModel
-import app.quranhub.feature.mushaf.interactor.Guz2IndexInteractor
-import app.quranhub.feature.mushaf.viewmodel.Guz2IndexViewModel.Companion.ALL_JUZ
-import app.quranhub.feature.mushaf.viewmodel.Guz2IndexViewModel.JuzIndexUiState
+import app.quranhub.feature.mushaf.interactor.JuzIndexInteractor
+import app.quranhub.feature.mushaf.viewmodel.JuzIndexViewModel.Companion.ALL_JUZ
+import app.quranhub.feature.mushaf.viewmodel.JuzIndexViewModel.JuzIndexUiState
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
 import kotlinx.coroutines.flow.Flow
@@ -13,13 +13,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-class Guz2IndexViewModelTest {
+class JuzIndexViewModelTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
     private fun viewModel(quarters: Flow<List<HizbQuarterDataModel>>) =
-        Guz2IndexViewModel(fakeApplication(), object : Guz2IndexInteractor {
+        JuzIndexViewModel(fakeApplication(), object : JuzIndexInteractor {
             override val allHizbQuarterDataModel = quarters
         })
 

@@ -218,7 +218,7 @@ private fun BookmarkRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.juz), Modifier.padding(start = 12.dp), style = small)
-            Text(formatNumber(bookmark.guz2Number), Modifier.padding(start = 2.dp), style = small)
+            Text(formatNumber(bookmark.juzNumber), Modifier.padding(start = 2.dp), style = small)
             Text(stringResource(R.string.hizb), Modifier.padding(start = 12.dp), style = small)
             Text(formatNumber(bookmark.hizbNumber), Modifier.padding(start = 2.dp), style = small)
             Text(stringResource(R.string.rub3), Modifier.padding(start = 12.dp), style = small)

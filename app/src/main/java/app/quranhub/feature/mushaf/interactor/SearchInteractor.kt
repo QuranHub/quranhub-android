@@ -9,6 +9,6 @@ interface SearchInteractor {
     suspend fun searchAyaInSura(inputQuery: String, suraNumber: Int): List<SearchModel>
     fun getSurasInChapter(chapter: Int): Flow<List<Int>>
     suspend fun searchWithSuraAndJuz(inputSearch: String, selectedSura: Int, selectedJuz: Int): List<SearchModel>
-    suspend fun searchWithSuraAndJuzAndHizb(inputSearch: String, selectedSura: Int, selectedJuz: Int, selectedHezb: Int): List<SearchModel>
-    suspend fun searchWithSuraAndJuzAndHizbQuarter(inputSearch: String, selectedSura: Int, selectedJuz: Int, selectedHezb: Int, selectedQuarter: Int): List<SearchModel>
+    suspend fun searchWithSuraAndJuzAndHizb(inputSearch: String, selectedSura: Int, selectedJuz: Int, selectedHizb: Int): List<SearchModel>
+    suspend fun searchWithSuraAndJuzAndHizbQuarter(inputSearch: String, selectedSura: Int, selectedJuz: Int, selectedHizb: Int, selectedQuarter: Int): List<SearchModel>
 }

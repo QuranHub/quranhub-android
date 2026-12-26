@@ -10,7 +10,7 @@ import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
-import app.quranhub.feature.mushaf.interactor.Mus7fInteractor
+import app.quranhub.feature.mushaf.interactor.MushafInteractor
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafEvent
@@ -67,7 +67,7 @@ class MushafViewModelTest {
             preferences.getSharedPreferences(firstArg(), secondArg())
         }
     }
-    private val interactor = FakeMus7fInteractor()
+    private val interactor = FakeMushafInteractor()
 
     private fun aya(id: Int) = Aya(
         id = id, sura = 1, suraAya = id, text = "text $id", pureText = "pure $id", page = 1,
@@ -1498,8 +1498,8 @@ class MushafViewModelTest {
     // endregion
 }
 
-/** In-memory [Mus7fInteractor]; each operation can be overridden with an `onX` hook to throw. */
-internal class FakeMus7fInteractor : Mus7fInteractor {
+/** In-memory [MushafInteractor]; each operation can be overridden with an `onX` hook to throw. */
+internal class FakeMushafInteractor : MushafInteractor {
 
     var pageInfo: QuranPageInfo? = null
     val tafseers = mutableMapOf<Int, String>()

@@ -1,10 +1,10 @@
 package app.quranhub.core.data.local
 
 import androidx.sqlite.SQLiteException
-import app.quranhub.core.data.local.entity.AyaRecorder
 import app.quranhub.core.data.local.entity.QuranAudio
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.local.entity.ReciterRecitation
+import app.quranhub.core.data.local.entity.RecordedAya
 import app.quranhub.core.data.model.SuraAudioCount
 import app.quranhub.testutil.InMemoryUserDatabaseRule
 import kotlinx.coroutines.flow.first
@@ -175,7 +175,7 @@ class QuranAudioDaoTest {
 
     @Test
     fun `an aya voice recorder round-trips by aya and recitation`() = runTest {
-        dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 1, recorderPath = "/rec/5.3gp"))
+        dao.insertAyaRecorder(RecordedAya(ayaId = 5, recitation = 1, recorderPath = "/rec/5.3gp"))
 
         assertEquals("/rec/5.3gp", dao.getAyaRecorderPath(ayaId = 5, recitation = 1))
         assertNull(dao.getAyaRecorderPath(ayaId = 5, recitation = 2))
@@ -184,8 +184,8 @@ class QuranAudioDaoTest {
 
     @Test
     fun `deleting an aya voice recorder removes it`() = runTest {
-        dao.insertAyaRecorder(AyaRecorder(5, 1, "/rec/5.3gp"))
-        dao.insertAyaRecorder(AyaRecorder(6, 1, "/rec/6.3gp"))
+        dao.insertAyaRecorder(RecordedAya(5, 1, "/rec/5.3gp"))
+        dao.insertAyaRecorder(RecordedAya(6, 1, "/rec/6.3gp"))
 
         dao.deleteAyaVoiceRecorder(ayaId = 5, recitation = 1)
 
@@ -195,7 +195,7 @@ class QuranAudioDaoTest {
 
     @Test
     fun `deleting the recorder of one recitation keeps the recorder saved for another recitation`() = runTest {
-        dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 2, recorderPath = "/rec/warsh.3gp"))
+        dao.insertAyaRecorder(RecordedAya(ayaId = 5, recitation = 2, recorderPath = "/rec/warsh.3gp"))
 
         dao.deleteAyaVoiceRecorder(ayaId = 5, recitation = 1)
 
@@ -204,9 +204,9 @@ class QuranAudioDaoTest {
 
     @Test
     fun `an aya keeps a separate recording for each recitation`() = runTest {
-        dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 1, recorderPath = "/rec/hafs.3gp"))
+        dao.insertAyaRecorder(RecordedAya(ayaId = 5, recitation = 1, recorderPath = "/rec/hafs.3gp"))
 
-        dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 2, recorderPath = "/rec/warsh.3gp"))
+        dao.insertAyaRecorder(RecordedAya(ayaId = 5, recitation = 2, recorderPath = "/rec/warsh.3gp"))
 
         assertEquals("/rec/hafs.3gp", dao.getAyaRecorderPath(ayaId = 5, recitation = 1))
         assertEquals("/rec/warsh.3gp", dao.getAyaRecorderPath(ayaId = 5, recitation = 2))
@@ -214,9 +214,9 @@ class QuranAudioDaoTest {
 
     @Test
     fun `recording an aya again replaces its recording`() = runTest {
-        dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 1, recorderPath = "/rec/old.3gp"))
+        dao.insertAyaRecorder(RecordedAya(ayaId = 5, recitation = 1, recorderPath = "/rec/old.3gp"))
 
-        dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 1, recorderPath = "/rec/new.3gp"))
+        dao.insertAyaRecorder(RecordedAya(ayaId = 5, recitation = 1, recorderPath = "/rec/new.3gp"))
 
         assertEquals("/rec/new.3gp", dao.getAyaRecorderPath(ayaId = 5, recitation = 1))
     }
