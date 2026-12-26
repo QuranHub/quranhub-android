@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier. Same list as data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="database" path="user.db" />
+    <include domain="database" path="user.db-wal" />
+    <include domain="sharedpref" path="mushaf_prefs.xml" />
+    <include domain="sharedpref" path="PrefShowCaseView.xml" />
+    <include domain="external" path="Music" />
+</full-backup-content>

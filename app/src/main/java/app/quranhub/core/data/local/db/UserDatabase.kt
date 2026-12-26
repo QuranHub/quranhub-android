@@ -7,7 +7,8 @@ import androidx.room.DeleteTable
 import androidx.room.Room.databaseBuilder
 import androidx.room.RoomDatabase
 import androidx.room.migration.AutoMigrationSpec
-import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.dao.BookmarkDao
 import app.quranhub.core.data.local.dao.NoteDao
@@ -24,15 +25,14 @@ import app.quranhub.core.data.local.entity.Recitation
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.local.entity.ReciterRecitation
 import app.quranhub.core.data.local.entity.TranslationBook
-import app.quranhub.core.data.local.prefs.AppPreferencesManager.isDbInitialized
-import app.quranhub.core.data.local.prefs.AppPreferencesManager.persistDbInitialized
 
 @Database(
     entities = [AyaBookmark::class, BookmarkType::class, TranslationBook::class, Note::class, Recitation::class, Reciter::class, ReciterRecitation::class, QuranAudio::class, AyaRecorder::class],
-    version = 5,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 3, to = 4),
-        AutoMigration(from = 4, to = 5, spec = UserDatabase.Migration4To5Spec::class)
+        AutoMigration(from = 4, to = 5, spec = UserDatabase.Migration4To5Spec::class),
+        AutoMigration(from = 5, to = 6)
     ],
     exportSchema = true
 )
@@ -63,56 +63,29 @@ abstract class UserDatabase : RoomDatabase() {
                     context.applicationContext,
                     UserDatabase::class.java, DATABASE_NAME
                 )
-                    .fallbackToDestructiveMigration(dropAllTables = true)
-                    .addCallback(object : Callback() {
-                        override fun onOpen(db: SupportSQLiteDatabase) {
-                            super.onOpen(db)
-                            if (!isDbInitialized(context)) {
-                                initData(db, context)
-                            }
-                        }
-
-                        override fun onDestructiveMigration(db: SupportSQLiteDatabase) {
-                            super.onDestructiveMigration(db)
-                            persistDbInitialized(context, false)
-                        }
-                    })
+                    // These versions predate the exported schemas, so nothing can migrate them.
+                    .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1, 2)
+                    .addCallback(SeedCallback)
                     .build().also { instance = it }
             }
         }
+    }
 
-        private fun initData(db: SupportSQLiteDatabase, context: Context) {
-            initBookmarkTypes(db)
-            initAvailableRecitations(db)
-            persistDbInitialized(context, true)
-        }
-
-        private fun initBookmarkTypes(db: SupportSQLiteDatabase) {
-            val favoriteType = """
-                INSERT INTO BookmarkType(typeId, bookmarkTypeName, colorIndex)
-                VALUES(1, "Favorite", 0)
-                """.trimIndent()
-            val memorizeType = """
-                INSERT INTO BookmarkType(typeId, bookmarkTypeName, colorIndex)
-                VALUES(2, "Reciting", 0)
-                """.trimIndent()
-            val recitingType = """
-                INSERT INTO BookmarkType(typeId, bookmarkTypeName, colorIndex)
-                VALUES(3, "Note", 0)
-                """.trimIndent()
-            val noteType = """
-                INSERT INTO BookmarkType(typeId, bookmarkTypeName, colorIndex)
-                VALUES(4, "Memorize", 0)
-                """.trimIndent()
-            db.execSQL(favoriteType)
-            db.execSQL(recitingType)
-            db.execSQL(noteType)
-            db.execSQL(memorizeType)
-        }
-
-        private fun initAvailableRecitations(db: SupportSQLiteDatabase) {
-            db.execSQL("INSERT INTO Recitation VALUES (" + Constants.Recitation.HAFS_ID + ", \"حفص عن عاصم\")")
-            db.execSQL("INSERT INTO Recitation VALUES (" + Constants.Recitation.WARSH_ID + ", \"ورش عن نافع\")")
+    /** Adds the rows that bookmarks and downloads refer to. Running it on every open repairs a database without them. */
+    internal object SeedCallback : Callback() {
+        override fun onOpen(connection: SQLiteConnection) {
+            connection.execSQL(
+                "INSERT OR IGNORE INTO BookmarkType(typeId, bookmarkTypeName, colorIndex) VALUES " +
+                        "(${Constants.BookmarkType.FAVORITE}, 'Favorite', 0), " +
+                        "(${Constants.BookmarkType.RECITING}, 'Reciting', 0), " +
+                        "(${Constants.BookmarkType.NOTE}, 'Note', 0), " +
+                        "(${Constants.BookmarkType.MEMORIZE}, 'Memorize', 0)"
+            )
+            connection.execSQL(
+                "INSERT OR IGNORE INTO Recitation(id, name) VALUES " +
+                        "(${Constants.Recitation.HAFS_ID}, 'حفص عن عاصم'), " +
+                        "(${Constants.Recitation.WARSH_ID}, 'ورش عن نافع')"
+            )
         }
     }
 

@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.ForeignKey.Companion.CASCADE
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
@@ -13,7 +14,8 @@ import androidx.room.PrimaryKey
         childColumns = ["sheikh_recitation_id"],
         onDelete = CASCADE,
         onUpdate = CASCADE
-    )]
+    )],
+    indices = [Index("sheikh_recitation_id", "aya_id")]
 )
 data class QuranAudio(
     @PrimaryKey(autoGenerate = true)

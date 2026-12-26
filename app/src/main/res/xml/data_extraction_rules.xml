@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. Device-to-device transfers have no size limit and copy everything, so they need no rules. -->
+<data-extraction-rules>
+    <!-- Android skips the whole backup above 25 MB, so downloads stay out. Same list as backup_rules.xml. -->
+    <cloud-backup>
+        <include domain="database" path="user.db" />
+        <include domain="database" path="user.db-wal" />
+        <include domain="sharedpref" path="mushaf_prefs.xml" />
+        <include domain="sharedpref" path="PrefShowCaseView.xml" />
+        <!-- Voice recordings -->
+        <include domain="external" path="Music" />
+    </cloud-backup>
+</data-extraction-rules>

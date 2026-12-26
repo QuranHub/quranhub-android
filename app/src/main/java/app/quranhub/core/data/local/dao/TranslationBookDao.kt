@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TranslationBookDao {
+    @Query("SELECT * FROM TranslationBook")
+    suspend fun getAll(): List<TranslationBook>
+
     @Query("SELECT * FROM TranslationBook WHERE language=:langCode")
     fun getByLanguage(langCode: String?): Flow<List<TranslationBook>>
 

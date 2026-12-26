@@ -631,6 +631,32 @@ class MushafViewModelTest {
         }
 
     @Test
+    fun `a chosen book missing from the database shows the aya's own tafseer in Arabic`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            chooseTranslation("ar", bookId = "missing")
+            val viewModel = createViewModel()
+
+            viewModel.openTranslation(ayaWithTafseer(7))
+            runCurrent()
+
+            assertEquals(
+                TranslationPanel(open = true, text = "own tafseer of 7", bookName = muyassar, canStep = true),
+                viewModel.uiState.value.translation,
+            )
+        }
+
+    @Test
+    fun `a chosen book missing from the database is no longer chosen`() = runTest(mainDispatcherRule.dispatcher) {
+        chooseTranslation("en", bookId = "missing")
+        val viewModel = createViewModel()
+
+        viewModel.openTranslation(ayaWithTafseer(7))
+        runCurrent()
+
+        assertNull(AppPreferencesManager.getQuranTranslationBook(application))
+    }
+
+    @Test
     fun `a missing book opens no translation database`() = runTest(mainDispatcherRule.dispatcher) {
         chooseTranslation("en", bookId = "missing")
         val viewModel = createViewModel()

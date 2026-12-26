@@ -31,7 +31,6 @@ object AppPreferencesManager {
     private const val PREF_QURAN_TRANSLATION_LANGUAGE = "PREF_QURAN_TRANSLATION_LANGUAGE"
     private const val PREF_QURAN_TRANSLATION_BOOK = "PREF_QURAN_TRANSLATION_BOOK"
     private const val PREF_RECITER_SHEIKH_SETTING = "PREF_RECITER_SHEIKH_SETTING"
-    private const val PREF_IS_DB_INITIALIZED = "PREF_IS_DB_INITIALIZED"
 
     // FancyShowCaseView's file and showOnce ids: renaming any of them shows the coach mark again to users who saw it.
     private const val SHOWCASE_PREFS = "PrefShowCaseView"
@@ -173,6 +172,10 @@ object AppPreferencesManager {
         saveString(context, PREF_QURAN_TRANSLATION_BOOK, translationBookId)
     }
 
+    fun resetQuranTranslationBook(context: Context) {
+        clearPreference(context, PREF_QURAN_TRANSLATION_BOOK)
+    }
+
     fun getQuranBookDbName(context: Context): String? {
         return getString(context, "book_db_name", null)
     }
@@ -189,16 +192,6 @@ object AppPreferencesManager {
     @JvmStatic
     fun persistBookName(context: Context, dbName: String) {
         saveString(context, "book_db_name", dbName)
-    }
-
-    @JvmStatic
-    fun isDbInitialized(context: Context): Boolean {
-        return getBoolean(context, PREF_IS_DB_INITIALIZED, false)
-    }
-
-    @JvmStatic
-    fun persistDbInitialized(context: Context, isInitialized: Boolean) {
-        saveBoolean(context, PREF_IS_DB_INITIALIZED, isInitialized)
     }
 
     fun isShowcaseStepSeen(context: Context, key: String): Boolean =

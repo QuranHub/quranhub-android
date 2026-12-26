@@ -165,15 +165,21 @@ class QuranAudioDaoTest {
     }
 
     @Test
-    fun `KNOWN ISSUE a recorder saved for another recitation of the same aya replaces the first one`() = runTest {
-        // AyaRecorder's primary key is only ayaId although every query is keyed by
-        // (ayaId, recitation), so one aya can hold a single recording across all recitations.
+    fun `an aya keeps a separate recording for each recitation`() = runTest {
         dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 1, recorderPath = "/rec/hafs.3gp"))
 
         dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 2, recorderPath = "/rec/warsh.3gp"))
 
-        // Intended: both recordings kept ("/rec/hafs.3gp" for recitation 1 and the warsh one for 2).
-        assertNull(dao.getAyaRecorderPath(ayaId = 5, recitation = 1))
+        assertEquals("/rec/hafs.3gp", dao.getAyaRecorderPath(ayaId = 5, recitation = 1))
         assertEquals("/rec/warsh.3gp", dao.getAyaRecorderPath(ayaId = 5, recitation = 2))
+    }
+
+    @Test
+    fun `recording an aya again replaces its recording`() = runTest {
+        dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 1, recorderPath = "/rec/old.3gp"))
+
+        dao.insertAyaRecorder(AyaRecorder(ayaId = 5, recitation = 1, recorderPath = "/rec/new.3gp"))
+
+        assertEquals("/rec/new.3gp", dao.getAyaRecorderPath(ayaId = 5, recitation = 1))
     }
 }

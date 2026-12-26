@@ -389,7 +389,9 @@ class MushafViewModel @JvmOverloads constructor(
                     interactor.initTranslationDB(book.databaseName)
                     onTranslationBookLoaded(book)
                 } else {
-                    showNoBooks()
+                    // The settings of a restored backup name a book that has to be downloaded again.
+                    AppPreferencesManager.resetQuranTranslationBook(context)
+                    translationAya?.let(::openTranslation)
                 }
             } catch (e: Exception) {
                 Timber.e(e, "loadTafseerBook error")
