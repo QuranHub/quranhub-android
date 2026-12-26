@@ -1,10 +1,6 @@
 package app.quranhub.feature.mushaf.ui
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,7 +38,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.quranhub.R
 import app.quranhub.core.ui.dialogs.DialogButton
@@ -101,23 +96,6 @@ fun NoteEditorRoute(
                 onBackClick = viewModel::cancel,
             )
         }
-    }
-}
-
-/** Returns a request that runs [onGranted] once the app may record audio, asking for the permission first. */
-@Composable
-internal fun rememberRecordPermissionRequest(onGranted: () -> Unit): () -> Unit {
-    val context = LocalContext.current
-    val currentOnGranted by rememberUpdatedState(onGranted)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) currentOnGranted()
-        else Toast.makeText(context, R.string.accept_perm, Toast.LENGTH_LONG).show()
-    }
-    return {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-        ) currentOnGranted()
-        else launcher.launch(Manifest.permission.RECORD_AUDIO)
     }
 }
 

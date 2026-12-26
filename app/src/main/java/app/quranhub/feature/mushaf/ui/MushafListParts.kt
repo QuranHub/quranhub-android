@@ -10,13 +10,15 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -25,6 +27,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,7 +38,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -130,6 +132,50 @@ internal fun EditableListToolbar(
             query,
             onQueryChange,
             Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
+        )
+    }
+}
+
+/** A one-line title centres on the menu icon and may overflow it; a two-line one hangs from the top. */
+@Composable
+internal fun TitledSearchToolbar(
+    title: String,
+    query: String,
+    onMenuClick: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    titleMaxLines: Int = 1,
+) {
+    val singleLine = titleMaxLines == 1
+    ListToolbar {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = if (singleLine) 16.dp else 0.dp, end = 16.dp)
+                .then(if (singleLine) Modifier.height(24.dp) else Modifier),
+            verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+        ) {
+            ToolbarIcon(
+                R.drawable.ic_menu_white_24dp,
+                stringResource(R.string.menu),
+                onMenuClick,
+                if (singleLine) Modifier else Modifier.padding(top = 16.dp),
+            )
+            Text(
+                title,
+                Modifier
+                    .weight(1f)
+                    .padding(start = 24.dp, top = if (singleLine) 0.dp else 12.dp)
+                    .wrapContentHeight(unbounded = true),
+                color = Color.White,
+                fontSize = 18.sp,
+                maxLines = titleMaxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        SearchField(
+            query,
+            onQueryChange,
+            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
         )
     }
 }

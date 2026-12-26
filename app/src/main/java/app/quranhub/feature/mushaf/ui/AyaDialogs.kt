@@ -32,9 +32,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -63,7 +60,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -94,7 +90,6 @@ import app.quranhub.core.ui.widget.rememberObservedTextFieldState
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.util.Playback
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
-import java.util.Locale
 
 enum class AyaAction { Share, Bookmark, Listen, Tafseer, Note }
 
@@ -163,7 +158,6 @@ private fun ActionItem(
         Text(stringResource(label), Modifier.padding(top = 4.dp), color = Color.White, fontSize = 10.sp)
     }
 }
-
 
 @Composable
 fun AddBookmarkDialog(
@@ -490,8 +484,6 @@ internal fun AyaRecorderContent(seconds: Int, onStopClick: () -> Unit) {
     }
 }
 
-internal fun elapsedTime(seconds: Int) = "%02d:%02d".format(Locale.US, seconds / 60, seconds % 60)
-
 @Composable
 fun AyaRecorderPlayerDialog(
     playback: Playback,
@@ -543,52 +535,5 @@ private fun VerticalShadow(modifier: Modifier = Modifier) {
             .width(2.dp)
             .fillMaxHeight()
             .background(Brush.horizontalGradient(listOf(QuranhubColors.DividerShadow, Color.Transparent)))
-    )
-}
-
-@Composable
-internal fun PlayButton(playing: Boolean, onClick: () -> Unit) {
-    Image(
-        painterResource(if (playing) R.drawable.ic_pause else R.drawable.player_play_white_ic),
-        stringResource(if (playing) R.string.pause else R.string.play_recording),
-        Modifier
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 10.dp)
-            .size(width = 20.dp, height = 24.dp),
-    )
-}
-
-/** The recording's progress, draggable to seek; the drag holds its value until released. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun PlaybackBar(playback: Playback, onSeek: (Int) -> Unit, modifier: Modifier = Modifier) {
-    var dragged by remember { mutableStateOf<Float?>(null) }
-    val max = playback.duration.coerceAtLeast(1).toFloat()
-    val state = remember(max) { SliderState(trackRange = 0f..max) }
-    state.value = dragged ?: playback.position.coerceIn(0, playback.duration).toFloat()
-    val description = stringResource(R.string.playback_position)
-    Slider(
-        state = state,
-        onValueChange = { dragged = it },
-        onValueChangeFinished = {
-            dragged?.let { onSeek(it.toInt()) }
-            dragged = null
-        },
-        modifier = modifier.width(168.dp).height(12.dp).semantics {
-            contentDescription = description
-            stateDescription = elapsedTime(state.value.toInt() / 1000)
-        },
-        thumb = {},
-        track = {
-            val shape = RoundedCornerShape(8.dp)
-            Box(Modifier.fillMaxWidth().height(12.dp).background(Color.White, shape)) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(it.value / it.trackRange.endInclusive)
-                        .fillMaxHeight()
-                        .background(QuranhubColors.Accent, shape)
-                )
-            }
-        },
     )
 }

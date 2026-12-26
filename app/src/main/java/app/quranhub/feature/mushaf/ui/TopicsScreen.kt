@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,7 +40,6 @@ import app.quranhub.R
 import app.quranhub.core.data.model.SearchModel
 import app.quranhub.core.data.model.TopicCategory
 import app.quranhub.core.ui.theme.QuranhubColors
-import app.quranhub.core.ui.widget.SearchField
 import app.quranhub.feature.mushaf.model.TopicModel
 import app.quranhub.feature.mushaf.viewmodel.SubjectsViewModel
 import app.quranhub.feature.mushaf.viewmodel.SubjectsViewModel.SubjectsUiState
@@ -157,49 +154,5 @@ fun TopicAyasScreen(
                 }
             }
         }
-    }
-}
-
-/** A one-line title centres on the menu icon and may overflow it; a two-line one hangs from the top. */
-@Composable
-internal fun TitledSearchToolbar(
-    title: String,
-    query: String,
-    onMenuClick: () -> Unit,
-    onQueryChange: (String) -> Unit,
-    titleMaxLines: Int = 1,
-) {
-    val singleLine = titleMaxLines == 1
-    ListToolbar {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = if (singleLine) 16.dp else 0.dp, end = 16.dp)
-                .then(if (singleLine) Modifier.height(24.dp) else Modifier),
-            verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
-        ) {
-            ToolbarIcon(
-                R.drawable.ic_menu_white_24dp,
-                stringResource(R.string.menu),
-                onMenuClick,
-                if (singleLine) Modifier else Modifier.padding(top = 16.dp),
-            )
-            Text(
-                title,
-                Modifier
-                    .weight(1f)
-                    .padding(start = 24.dp, top = if (singleLine) 0.dp else 12.dp)
-                    .wrapContentHeight(unbounded = true),
-                color = Color.White,
-                fontSize = 18.sp,
-                maxLines = titleMaxLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        SearchField(
-            query,
-            onQueryChange,
-            Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-        )
     }
 }
