@@ -69,12 +69,12 @@ class UserDatabaseSeedTest {
     fun `opening a seeded database again keeps the user's changes to it`() = runTest {
         withDatabase { db ->
             db.useWriterConnection { it.execSQL("UPDATE BookmarkType SET colorIndex = 5 WHERE typeId = 1") }
-            db.bookmarkDao.insertBookmarkType(BookmarkType(10, "Custom", colorIndex = 3))
+            db.bookmarkDao.insertBookmarkType("Custom", colorIndex = 3)
         }
 
         val types = withDatabase { it.bookmarkDao.getAllBookmarkTypes() }
 
-        assertEquals(listOf(1 to 5, 2 to 0, 3 to 0, 4 to 0, 10 to 3), types.map { it.typeId to it.colorIndex })
+        assertEquals(listOf(1 to 5, 2 to 0, 3 to 0, 4 to 0, 5 to 3), types.map { it.typeId to it.colorIndex })
     }
 
     @Test

@@ -7,6 +7,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Aya
+import app.quranhub.core.data.local.entity.BookmarkType
 import io.mockk.every
 import java.io.File
 import org.junit.rules.ExternalResource
@@ -36,6 +37,11 @@ class InMemoryUserDatabaseRule : ExternalResource() {
     /** Production seeds these rows in raw SQL, so no DAO inserts them. */
     suspend fun insertRecitations() = db.useWriterConnection {
         it.execSQL("INSERT INTO Recitation VALUES (1, 'Hafs'), (2, 'Warsh')")
+    }
+
+    /** Production seeds the types whose id matters in raw SQL too. */
+    suspend fun insertBookmarkType(type: BookmarkType) = db.useWriterConnection {
+        it.execSQL("INSERT INTO BookmarkType VALUES (${type.typeId}, '${type.bookmarkTypeName}', ${type.colorIndex})")
     }
 }
 

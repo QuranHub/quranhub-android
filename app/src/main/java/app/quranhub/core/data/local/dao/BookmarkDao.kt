@@ -10,8 +10,9 @@ import app.quranhub.core.data.model.BookmarkModel
 
 @Dao
 interface BookmarkDao {
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertBookmarkType(bookmarkType: BookmarkType)
+    /** Adds a type under a free id, which it returns. */
+    @Query("insert into BookmarkType(bookmarkTypeName, colorIndex) values (:name, :colorIndex)")
+    suspend fun insertBookmarkType(name: String, colorIndex: Int): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAyaBookmark(ayaBookmark: AyaBookmark)

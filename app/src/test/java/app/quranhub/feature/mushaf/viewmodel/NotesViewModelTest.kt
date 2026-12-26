@@ -295,7 +295,7 @@ class NotesViewModelTest {
     }
 
     @Test
-    fun `KNOWN ISSUE deleting the last note while editing leaves edit mode on for an empty list`() =
+    fun `deleting the last note while editing ends edit mode`() =
         runTest(mainDispatcherRule.dispatcher) {
             interactor.notes = mutableListOf(displayedNote(1))
             val viewModel = createViewModel()
@@ -305,7 +305,7 @@ class NotesViewModelTest {
             runCurrent()
 
             assertFalse(viewModel.uiState.value.isListEditable)
-            assertTrue(viewModel.uiState.value.isEditMode)
+            assertFalse(viewModel.uiState.value.isEditMode)
         }
 
     @Test

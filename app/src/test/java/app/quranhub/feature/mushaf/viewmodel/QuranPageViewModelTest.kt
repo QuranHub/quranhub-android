@@ -575,7 +575,7 @@ class QuranPageViewModelTest {
 
                 assertEquals(QuranPageEvent.ShowMessage(bookmarkSaved), awaitItem())
                 assertEquals(
-                    listOf(aya(7) to BookmarkType(3, "Memorize", 4)),
+                    listOf(Triple(aya(7), "Memorize", 4)),
                     interactor.insertedCustomBookmarks
                 )
             }
@@ -586,7 +586,7 @@ class QuranPageViewModelTest {
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModelWithSelectedAya()
             val pending = CompletableDeferred<Unit>()
-            interactor.onInsertCustomBookmark = { _, _ -> pending.await() }
+            interactor.onInsertCustomBookmark = { pending.await() }
 
             viewModel.addCustomBookmark("Memorize", 1)
             runCurrent()
@@ -602,7 +602,7 @@ class QuranPageViewModelTest {
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModelWithSelectedAya()
             val pending = CompletableDeferred<Unit>()
-            interactor.onInsertCustomBookmark = { _, _ ->
+            interactor.onInsertCustomBookmark = {
                 pending.await()
                 throw IllegalStateException("db closed")
             }
@@ -629,39 +629,9 @@ class QuranPageViewModelTest {
             viewModel.addCustomBookmark("Memorize", 1)
             runCurrent()
 
-            assertEquals(emptyList<Pair<Aya, BookmarkType>>(), interactor.insertedCustomBookmarks)
+            assertEquals(emptyList<Triple<Aya, String, Int>>(), interactor.insertedCustomBookmarks)
             assertEquals(listOf(false), savingStates) // never became true
             viewModel.assertNoEvents()
-        }
-
-    @Test
-    fun `KNOWN ISSUE addCustomBookmark derives the type id from stale state when types were never loaded`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            // Three types already exist, but the ViewModel never loaded them, so it believes
-            // there are none and proposes id 1, which collides with the existing type 1.
-            interactor.bookmarkTypes = listOf(type(1), type(2), type(3))
-            val viewModel = createViewModelWithSelectedAya()
-
-            viewModel.addCustomBookmark("Memorize", 1)
-            runCurrent()
-
-            assertEquals(1, interactor.insertedCustomBookmarks.single().second.typeId)
-        }
-
-    @Test
-    fun `KNOWN ISSUE addCustomBookmark reuses the same type id when called twice without reloading types`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            interactor.bookmarkTypes = listOf(type(1), type(2))
-            val viewModel = createViewModelWithSelectedAya()
-            viewModel.loadBookmarkTypes()
-            runCurrent()
-
-            viewModel.addCustomBookmark("First", 1)
-            runCurrent()
-            viewModel.addCustomBookmark("Second", 2)
-            runCurrent()
-
-            assertEquals(listOf(3, 3), interactor.insertedCustomBookmarks.map { it.second.typeId })
         }
 
     // endregion
@@ -870,7 +840,7 @@ class QuranPageViewModelTest {
             viewModel.confirmBookmark()
             runCurrent()
 
-            assertEquals(listOf(BookmarkType(3, "Review", 5)), interactor.insertedCustomBookmarks.map { it.second })
+            assertEquals(listOf("Review" to 5), interactor.insertedCustomBookmarks.map { (_, name, color) -> name to color })
         }
 
     @Test
@@ -995,7 +965,7 @@ internal class FakeQuranPageInteractor : QuranPageInteractor {
 
     val requestedPages = mutableListOf<Int>()
     val insertedBookmarks = mutableListOf<AyaBookmark>()
-    val insertedCustomBookmarks = mutableListOf<Pair<Aya, BookmarkType>>()
+    val insertedCustomBookmarks = mutableListOf<Triple<Aya, String, Int>>()
     val removedBookmarkAyaIds = mutableListOf<Int>()
 
     var onGetPageAyas: suspend (Int) -> List<Aya> = { pageAyas[it].orEmpty() }
@@ -1003,7 +973,7 @@ internal class FakeQuranPageInteractor : QuranPageInteractor {
     var onInsertAyaBookmark: suspend (AyaBookmark) -> Unit = {}
     var onRemoveBookmark: suspend (Int) -> Unit = {}
     var onGetBookmarkTypes: suspend () -> List<BookmarkType> = { bookmarkTypes }
-    var onInsertCustomBookmark: suspend (Aya, BookmarkType) -> Unit = { _, _ -> }
+    var onInsertCustomBookmark: suspend () -> Unit = {}
 
     override suspend fun getPageAyas(page: Int): List<Aya> {
         requestedPages += page
@@ -1026,8 +996,8 @@ internal class FakeQuranPageInteractor : QuranPageInteractor {
 
     override suspend fun getBookmarkTypes(): List<BookmarkType> = onGetBookmarkTypes()
 
-    override suspend fun insertCustomBookmark(currentAya: Aya, type: BookmarkType) {
-        onInsertCustomBookmark(currentAya, type)
-        insertedCustomBookmarks += currentAya to type
+    override suspend fun insertCustomBookmark(currentAya: Aya, typeName: String, colorIndex: Int) {
+        onInsertCustomBookmark()
+        insertedCustomBookmarks += Triple(currentAya, typeName, colorIndex)
     }
 }

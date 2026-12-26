@@ -97,13 +97,17 @@ class AyaAudioTest {
             val aya = playedAya()
             app.runOnUiThread { controller.seekToNext() }
             awaitPlayback("next aya playing") { it != null && it.playing && it.ayaId > aya }
+            // The playlist says so before the player has loaded the aya.
+            app.waitUntil("player playing", TIMEOUT_MS) { app.runOnUiThread { controller.isPlaying } }
 
             app.runOnUiThread { controller.stop() }
+            // The controller is still bound here, so only the pause can end the playback.
+            awaitPlayback("stopping") { it?.playing != true }
         } finally {
             // The service can't end while the controller is bound to it.
             app.runOnUiThread { controller.release() }
         }
-        awaitPlayback("stopped") { it == null }
+        app.waitUntil("service stopped", TIMEOUT_MS) { !audioServiceRuns() }
     }
 
     @Test

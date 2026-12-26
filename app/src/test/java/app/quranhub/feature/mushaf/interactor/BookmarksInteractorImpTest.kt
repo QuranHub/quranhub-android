@@ -29,7 +29,7 @@ class BookmarksInteractorImpTest {
     @Test
     fun `bookmark types are the saved types`() = runTest {
         val favorite = BookmarkType(Constants.BookmarkType.FAVORITE, "Favorite")
-        bookmarkDao.insertBookmarkType(favorite)
+        bookmarkDao.types[favorite.typeId] = favorite
 
         assertEquals(listOf(favorite), interactor.getBookmarkTypes())
     }

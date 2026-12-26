@@ -121,15 +121,15 @@ class ReciterPickerViewModel @JvmOverloads constructor(
                 // TODO load from DB only for a selected aya, or page or sura, to guarantee reciter is downloaded
                 val localReciters = withContext(ioDispatcher) { loadRecitersFromDb() }
                 reciterModels = localReciters
+                val preselectedIndex = localReciters.indexOfFirst { it.id == selectedReciterId }
                 _uiState.update { state ->
                     state.copy(
                         loading = false,
                         reciterNames = localReciters.map { model ->
                             model.getLocalizedName(appContext)
                         },
-                        selectedReciterIndex = localReciters.indexOfFirst {
-                            it.id == selectedReciterId
-                        },
+                        selectedReciterIndex = preselectedIndex,
+                        isSelectEnabled = preselectedIndex != -1,
                         showDownloadedOnlyMessage = localReciters.isNotEmpty(),
                         showNoInternetMessage = localReciters.isEmpty()
                     )

@@ -24,13 +24,15 @@ inline fun <reified T : Any> unsupported(): T =
         throw UnsupportedOperationException("${T::class.simpleName}.${method.name} is not faked")
     } as T
 
-/** Mirrors the Room conflict strategies: types are insert-or-ignore, bookmarks insert-or-replace. */
+/** Like the Room DAO, gives each new type the next id and replaces an aya's bookmark. */
 class FakeBookmarkDao : BookmarkDao by unsupported() {
     val types = linkedMapOf<Int, BookmarkType>()
     val bookmarks = linkedMapOf<Int, AyaBookmark>()
 
-    override suspend fun insertBookmarkType(bookmarkType: BookmarkType) {
-        types.putIfAbsent(bookmarkType.typeId, bookmarkType)
+    override suspend fun insertBookmarkType(name: String, colorIndex: Int): Long {
+        val id = (types.keys.maxOrNull() ?: 0) + 1
+        types[id] = BookmarkType(id, name, colorIndex)
+        return id.toLong()
     }
 
     override suspend fun insertAyaBookmark(ayaBookmark: AyaBookmark) {

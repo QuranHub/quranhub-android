@@ -76,7 +76,8 @@ class NotesViewModel @JvmOverloads constructor(
                     it.copy(
                         loading = false,
                         notes = displayedNotes,
-                        isListEditable = displayedNotes.isNotEmpty()
+                        isListEditable = displayedNotes.isNotEmpty(),
+                        isEditMode = it.isEditMode && displayedNotes.isNotEmpty(),
                     )
                 }
             } catch (e: CancellationException) {

@@ -483,7 +483,7 @@ class BookmarksViewModelTest {
     }
 
     @Test
-    fun `KNOWN ISSUE deleting the last bookmark while editing leaves edit mode on for an empty list`() =
+    fun `deleting the last bookmark while editing ends edit mode`() =
         runTest(mainDispatcherRule.dispatcher) {
             interactor.types = listOf(green)
             interactor.bookmarks = mutableListOf(bookmark(10, 1, aya(1)))
@@ -494,7 +494,7 @@ class BookmarksViewModelTest {
             runCurrent()
 
             assertFalse(viewModel.uiState.value.isListEditable)
-            assertTrue(viewModel.uiState.value.isEditMode)
+            assertFalse(viewModel.uiState.value.isEditMode)
         }
 
     @Test
