@@ -4,10 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.Constants
-import app.quranhub.core.data.util.AudioDownloadsStore
-import app.quranhub.core.data.util.QuranAudioDeletion
-import app.quranhub.core.data.util.QuranAudioDeletionImpl
-import app.quranhub.core.data.util.RoomAudioDownloadsStore
+import app.quranhub.core.data.audio.AudioDownloadsStore
+import app.quranhub.core.data.audio.QuranAudioDeletion
+import app.quranhub.core.data.audio.QuranAudioDeletionImpl
+import app.quranhub.core.data.audio.RoomAudioDownloadsStore
 import app.quranhub.feature.downloads.model.DisplayableDownload
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers

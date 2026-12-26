@@ -2,14 +2,14 @@ package app.quranhub.core.data.download
 
 import androidx.sqlite.SQLiteException
 import app.quranhub.core.data.Constants
+import app.quranhub.core.data.audio.QuranAudioDownloadUtils
+import app.quranhub.core.data.audio.QuranAudioFileUtils
 import app.quranhub.core.data.download.QuranAudioDownloader.Result
 import app.quranhub.core.data.local.dao.AyaDao
 import app.quranhub.core.data.local.dao.QuranAudioDao
 import app.quranhub.core.data.local.dao.ReciterRecitationDao
 import app.quranhub.core.data.local.entity.QuranAudio
 import app.quranhub.core.data.model.AyaPosition
-import app.quranhub.core.data.util.QuranAudioDownloadUtils
-import app.quranhub.core.data.util.QuranAudioFileUtils
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi

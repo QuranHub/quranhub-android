@@ -2,8 +2,6 @@ package app.quranhub.core.common.util
 
 import android.content.Context
 import android.content.res.Configuration
-import app.quranhub.core.data.Constants
-import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import java.util.Locale
 import timber.log.Timber
 
@@ -11,7 +9,7 @@ object LocaleUtils {
 
     val appLanguage: String
         // Android 15 and later return the new code "id" for Indonesian.
-        get() = Locale.getDefault().language.let { if (it == "id") Constants.Language.INDONESIAN_CODE else it }
+        get() = Locale.getDefault().language.let { if (it == "id") "in" else it }
 
     /**
      * Applies [langCode] to [ctx] and returns a configuration-wrapped context.
@@ -25,10 +23,6 @@ object LocaleUtils {
         val config = Configuration(ctx.resources.configuration)
         config.setLocale(locale)
         return ctx.createConfigurationContext(config)
-    }
-
-    fun initAppLanguage(context: Context): Context {
-        return setAppLanguage(context, AppPreferencesManager.getAppLangSetting(context))
     }
 
     /** Writes the digits of [num] the Arabic way when that is the app's language. */

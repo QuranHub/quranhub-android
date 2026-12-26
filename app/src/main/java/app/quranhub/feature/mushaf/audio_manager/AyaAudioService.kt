@@ -31,12 +31,11 @@ import androidx.media3.session.SessionResult
 import app.quranhub.R
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.util.LocaleUtils.formatNumber
-import app.quranhub.core.common.util.LocaleUtils.initAppLanguage
+import app.quranhub.core.data.audio.QuranAudioFileUtils
 import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.core.data.util.QuranAudioFileUtils
-import app.quranhub.feature.main.MainActivity
+import app.quranhub.core.data.local.prefs.initAppLanguage
 import app.quranhub.feature.mushaf.model.RepeatModel
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -120,7 +119,8 @@ class AyaAudioService : MediaSessionService() {
     private fun readerIntent(): PendingIntent = PendingIntent.getActivity(
         this,
         0,
-        Intent(this, MainActivity::class.java),
+        // The launch intent itself only brings the task back, with any app opened from the reader still on top.
+        Intent().setComponent(packageManager.getLaunchIntentForPackage(packageName)?.component),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 

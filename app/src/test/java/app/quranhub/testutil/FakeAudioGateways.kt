@@ -1,12 +1,12 @@
 package app.quranhub.testutil
 
 import android.app.Application
+import app.quranhub.core.data.audio.AudioDownloadsStore
+import app.quranhub.core.data.audio.QuranAudioDeletion
 import app.quranhub.core.data.download.QuranAudioDownloads
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.model.ReciterModel
 import app.quranhub.core.data.repository.RemoteReciters
-import app.quranhub.core.data.util.AudioDownloadsStore
-import app.quranhub.core.data.util.QuranAudioDeletion
 import io.mockk.every
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow

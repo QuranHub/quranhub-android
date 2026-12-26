@@ -1,4 +1,4 @@
-package app.quranhub.core.common.base
+package app.quranhub.feature.main
 
 import android.content.Context
 import android.graphics.Color
@@ -6,7 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import app.quranhub.core.common.util.LocaleUtils.initAppLanguage
+import app.quranhub.core.data.local.prefs.initAppLanguage
 
 abstract class BaseActivity : ComponentActivity() {
 

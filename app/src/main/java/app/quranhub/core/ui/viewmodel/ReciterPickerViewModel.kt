@@ -4,13 +4,13 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.data.Constants
+import app.quranhub.core.data.audio.AudioDownloadsStore
+import app.quranhub.core.data.audio.RoomAudioDownloadsStore
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.model.ReciterModel
 import app.quranhub.core.data.repository.RecitationsRepository
 import app.quranhub.core.data.repository.RemoteReciters
-import app.quranhub.core.data.util.AudioDownloadsStore
-import app.quranhub.core.data.util.RoomAudioDownloadsStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel

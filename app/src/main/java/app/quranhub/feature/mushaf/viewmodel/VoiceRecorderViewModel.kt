@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager.getRecitationSetting
-import app.quranhub.feature.mushaf.audio_manager.AyaRecorder
 import app.quranhub.feature.mushaf.util.AyaRecording
 import app.quranhub.feature.mushaf.util.MediaVoiceRecorder
 import app.quranhub.feature.mushaf.util.MediaRecordingPlayer
@@ -22,6 +21,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import java.io.File
 
+/** Opens an aya's recording, or asks to record one. */
+interface RecordingPrompt {
+    fun openPlayer(ayaId: Int)
+
+    fun requestRecording(ayaId: Int)
+}
+
 /** The reader's own recitation of an aya: recording it, and playing or deleting the recording. */
 class VoiceRecorderViewModel @JvmOverloads constructor(
     application: Application,
@@ -34,7 +40,7 @@ class VoiceRecorderViewModel @JvmOverloads constructor(
     },
     recorder: VoiceRecorder = MediaVoiceRecorder(application),
     newPlayer: () -> RecordingPlayer = ::MediaRecordingPlayer,
-) : AndroidViewModel(application), AyaRecorder {
+) : AndroidViewModel(application), RecordingPrompt {
 
     sealed interface AyaRecorder {
         val ayaId: Int

@@ -1,4 +1,4 @@
-package app.quranhub.core.data.util
+package app.quranhub.core.data.local.prefs
 
 import android.content.Context
 import android.content.SharedPreferences
