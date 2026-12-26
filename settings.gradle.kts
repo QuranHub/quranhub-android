@@ -19,10 +19,8 @@ dependencyResolutionManagement {
         google()
         maven { setUrl("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
-        maven { setUrl("https://jitpack.io") }
     }
 }
 
 rootProject.name = "QuranHub"
 include(":app")
-include(":lib:prdownloader-service")

@@ -491,7 +491,6 @@
     <string name="downloads_manager_title">Manajer unduhan</string>
     <string name="download_service_notification_channel_name">Unduhan berkas</string>
     <string name="download_service_notification_channel_description">Notifikasi tentang unduhan berkas yang sedang berlangsung</string>
-    <string name="msg_download_no_reciter">Silakan pilih qari terlebih dahulu!</string>
     <string name="repeat">Pemutaran ulang</string>
     <string name="from_aya">Dari ayat</string>
     <string name="to_aya">Ke ayat</string>
@@ -501,6 +500,7 @@
     <string name="delay_time">Waktu jeda antara ayat</string>
     <string name="start_repeating">Mulai memutar ulang</string>
     <string name="download_notification_content_text">Mengunduh sedang berlangsung</string>
+    <string name="download_notification_waiting">Menunggu koneksi internet</string>
     <string name="download_notification_title_quran_audio">Unduhan Audio Al-Quran</string>
     <string name="download_notification_cancel_button_title">Batal</string>
     <string name="enter_valid_aya">Masukkan nomor ayat yang benar</string>

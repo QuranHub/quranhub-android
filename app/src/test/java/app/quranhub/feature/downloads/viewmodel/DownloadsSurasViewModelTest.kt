@@ -36,11 +36,12 @@ class DownloadsSurasViewModelTest {
     private val store = FakeAudioDownloadsStore()
     private val deletion = FakeQuranAudioDeletion()
     private val downloads = FakeQuranAudioDownloads()
+    private var online = true
 
     private fun TestScope.createViewModel(recitationId: Int = 0, reciterId: String = "a"): DownloadsSurasViewModel {
         val viewModel = DownloadsSurasViewModel(
             application, recitationId, reciterId, store, deletion, downloads, mainDispatcherRule.dispatcher
-        )
+        ) { online }
         runCurrent()
         return viewModel
     }
@@ -86,6 +87,17 @@ class DownloadsSurasViewModelTest {
 
             assertEquals(listOf(true, false, true), items.map { it.isDownloadable })
             assertEquals(listOf(false, true, false), items.map { it.isDeletable })
+        }
+
+    @Test
+    fun `a sura that misses some ayas is both downloadable and deletable`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            store.partialSuras[0 to "a"] = listOf(2)
+
+            val item = createViewModel().items()[1]
+
+            assertTrue(item.isDownloadable)
+            assertTrue(item.isDeletable)
         }
 
     @Test
@@ -144,7 +156,7 @@ class DownloadsSurasViewModelTest {
     // region download
 
     @Test
-    fun `downloading a sura registers the reciter starts the download and emits DownloadStarted`() =
+    fun `downloading a sura starts the download and emits DownloadStarted`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createViewModel(recitationId = 0, reciterId = "a")
 
@@ -155,7 +167,7 @@ class DownloadsSurasViewModelTest {
                 assertEquals(DownloadsEvent.DownloadStarted, awaitItem())
                 expectNoEvents()
             }
-            assertEquals(listOf("register:0:a", "sura:0:a:3"), downloads.calls)
+            assertEquals(listOf("sura:0:a:3"), downloads.calls)
         }
 
     @Test
@@ -182,25 +194,25 @@ class DownloadsSurasViewModelTest {
         }
 
     @Test
-    fun `a failing registration starts no download and emits no event`() =
+    fun `downloading a sura offline starts nothing and tells the user`() =
         runTest(mainDispatcherRule.dispatcher) {
-            downloads.failOnRegister = IllegalStateException("db closed")
+            online = false
             val viewModel = createViewModel()
 
             viewModel.events.test {
                 viewModel.downloadSura(0)
                 runCurrent()
 
+                assertEquals(DownloadsEvent.NoInternet, awaitItem())
                 expectNoEvents()
             }
             assertTrue(downloads.calls.isEmpty())
-            assertNull(AppPreferencesManager.getReciterSheikhSetting(preferences))
         }
 
     @Test
-    fun `a failing download start emits no event`() =
+    fun `a download that can't be queued emits no event and keeps the saved reciter`() =
         runTest(mainDispatcherRule.dispatcher) {
-            downloads.failOnDownload = IllegalStateException("service unavailable")
+            downloads.failure = IllegalStateException("db closed")
             val viewModel = createViewModel()
 
             viewModel.events.test {
@@ -209,6 +221,7 @@ class DownloadsSurasViewModelTest {
 
                 expectNoEvents()
             }
+            assertNull(AppPreferencesManager.getReciterSheikhSetting(preferences))
         }
 
     // endregion

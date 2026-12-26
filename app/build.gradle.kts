@@ -119,7 +119,8 @@ dependencies {
     implementation(libs.navigation3.ui)
 
     // Downloads
-    implementation(project(":lib:prdownloader-service"))
+    implementation(libs.work.runtime)
+    implementation(libs.okhttp)
 
     // Room
     implementation(libs.room.runtime)

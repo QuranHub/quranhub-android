@@ -504,7 +504,6 @@
     <string name="downloads_manager_title">Downloads Manager</string>
     <string name="download_service_notification_channel_name">File downloads</string>
     <string name="download_service_notification_channel_description">Notifications about ongoing file downloads</string>
-    <string name="msg_download_no_reciter">Please choose a reciter first!</string>
     <string name="repeat">Repeating</string>
     <string name="from_aya">From aya</string>
     <string name="to_aya">To aya</string>
@@ -514,6 +513,7 @@
     <string name="delay_time">Delay time between verses</string>
     <string name="start_repeating">Start repeating</string>
     <string name="download_notification_content_text">Download in progress</string>
+    <string name="download_notification_waiting">Waiting for an internet connection</string>
     <string name="download_notification_title_quran_audio">Quran Audio Download</string>
     <string name="download_notification_cancel_button_title">Cancel</string>
     <string name="enter_valid_aya">Enter correct verse number</string>

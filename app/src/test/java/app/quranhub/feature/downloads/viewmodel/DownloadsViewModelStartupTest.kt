@@ -83,7 +83,7 @@ class DownloadsViewModelStartupTest {
         remote.recitersByKey[Constants.Recitation.keyForRecitation(0)] = listOf(model("a"), model("b"))
 
         val viewModel = DownloadsRecitersViewModel(
-            application, 0, remote, store, deletion, downloads, workDispatcher
+            application, 0, remote, store, deletion, workDispatcher
         )
 
         assertFalse(viewModel.uiState.value.loading)
@@ -94,7 +94,7 @@ class DownloadsViewModelStartupTest {
     fun `the reciters loaded at creation are kept for a later download tap`() = runTest {
         remote.recitersByKey[Constants.Recitation.keyForRecitation(0)] = listOf(model("a"))
         val viewModel = DownloadsRecitersViewModel(
-            application, 0, remote, store, deletion, downloads, workDispatcher
+            application, 0, remote, store, deletion, workDispatcher
         )
 
         viewModel.events.test {

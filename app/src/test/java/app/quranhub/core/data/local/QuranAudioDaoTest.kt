@@ -5,6 +5,7 @@ import app.quranhub.core.data.local.entity.AyaRecorder
 import app.quranhub.core.data.local.entity.QuranAudio
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.local.entity.ReciterRecitation
+import app.quranhub.core.data.model.SuraAudioCount
 import app.quranhub.testutil.InMemoryUserDatabaseRule
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -30,16 +31,13 @@ class QuranAudioDaoTest {
     fun seedReferenceData() = runTest {
         val db = database.db
         database.insertRecitations()
-        db.reciterDao.insert(
-            Reciter("husary", "Husary", "Egypt", "u1"), Reciter("minshawi", "Minshawi", "Egypt", "u2")
+        db.reciterDao.save(
+            listOf(Reciter("husary", "Husary", "Egypt", "u1"), Reciter("minshawi", "Minshawi", "Egypt", "u2"))
         )
         val pairs = db.reciterRecitationDao
-        pairs.insert(ReciterRecitation(recitationId = 1, reciterId = "husary"))
-        pairs.insert(ReciterRecitation(recitationId = 1, reciterId = "minshawi"))
-        pairs.insert(ReciterRecitation(recitationId = 2, reciterId = "husary"))
-        hafsHusary = pairs.getSheikhRecitationId(1, "husary")
-        hafsMinshawi = pairs.getSheikhRecitationId(1, "minshawi")
-        warshHusary = pairs.getSheikhRecitationId(2, "husary")
+        hafsHusary = pairs.insert(ReciterRecitation(recitationId = 1, reciterId = "husary")).toInt()
+        hafsMinshawi = pairs.insert(ReciterRecitation(recitationId = 1, reciterId = "minshawi")).toInt()
+        warshHusary = pairs.insert(ReciterRecitation(recitationId = 2, reciterId = "husary")).toInt()
     }
 
     private fun audio(pair: Int, sura: Int, aya: Int, ayaId: Int = sura * 1000 + aya) = QuranAudio(
@@ -52,6 +50,17 @@ class QuranAudioDaoTest {
         dao.insert(audio(hafsHusary, sura = 1, aya = 1))
 
         assertNotEquals(0, dao.getForSura(1, "husary", 1).single().id)
+    }
+
+    @Test
+    fun `deleteForSura also deletes the audio of a reciter that was stored twice`() = runTest {
+        val again = database.db.reciterRecitationDao
+            .insert(ReciterRecitation(recitationId = 1, reciterId = "husary")).toInt()
+        dao.insert(audio(hafsHusary, 1, 1), audio(again, 1, 2))
+
+        dao.deleteForSura(1, "husary", 1)
+
+        assertEquals(emptyList<QuranAudio>(), dao.getForSura(1, "husary", 1))
     }
 
     @Test
@@ -83,6 +92,31 @@ class QuranAudioDaoTest {
 
         assertEquals(2, viaJoin.id)
         assertEquals(hafsHusary, viaJoin.sheikhRecitationId)
+    }
+
+    @Test
+    fun `downloaded ayas are counted per sura of that reciter and recitation`() = runTest {
+        dao.insert(
+            audio(hafsHusary, 1, 1), audio(hafsHusary, 1, 2), audio(hafsHusary, 2, 1),
+            audio(hafsMinshawi, 1, 3), audio(warshHusary, 114, 1)
+        )
+
+        assertEquals(setOf(SuraAudioCount(1, 2), SuraAudioCount(2, 1)), dao.countAyasBySura(1, "husary").toSet())
+        assertEquals(listOf(SuraAudioCount(114, 1)), dao.countAyasBySura(2, "husary"))
+    }
+
+    @Test
+    fun `an aya with two rows counts once`() = runTest {
+        dao.insert(audio(hafsHusary, 1, 1), audio(hafsHusary, 1, 1))
+
+        assertEquals(listOf(SuraAudioCount(1, 1)), dao.countAyasBySura(1, "husary"))
+    }
+
+    @Test
+    fun `getAyaIds lists the ayas of that reciter-recitation pair`() = runTest {
+        dao.insert(audio(hafsHusary, 1, 1), audio(hafsHusary, 2, 1), audio(warshHusary, 1, 2))
+
+        assertEquals(setOf(1001, 2001), dao.getAyaIds(hafsHusary).toSet())
     }
 
     @Test

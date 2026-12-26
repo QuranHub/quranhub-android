@@ -4,11 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import app.quranhub.core.data.download.TranslationDownload
+import app.quranhub.core.data.download.TranslationDownloadJobs
+import app.quranhub.core.data.download.TranslationDownloads
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.core.data.remote.TranslationBookDownloader
-import app.quranhub.core.data.remote.TranslationBookDownloaderFactory
-import app.quranhub.core.data.remote.TranslationDownloader
 import app.quranhub.core.data.repository.RemoteTranslationBooks
 import app.quranhub.core.data.repository.TranslationsRepository
 import app.quranhub.feature.mushaf.interactor.TranslationsInteractor
@@ -28,8 +28,7 @@ import timber.log.Timber
 
 /**
  * ViewModel for the translations library screen: merges the local (downloaded)
- * translation books with the remote (available) ones and owns the
- * translation downloaders, so the listing state survives rotation.
+ * translation books with the remote (available) ones and the running downloads.
  */
 class TranslationsViewModel @JvmOverloads constructor(
     application: Application,
@@ -38,10 +37,8 @@ class TranslationsViewModel @JvmOverloads constructor(
     private val translationsRepository: RemoteTranslationBooks = TranslationsRepository(),
     private val translationsInteractor: TranslationsInteractor =
         TranslationsInteractorImp(application),
-    private val downloaderFactory: TranslationBookDownloaderFactory =
-        TranslationBookDownloaderFactory { book, callback ->
-            TranslationDownloader(book, application, callback)
-        },
+    private val translationDownloads: TranslationDownloads = TranslationDownloadJobs(application),
+    private val isNetworkAvailable: () -> Boolean = { NetworkUtil.isNetworkAvailable(application) },
 ) : AndroidViewModel(application) {
 
     sealed interface TranslationsEvent {
@@ -65,34 +62,6 @@ class TranslationsViewModel @JvmOverloads constructor(
             translation.downloadStatus == NetworkUtil.STATUS_DOWNLOADED && translation.id == selectedBookId
     }
 
-    private val downloaders = mutableMapOf<String, TranslationBookDownloader>()
-
-    private val callback = object : TranslationDownloader.TranslationDownloadCallback {
-        override fun onDownloadStarted(book: TranslationBook) {
-            updateBook(book.id, NetworkUtil.STATUS_DOWNLOADING, book.downloadLevelPercentage)
-        }
-
-        override fun onDownloadProgress(book: TranslationBook, percent: Int) {
-            updateBook(book.id, NetworkUtil.STATUS_DOWNLOADING, percent)
-        }
-
-        override fun onDownloadFinished(book: TranslationBook) {
-            downloaders.remove(book.id)
-            updateBook(book.id, NetworkUtil.STATUS_DOWNLOADED, 100)
-        }
-
-        override fun onDownloadCancelled(book: TranslationBook) {
-            downloaders.remove(book.id)
-            updateBook(book.id, NetworkUtil.STATUS_NOT_DOWNLOADED, 0)
-        }
-
-        override fun onDownloadFailed(book: TranslationBook) {
-            downloaders.remove(book.id)
-            updateBook(book.id, NetworkUtil.STATUS_NOT_DOWNLOADED, 0)
-            notifyDownloadFailed()
-        }
-    }
-
     private val _uiState = MutableStateFlow(
         TranslationsUiState(
             query = savedState[KEY_QUERY] ?: "",
@@ -111,6 +80,7 @@ class TranslationsViewModel @JvmOverloads constructor(
     init {
         observeLocalTranslationBooks()
         mergeListing()
+        reportFailedDownloads()
         fetchTranslationBooks()
     }
 
@@ -121,13 +91,22 @@ class TranslationsViewModel @JvmOverloads constructor(
         }
     }
 
-    /** Merges remote & local books: downloaded books first, then remote ones not downloaded yet. */
+    /** Downloaded books first, then remote ones not downloaded yet. */
     private fun mergeListing() {
         viewModelScope.launch {
-            combine(remoteBooks, localBooks) { remote, local ->
-                mergeBooks(remote, local)
-            }.collect { merged ->
+            combine(remoteBooks, localBooks, translationDownloads.downloads, ::mergeBooks).collect { merged ->
                 _uiState.update { it.copy(translations = merged) }
+            }
+        }
+    }
+
+    private fun reportFailedDownloads() {
+        viewModelScope.launch {
+            var running = emptySet<String>()
+            translationDownloads.downloads.collect { downloads ->
+                // Failures of earlier downloads stay in the list.
+                if (downloads.any { it.failed && it.bookId in running }) _events.send(TranslationsEvent.DownloadFailed)
+                running = downloads.filterNot { it.failed }.mapTo(mutableSetOf()) { it.bookId }
             }
         }
     }
@@ -171,77 +150,34 @@ class TranslationsViewModel @JvmOverloads constructor(
 
     fun onActionClick(translation: DisplayableTranslation) {
         when (translation.downloadStatus) {
-            NetworkUtil.STATUS_NOT_DOWNLOADED -> downloadTranslation(translation.translationBook)
-            NetworkUtil.STATUS_DOWNLOADING -> cancelDownload(translation.translationBook)
+            NetworkUtil.STATUS_NOT_DOWNLOADED -> download(translation.translationBook)
+            NetworkUtil.STATUS_DOWNLOADING -> translationDownloads.cancel(translation.id)
         }
     }
 
-    fun downloadTranslation(translationBook: TranslationBook) {
-        Timber.d("onDownloadTranslationClick: translationBook = $translationBook")
-        val downloader = downloaderFactory.create(translationBook, callback)
-        downloaders[translationBook.id] = downloader
-        updateBook(translationBook.id, NetworkUtil.STATUS_DOWNLOADING, 0)
-        downloader.download()
-    }
-
-    fun cancelDownload(translationBook: TranslationBook) {
-        Timber.d("onCancelDownloadTranslationClick: translationBook = $translationBook")
-        downloaders.remove(translationBook.id)?.cancel()
-        updateBook(translationBook.id, NetworkUtil.STATUS_NOT_DOWNLOADED, 0)
+    private fun download(book: TranslationBook) {
+        if (isNetworkAvailable()) {
+            translationDownloads.start(book)
+        } else {
+            viewModelScope.launch { _events.send(TranslationsEvent.DownloadFailed) }
+        }
     }
 
     private fun mergeBooks(
         remote: List<TranslationBook>,
-        local: List<TranslationBook>
-    ): List<DisplayableTranslation> {
-        val displayableTranslations: MutableList<DisplayableTranslation> = ArrayList()
-        for (book in local) {
-            displayableTranslations.add(DisplayableTranslation(overlayInFlightProgress(book)))
-        }
-        for (book in remote) {
-            if (displayableTranslations.none { it.id == book.id }) {
-                displayableTranslations.add(DisplayableTranslation(overlayInFlightProgress(book)))
-            }
-        }
-        return displayableTranslations
-    }
-
-    private fun overlayInFlightProgress(book: TranslationBook): TranslationBook {
-        val inProgress = downloaders[book.id] ?: return book
-        return book.copy(
-            downloadStatus = NetworkUtil.STATUS_DOWNLOADING,
-            downloadLevelPercentage = inProgress.translationBook.downloadLevelPercentage
-        )
-    }
-
-    private fun updateBook(id: String, status: Int, percentage: Int) {
-        _uiState.update { state ->
-            state.copy(
-                translations = state.translations.map { item ->
-                    if (item.id != id) item
-                    else DisplayableTranslation(
-                        item.translationBook.copy(
-                            downloadStatus = status,
-                            downloadLevelPercentage = percentage
-                        )
-                    )
-                }
+        local: List<TranslationBook>,
+        downloads: List<TranslationDownload>
+    ): List<DisplayableTranslation> =
+        (local + remote).distinctBy { it.id }.map { book ->
+            val download = downloads.find { it.bookId == book.id && !it.failed }
+            DisplayableTranslation(
+                if (download == null) book
+                else book.copy(
+                    downloadStatus = NetworkUtil.STATUS_DOWNLOADING,
+                    downloadLevelPercentage = download.percent
+                )
             )
         }
-    }
-
-    override fun onCleared() {
-        // cancel the downloader network requests and their scopes; the
-        // cleanup DB deletes still run via NonCancellable
-        downloaders.values.forEach { it.cancel() }
-        downloaders.clear()
-    }
-
-    private fun notifyDownloadFailed() {
-        viewModelScope.launch {
-            _events.send(TranslationsEvent.DownloadFailed)
-        }
-    }
 
     companion object {
         private const val KEY_QUERY = "query"

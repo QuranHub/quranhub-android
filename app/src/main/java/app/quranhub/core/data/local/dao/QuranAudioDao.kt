@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import app.quranhub.core.data.local.entity.AyaRecorder
 import app.quranhub.core.data.local.entity.QuranAudio
+import app.quranhub.core.data.model.SuraAudioCount
 
 @Dao
 interface QuranAudioDao {
@@ -16,11 +17,21 @@ interface QuranAudioDao {
     )
     suspend fun getForSura(recitationId: Int, reciterId: String?, suraId: Int): List<QuranAudio>
 
+    @Query(
+        "SELECT q.sura, COUNT(DISTINCT q.aya_id) AS ayas FROM QuranAudio as q JOIN ReciterRecitation as sr " +
+                "ON q.sheikh_recitation_id=sr.id WHERE sr.recitation_id=:recitationId " +
+                "AND sr.reciter_id=:reciterId GROUP BY q.sura"
+    )
+    suspend fun countAyasBySura(recitationId: Int, reciterId: String): List<SuraAudioCount>
+
+    @Query("SELECT aya_id FROM QuranAudio WHERE sheikh_recitation_id=:reciterRecitationId")
+    suspend fun getAyaIds(reciterRecitationId: Int): List<Int>
+
     @Insert
     suspend fun insert(vararg quranAudios: QuranAudio)
 
     @Query(
-        "DELETE FROM QuranAudio WHERE sura=:suraId AND sheikh_recitation_id=" +
+        "DELETE FROM QuranAudio WHERE sura=:suraId AND sheikh_recitation_id IN " +
                 "(SELECT id FROM ReciterRecitation WHERE recitation_id=:recitationId AND reciter_id=:reciterId)"
     )
     suspend fun deleteForSura(recitationId: Int, reciterId: String?, suraId: Int)

@@ -57,7 +57,7 @@ class UserDatabaseSeedTest {
     @Test
     fun `a new database accepts a reciter for each recitation`() = runTest {
         withDatabase { db ->
-            db.reciterDao.insert(Reciter("husary", "Husary", "Egypt", "u1"))
+            db.reciterDao.save(listOf(Reciter("husary", "Husary", "Egypt", "u1")))
             db.reciterRecitationDao.insert(ReciterRecitation(recitationId = Constants.Recitation.HAFS_ID, reciterId = "husary"))
             db.reciterRecitationDao.insert(ReciterRecitation(recitationId = Constants.Recitation.WARSH_ID, reciterId = "husary"))
 

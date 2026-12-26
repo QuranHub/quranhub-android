@@ -38,13 +38,13 @@ fun bookmarkTypes(context: Context): List<Int> =
 fun ayaAudio(context: Context, ayaIds: IntRange, seconds: Double) = runBlocking {
     val recitation = AppPreferencesManager.getRecitationSetting(context)
     val db = UserDatabase.getInstance(context)
-    db.reciterDao.insert(Reciter(id = "reciter", name = "Reciter", nationality = "", audioBaseUrl = ""))
-    db.reciterRecitationDao.insert(ReciterRecitation(recitationId = recitation, reciterId = "reciter"))
+    db.reciterDao.save(listOf(Reciter(id = "reciter", name = "Reciter", nationality = "", audioBaseUrl = "")))
+    val reciterRecitationId =
+        db.reciterRecitationDao.insert(ReciterRecitation(recitationId = recitation, reciterId = "reciter")).toInt()
     AppPreferencesManager.persistReciterSheikhSetting(context, "reciter")
 
     val path = "/silence.wav"
     File(checkNotNull(QuranAudioFileUtils.getAbsolutePath(context, path))).writeBytes(silentWav(seconds))
-    val reciterRecitationId = db.reciterRecitationDao.getSheikhRecitationId(recitation, "reciter")
     val audios = ayaIds.map { aya(context, it) }.map { aya ->
         QuranAudio(
             page = aya.page, sura = aya.sura, aya = aya.suraAya, ayaId = aya.id, filePath = path,

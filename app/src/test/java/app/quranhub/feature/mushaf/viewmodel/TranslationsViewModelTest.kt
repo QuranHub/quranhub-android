@@ -1,15 +1,11 @@
 package app.quranhub.feature.mushaf.viewmodel
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
+import app.quranhub.core.data.download.TranslationDownload
+import app.quranhub.core.data.download.TranslationDownloads
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.core.data.remote.TranslationBookDownloader
-import app.quranhub.core.data.remote.TranslationBookDownloaderFactory
-import app.quranhub.core.data.remote.TranslationDownloader.TranslationDownloadCallback
 import app.quranhub.core.data.repository.RemoteTranslationBooks
 import app.quranhub.core.data.util.NetworkUtil
 import app.quranhub.feature.mushaf.interactor.TranslationsInteractor
@@ -41,7 +37,8 @@ class TranslationsViewModelTest {
     private val application = InMemoryPreferencesApplication()
     private val remote = FakeRemoteTranslationBooks()
     private val local = FakeTranslationsInteractor()
-    private val downloaders = FakeDownloaderFactory()
+    private val downloads = FakeTranslationDownloads()
+    private var online = true
 
     /** (id, status, percentage) of each listed book, in list order. */
     private data class Row(val id: String, val status: Int, val percent: Int)
@@ -71,7 +68,7 @@ class TranslationsViewModelTest {
         languageCode: String? = "en",
         savedState: SavedStateHandle = SavedStateHandle()
     ): TranslationsViewModel {
-        val viewModel = TranslationsViewModel(application, languageCode, savedState, remote, local, downloaders)
+        val viewModel = TranslationsViewModel(application, languageCode, savedState, remote, local, downloads) { online }
         runCurrent()
         return viewModel
     }
@@ -85,20 +82,24 @@ class TranslationsViewModelTest {
         return createViewModel()
     }
 
-    /** Starts a download for [id] (which must be listed) and returns its fake downloader. */
-    private fun TestScope.startDownload(viewModel: TranslationsViewModel, id: String): FakeDownloader {
-        val listed = viewModel.uiState.value.translations.first { it.id == id }.translationBook
-        viewModel.downloadTranslation(listed)
+    private fun running(id: String, percent: Int) = TranslationDownload(id, percent, failed = false)
+
+    private fun failed(id: String) = TranslationDownload(id, percent = 0, failed = true)
+
+    private fun TestScope.showDownloads(vararg shown: TranslationDownload) {
+        downloads.downloads.value = shown.toList()
         runCurrent()
-        return downloaders.created.last { it.translationBook.id == id }
     }
+
+    private fun TranslationsViewModel.clickAction(id: String) =
+        onActionClick(uiState.value.translations.first { it.id == id })
 
     // region listing
 
     @Test
     fun `initial state is loading with an empty list`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = TranslationsViewModel(application, "en", SavedStateHandle(), remote, local, downloaders)
+            val viewModel = TranslationsViewModel(application, "en", SavedStateHandle(), remote, local, downloads)
 
             assertTrue(viewModel.uiState.value.loading)
             assertTrue(viewModel.uiState.value.translations.isEmpty())
@@ -241,102 +242,103 @@ class TranslationsViewModelTest {
     // region downloads
 
     @Test
-    fun `downloadTranslation starts the downloader created for that book`() =
+    fun `the action on a book that is not downloaded starts its download`() =
         runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
+
+            viewModel.clickAction("b")
+
+            assertEquals(listOf("start b"), downloads.calls)
+        }
+
+    @Test
+    fun `the action on a downloading book cancels it`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
+            showDownloads(running("a", 20))
+
+            viewModel.clickAction("a")
+
+            assertEquals(listOf("cancel a"), downloads.calls)
+        }
+
+    @Test
+    fun `the action on a downloaded book does nothing`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(localBooks = listOf(downloaded("a")))
+
+            viewModel.clickAction("a")
+
+            assertTrue(downloads.calls.isEmpty())
+        }
+
+    @Test
+    fun `starting a download offline reports DownloadFailed instead`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            online = false
             val viewModel = createWith(remoteBooks = listOf(book("a")))
 
-            val downloader = startDownload(viewModel, "a")
+            viewModel.events.test {
+                viewModel.clickAction("a")
 
-            assertEquals(1, downloaders.created.size)
-            assertEquals("a", downloader.translationBook.id)
-            assertEquals(1, downloader.downloadCalls)
+                assertEquals(TranslationsEvent.DownloadFailed, awaitItem())
+            }
+            assertTrue(downloads.calls.isEmpty())
         }
 
     @Test
-    fun `downloadTranslation marks only that book as downloading at zero percent`() =
+    fun `a running download shows on its book only`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
 
-            startDownload(viewModel, "a")
-
-            assertEquals(listOf(downloading("a", 0), notDownloaded("b")), viewModel.rows())
-        }
-
-    @Test
-    fun `progress updates only the matching book`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
-            val downloader = startDownload(viewModel, "a")
-
-            downloader.callback.onDownloadProgress(downloader.translationBook, 42)
+            showDownloads(running("a", 42))
 
             assertEquals(listOf(downloading("a", 42), notDownloaded("b")), viewModel.rows())
         }
 
     @Test
-    fun `download started marks the book downloading with its current percentage`() =
+    fun `a download that was already running shows when the screen opens`() =
         runTest(mainDispatcherRule.dispatcher) {
+            showDownloads(running("a", 42))
+
             val viewModel = createWith(remoteBooks = listOf(book("a")))
-            val downloader = startDownload(viewModel, "a")
-            downloader.translationBook.downloadLevelPercentage = 30
 
-            downloader.callback.onDownloadStarted(downloader.translationBook)
-
-            assertEquals(listOf(downloading("a", 30)), viewModel.rows())
+            assertEquals(listOf(downloading("a", 42)), viewModel.rows())
         }
 
     @Test
-    fun `download finished marks the book downloaded at 100 percent`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
-            val downloader = startDownload(viewModel, "a")
-
-            downloader.callback.onDownloadFinished(downloader.translationBook)
-
-            assertEquals(
-                listOf(Row("a", NetworkUtil.STATUS_DOWNLOADED, 100), notDownloaded("b")),
-                viewModel.rows()
-            )
-        }
-
-    @Test
-    fun `download finished forgets the downloader so later listings are not overlaid`() =
+    fun `a running download stays shown when the listing changes`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createWith(remoteBooks = listOf(book("a")))
-            val downloader = startDownload(viewModel, "a")
-            downloader.callback.onDownloadFinished(downloader.translationBook)
+            showDownloads(running("a", 40))
 
             remote.books.value = listOf(book("a"), book("b"))
             runCurrent()
 
-            assertEquals(listOf(notDownloaded("a"), notDownloaded("b")), viewModel.rows())
+            assertEquals(listOf(downloading("a", 40), notDownloaded("b")), viewModel.rows())
         }
 
     @Test
-    fun `download cancelled resets the book to not downloaded without an error event`() =
+    fun `a cancelled download leaves the book not downloaded without an error`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createWith(remoteBooks = listOf(book("a")))
-            val downloader = startDownload(viewModel, "a")
-            downloader.callback.onDownloadProgress(downloader.translationBook, 60)
+            showDownloads(running("a", 60))
 
-            downloader.callback.onDownloadCancelled(downloader.translationBook)
-            runCurrent()
+            showDownloads()
 
             assertEquals(listOf(notDownloaded("a")), viewModel.rows())
             viewModel.events.test { expectNoEvents() }
         }
 
     @Test
-    fun `download failed resets the book to not downloaded and reports DownloadFailed`() =
+    fun `a failed download leaves the book not downloaded and reports DownloadFailed`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
-            val downloader = startDownload(viewModel, "a")
-            downloader.callback.onDownloadProgress(downloader.translationBook, 60)
+            val viewModel = createWith(remoteBooks = listOf(book("a")))
+            showDownloads(running("a", 60))
 
-            downloader.callback.onDownloadFailed(downloader.translationBook)
-            runCurrent()
+            showDownloads(failed("a"))
 
-            assertEquals(listOf(notDownloaded("a"), notDownloaded("b")), viewModel.rows())
+            assertEquals(listOf(notDownloaded("a")), viewModel.rows())
             viewModel.events.test {
                 assertEquals(TranslationsEvent.DownloadFailed, awaitItem())
                 expectNoEvents()
@@ -344,121 +346,29 @@ class TranslationsViewModelTest {
         }
 
     @Test
-    fun `callbacks for a book that is not listed leave the list unchanged`() =
+    fun `a failure from before the screen opened is not reported`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a")))
-            val downloader = startDownload(viewModel, "a")
-            val before = viewModel.rows()
-            val stranger = book("zzz")
+            showDownloads(failed("a"))
 
-            downloader.callback.onDownloadProgress(stranger, 50)
-            downloader.callback.onDownloadFinished(stranger)
-            downloader.callback.onDownloadCancelled(stranger)
+            val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
+            showDownloads(failed("a"), running("b", 10))
 
-            assertEquals(before, viewModel.rows())
+            viewModel.events.test { expectNoEvents() }
         }
 
     @Test
-    fun `a listing refresh during a download keeps the in-flight status and percentage`() =
+    fun `a failure is reported once while other downloads go on`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
-            val downloader = startDownload(viewModel, "a")
-            downloader.translationBook.downloadLevelPercentage = 40
+            showDownloads(running("a", 60), running("b", 10))
+            showDownloads(failed("a"), running("b", 10))
 
-            remote.books.value = listOf(book("a"), book("b"), book("c"))
-            runCurrent()
+            showDownloads(failed("a"), running("b", 20))
 
-            assertEquals(listOf(downloading("a", 40), notDownloaded("b"), notDownloaded("c")), viewModel.rows())
-        }
-
-    @Test
-    fun `a local copy of a book that is downloading is overlaid with the in-flight progress`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a")))
-            val downloader = startDownload(viewModel, "a")
-            downloader.translationBook.downloadLevelPercentage = 75
-
-            local.books.value = listOf(book("a", NetworkUtil.STATUS_NOT_DOWNLOADED, 0))
-            runCurrent()
-
-            assertEquals(listOf(downloading("a", 75)), viewModel.rows())
-        }
-
-    // endregion
-
-    // region cancel
-
-    @Test
-    fun `cancelDownload cancels the downloader and marks the book not downloaded`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
-            val downloader = startDownload(viewModel, "a")
-            downloader.callback.onDownloadProgress(downloader.translationBook, 20)
-
-            viewModel.cancelDownload(downloader.translationBook)
-
-            assertEquals(1, downloader.cancelCalls)
-            assertEquals(listOf(notDownloaded("a"), notDownloaded("b")), viewModel.rows())
-        }
-
-    @Test
-    fun `cancelDownload does not cancel the downloaders of other books`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a"), book("b")))
-            val first = startDownload(viewModel, "a")
-            val second = startDownload(viewModel, "b")
-
-            viewModel.cancelDownload(first.translationBook)
-
-            assertEquals(0, second.cancelCalls)
-            assertEquals(listOf(notDownloaded("a"), downloading("b", 0)), viewModel.rows())
-        }
-
-    @Test
-    fun `cancelDownload removes the downloader so a later refresh is not overlaid`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a")))
-            val downloader = startDownload(viewModel, "a")
-            viewModel.cancelDownload(downloader.translationBook)
-
-            remote.books.value = listOf(book("a"), book("b"))
-            runCurrent()
-
-            assertEquals(listOf(notDownloaded("a"), notDownloaded("b")), viewModel.rows())
-        }
-
-    @Test
-    fun `cancelDownload for a book without a downloader just marks it not downloaded`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a")), localBooks = emptyList())
-
-            viewModel.cancelDownload(book("a", NetworkUtil.STATUS_DOWNLOADING, 10))
-
-            assertTrue(downloaders.created.isEmpty())
-            assertEquals(listOf(notDownloaded("a")), viewModel.rows())
-        }
-
-    // endregion
-
-    // region onCleared
-
-    @Test
-    fun `clearing the ViewModel cancels every downloader that is still running`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val store = ViewModelStore()
-            val viewModel = ViewModelProvider.create(store, factory { createViewModelForStore() })[TranslationsViewModel::class.java]
-            remote.books.value = listOf(book("a"), book("b"), book("c"))
-            runCurrent()
-            val a = startDownload(viewModel, "a")
-            val b = startDownload(viewModel, "b")
-            val c = startDownload(viewModel, "c")
-            c.callback.onDownloadFinished(c.translationBook)
-
-            store.clear()
-
-            assertEquals(1, a.cancelCalls)
-            assertEquals(1, b.cancelCalls)
-            assertEquals(0, c.cancelCalls)
+            viewModel.events.test {
+                assertEquals(TranslationsEvent.DownloadFailed, awaitItem())
+                expectNoEvents()
+            }
         }
 
     // endregion
@@ -585,58 +495,12 @@ class TranslationsViewModelTest {
 
     // endregion
 
-    // region action button
-
-    @Test
-    fun `the action on a book that is not downloaded starts its download`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a")))
-
-            viewModel.onActionClick(viewModel.uiState.value.translations.single())
-
-            assertEquals(1, downloaders.created.single().downloadCalls)
-            assertEquals(listOf(downloading("a", 0)), viewModel.rows())
-        }
-
-    @Test
-    fun `the action on a downloading book cancels it`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(remoteBooks = listOf(book("a")))
-            val downloader = startDownload(viewModel, "a")
-
-            viewModel.onActionClick(viewModel.uiState.value.translations.single())
-
-            assertEquals(1, downloader.cancelCalls)
-            assertEquals(listOf(notDownloaded("a")), viewModel.rows())
-        }
-
-    @Test
-    fun `the action on a downloaded book does nothing`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            val viewModel = createWith(localBooks = listOf(downloaded("a")))
-
-            viewModel.onActionClick(viewModel.uiState.value.translations.single())
-
-            assertTrue(downloaders.created.isEmpty())
-            assertEquals(listOf(Row("a", NetworkUtil.STATUS_DOWNLOADED, 100)), viewModel.rows())
-        }
-
-    // endregion
-
     private fun item(
         id: String,
         name: String = "Book $id",
         author: String = "Author $id",
         status: Int = NetworkUtil.STATUS_NOT_DOWNLOADED
     ) = DisplayableTranslation(book(id, status, name = name, author = author))
-
-    private fun createViewModelForStore() =
-        TranslationsViewModel(application, "en", SavedStateHandle(), remote, local, downloaders)
-
-    private fun factory(create: () -> ViewModel) = object : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = create() as T
-    }
 
     private class FakeRemoteTranslationBooks : RemoteTranslationBooks {
         val books = MutableStateFlow<List<TranslationBook>>(emptyList())
@@ -660,28 +524,18 @@ class TranslationsViewModelTest {
         }
     }
 
-    private class FakeDownloader(
-        override val translationBook: TranslationBook,
-        val callback: TranslationDownloadCallback
-    ) : TranslationBookDownloader {
-        var downloadCalls = 0
-            private set
-        var cancelCalls = 0
-            private set
+    private class FakeTranslationDownloads : TranslationDownloads {
+        /** `start <book id>` or `cancel <book id>`. */
+        val calls = mutableListOf<String>()
 
-        override fun download() {
-            downloadCalls++
+        override val downloads = MutableStateFlow<List<TranslationDownload>>(emptyList())
+
+        override fun start(book: TranslationBook) {
+            calls += "start ${book.id}"
         }
 
-        override fun cancel() {
-            cancelCalls++
+        override fun cancel(bookId: String) {
+            calls += "cancel $bookId"
         }
-    }
-
-    private class FakeDownloaderFactory : TranslationBookDownloaderFactory {
-        val created = mutableListOf<FakeDownloader>()
-
-        override fun create(book: TranslationBook, callback: TranslationDownloadCallback): TranslationBookDownloader =
-            FakeDownloader(book, callback).also { created += it }
     }
 }

@@ -21,7 +21,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.quranhub.R
-import app.quranhub.core.common.flowholder.DownloadFinishedHolder
+import app.quranhub.core.data.download.QuranAudioDownloadQueue
 import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialog
 import app.quranhub.core.ui.dialogs.DeleteConfirmationDialog
 import app.quranhub.core.ui.dialogs.QuranRecitersDialog
@@ -135,10 +135,13 @@ private fun AudioRoute(entry: AudioEntry, open: (AudioScreen) -> Unit, pick: (Do
                 onDownloadClick = viewModel::downloadSura,
                 onDeleteConfirmed = viewModel::deleteSura,
                 onEvent = { event ->
-                    if (event is DownloadsEvent.DownloadStarted) {
-                        Toast.makeText(
+                    when (event) {
+                        DownloadsEvent.DownloadStarted -> Toast.makeText(
                             context, R.string.msg_quran_audio_download_started, Toast.LENGTH_SHORT
                         ).show()
+                        DownloadsEvent.NoInternet ->
+                            Toast.makeText(context, R.string.no_internet, Toast.LENGTH_LONG).show()
+                        is DownloadsEvent.OpenAudioDownloadAmountDialog -> Unit
                     }
                 },
             )
@@ -161,13 +164,14 @@ private fun DownloadsListRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pendingDelete by rememberSaveable { mutableStateOf<Int?>(null) }
+    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnEvent by rememberUpdatedState(onEvent)
     LaunchedEffect(viewModel, lifecycleOwner) {
         // STARTED only, so dialogs are never shown after onSaveInstanceState.
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             launch { viewModel.events.collect { currentOnEvent(it) } }
-            launch { DownloadFinishedHolder.finished.collect { viewModel.refresh() } }
+            launch { QuranAudioDownloadQueue(context).finished.collect { viewModel.refresh() } }
         }
     }
     DownloadsListScreen(

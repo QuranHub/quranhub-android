@@ -490,7 +490,6 @@
     <string name="downloads_manager_title">Gestionnaire de téléchargements</string>
     <string name="download_service_notification_channel_name">Téléchargements de fichiers</string>
     <string name="download_service_notification_channel_description">Notifications sur les téléchargements de fichiers en cours</string>
-    <string name="msg_download_no_reciter">Veuillez d\'abord choisir un récitateur !</string>
     <string name="repeat">Répétition</string>
     <string name="from_aya">De l\'aya</string>
     <string name="to_aya">À l\'aya</string>
@@ -500,6 +499,7 @@
     <string name="delay_time">Temps de délai entre les versets</string>
     <string name="start_repeating">Commencer la répétition</string>
     <string name="download_notification_content_text">Téléchargement en cours</string>
+    <string name="download_notification_waiting">En attente d\'une connexion Internet</string>
     <string name="download_notification_title_quran_audio">Téléchargement audio du Coran</string>
     <string name="download_notification_cancel_button_title">Annuler</string>
     <string name="enter_valid_aya">Entrez le bon numéro de verset</string>

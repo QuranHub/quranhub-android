@@ -9,8 +9,6 @@ import app.quranhub.core.data.repository.RemoteReciters
 import app.quranhub.core.data.util.AudioDownloadsStore
 import app.quranhub.core.data.util.QuranAudioDeletion
 import app.quranhub.core.data.util.QuranAudioDeletionImpl
-import app.quranhub.core.data.util.QuranAudioDownloads
-import app.quranhub.core.data.util.QuranAudioDownloadsImpl
 import app.quranhub.core.data.util.RoomAudioDownloadsStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +23,6 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
     private val recitationsRepository: RemoteReciters = RecitationsRepository(),
     private val store: AudioDownloadsStore = RoomAudioDownloadsStore(application),
     private val audioDeletion: QuranAudioDeletion = QuranAudioDeletionImpl(application),
-    private val audioDownloads: QuranAudioDownloads = QuranAudioDownloadsImpl(application),
     workDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : BaseDownloadsViewModel(application, workDispatcher) {
 
@@ -52,7 +49,7 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
                     it.getLocalizedNationality(context),
                     it.audioBaseUrl
                 )
-            }
+            }.also { store.saveReciters(it) }
         } catch (e: Exception) {
             Timber.e("Failed to retrieve reciters from RecitationsRepository.")
             retrieveLocalReciters()
@@ -64,11 +61,11 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
             val displayableDownload = DisplayableDownload(
                 r.name
             )
-            val downloadedSurasIds = store.downloadedSuraIds(recitationId, r.id)
+            val downloadedSuras = store.downloadedSuras(recitationId, r.id)
             displayableDownload.downloadedAmount =
-                context.getString(R.string.downloaded_amount_suras, downloadedSurasIds.size)
-            displayableDownload.isDownloadable = downloadedSurasIds.size < 114
-            displayableDownload.isDeletable = downloadedSurasIds.isNotEmpty()
+                context.getString(R.string.downloaded_amount_suras, downloadedSuras.size)
+            displayableDownload.isDownloadable = downloadedSuras.count { (_, isComplete) -> isComplete } < 114
+            displayableDownload.isDeletable = downloadedSuras.isNotEmpty()
             displayableDownloadsList.add(displayableDownload)
         }
         return displayableDownloadsList
@@ -89,23 +86,15 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
         }
     }
 
-    /**
-     * Registers the reciter (if needed) in the local database, then asks the
-     * screen to open the audio download-amount dialog for this reciter.
-     */
+    /** Asks the screen to open the audio download-amount dialog for this reciter. */
     fun onDownloadItem(position: Int) {
         viewModelScope.launch {
             try {
-                val reciter = reciters[position]
-                if (store.reciterById(reciter.id) == null) {
-                    store.insertReciter(reciter)
-                }
-                audioDownloads.registerReciterRecitation(recitationId, reciter.id)
                 emitEvent(
-                    DownloadsEvent.OpenAudioDownloadAmountDialog(recitationId, reciter.id)
+                    DownloadsEvent.OpenAudioDownloadAmountDialog(recitationId, reciters[position].id)
                 )
             } catch (e: Exception) {
-                Timber.e(e, "Failed to register reciter for download")
+                Timber.e(e, "No reciter at $position")
             }
         }
     }

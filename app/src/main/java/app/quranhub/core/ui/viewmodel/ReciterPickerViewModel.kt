@@ -84,6 +84,18 @@ class ReciterPickerViewModel @JvmOverloads constructor(
                     withContext(ioDispatcher) {
                         recitationsRepository.getRecitersForRecitation(recitationKey)
                     }
+                withContext(ioDispatcher) {
+                    store.saveReciters(
+                        reciters.map {
+                            Reciter(
+                                it.id,
+                                it.getLocalizedName(appContext),
+                                it.getLocalizedNationality(appContext),
+                                it.audioBaseUrl
+                            )
+                        }
+                    )
+                }
                 reciterModels = reciters
                 if (reciters.isNotEmpty()) {
                     val preselectedIndex = reciters.indexOfFirst { it.id == selectedReciterId }
@@ -154,18 +166,6 @@ class ReciterPickerViewModel @JvmOverloads constructor(
             try {
                 val selectedReciterModel = reciterModels[state.selectedReciterIndex]
                 withContext(ioDispatcher) {
-                    // Store selected reciter in DB
-                    if (store.reciterById(selectedReciterModel.id) == null) {
-                        store.insertReciter(
-                            Reciter(
-                                selectedReciterModel.id,
-                                selectedReciterModel.getLocalizedName(appContext),
-                                selectedReciterModel.getLocalizedNationality(appContext),
-                                selectedReciterModel.audioBaseUrl
-                            )
-                        )
-                    }
-
                     // persist selected reciter as preference if recitation id matches the one in preferences
                     val recitationIdPreference =
                         AppPreferencesManager.getRecitationSetting(appContext)
