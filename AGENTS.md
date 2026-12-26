@@ -114,7 +114,7 @@ JVM unit tests in `app/src/test` (CI runs them in its `unit-and-snapshot-tests` 
 ### Instrumented tests (`app/src/androidTest`)
 
 - Run with `./gradlew connectedDebugAndroidTest` on any attached device or emulator (`ANDROID_SERIAL=<serial>` when several are attached). CI only compiles them (`assembleDebugAndroidTest`).
-- Debug builds are `app.quranhub.debug` (`applicationIdSuffix`), so tests never touch an installed release `app.quranhub`. Its Firebase client is in `app/google-services.json`. Anything keyed on the package name (provider authorities) must use `${applicationId}`.
+- Debug builds are `app.quranhub.debug` (`applicationIdSuffix`), so tests never touch an installed release `app.quranhub`. The device shows them as "Quran Debug". Its Firebase client is in `app/google-services.json`. Anything keyed on the package name (provider authorities) must use `${applicationId}`.
 - `QuranhubTestRunner` swaps in `TestQuranhubApplication`, whose Coil `FakeImageLoaderEngine` returns a blank page for every image, so the reader works offline. `QuranhubApplication` is `open` only for this.
 - AndroidX Test Orchestrator with `clearPackageData` wipes app data before every test. Seed state with `SeedRule` placed outside the compose rule (`RuleChain.outerRule(SeedRule { … }).around(composeRule)`) so it runs before `MainActivity` starts; `testutil/Seeds.kt` holds the shared seeds (`onboarded` skips onboarding and the coach marks and grants notifications).
 - Compose UI Test (`createAndroidComposeRule<MainActivity>` from `junit4.v2`) for app UI; with it a tap runs only at the next wait, so wait for its result before touching the activity directly. UiAutomator only for system UI. No Espresso, no `Thread.sleep`: wait with `waitUntil…` (5 s timeout).
