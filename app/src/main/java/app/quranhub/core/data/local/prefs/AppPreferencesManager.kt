@@ -71,8 +71,7 @@ object AppPreferencesManager {
     }
 
     fun persistAppLangSetting(context: Context, langCode: String) {
-        if (langCode != getAppLangSetting(context)) clearPreference(context, PREF_QURAN_TRANSLATION_BOOK)
-        saveString(context, PREF_APP_LANG_SETTING, langCode)
+        forgettingOtherLanguagesBook(context) { saveString(context, PREF_APP_LANG_SETTING, langCode) }
     }
 
     fun getScreenReadingBacklightSetting(context: Context): Boolean {
@@ -158,8 +157,14 @@ object AppPreferencesManager {
 
     @JvmStatic
     fun persistQuranTranslationLanguage(context: Context, langCode: String) {
-        saveString(context, PREF_QURAN_TRANSLATION_LANGUAGE, langCode)
-        clearPreference(context, PREF_QURAN_TRANSLATION_BOOK)
+        forgettingOtherLanguagesBook(context) { saveString(context, PREF_QURAN_TRANSLATION_LANGUAGE, langCode) }
+    }
+
+    /** The picked book is in the translation language, which is the app's until one is picked. */
+    private inline fun forgettingOtherLanguagesBook(context: Context, saveLanguage: () -> Unit) {
+        val language = getQuranTranslationLanguage(context)
+        saveLanguage()
+        if (getQuranTranslationLanguage(context) != language) resetQuranTranslationBook(context)
     }
 
     @JvmStatic

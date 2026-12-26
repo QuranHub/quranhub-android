@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModelStore
 import app.cash.turbine.test
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.entity.Translation
@@ -13,12 +14,13 @@ import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -160,7 +162,7 @@ class TafseerViewModelTest {
         }
 
     @Test
-    fun `with a selected book the translation database is initialised with the book db name first`() =
+    fun `with a selected book its translation database is read`() =
         runTest(mainDispatcherRule.dispatcher) {
             selectBookInPrefs()
             seedSura(1)
@@ -169,8 +171,7 @@ class TafseerViewModelTest {
 
             load(viewModel, 1)
 
-            assertEquals(listOf<String?>("book.db"), interactor.initializedDbNames)
-            assertEquals(listOf("tafseers:1", "init:book.db", "book:1"), interactor.callLog)
+            assertEquals(listOf("tafseers:1", "book:book.db:1"), interactor.callLog)
         }
 
     @Test
@@ -180,6 +181,7 @@ class TafseerViewModelTest {
             interactor.defaultTafseers[1] = listOf(ayaTafseer(1, 1))
             interactor.bookTafseers[1] = emptyList()
             val viewModel = createViewModel()
+            viewModel.setSelectedBook("book.db", "Book One")
 
             load(viewModel, 1)
 
@@ -195,6 +197,7 @@ class TafseerViewModelTest {
             interactor.defaultTafseers[1] = emptyList()
             interactor.bookTafseers[1] = listOf(bookText(1, 1))
             val viewModel = createViewModel()
+            viewModel.setSelectedBook("book.db", "Book One")
 
             load(viewModel, 1)
 
@@ -209,6 +212,7 @@ class TafseerViewModelTest {
             interactor.defaultTafseers[1] = listOf(ayaTafseer(1, 1))
             interactor.bookTafseers[1] = listOf(bookText(1, 1), bookText(1, 2), bookText(1, 3))
             val viewModel = createViewModel()
+            viewModel.setSelectedBook("book.db", "Book One")
 
             load(viewModel, 1)
 
@@ -222,20 +226,7 @@ class TafseerViewModelTest {
             seedSura(1)
             interactor.failOnBookTafseers = IllegalStateException("db not initialised")
             val viewModel = createViewModel()
-
-            load(viewModel, 1)
-
-            assertFalse(viewModel.uiState.value.loading)
-            viewModel.assertNextEvent(TafseerEvent.DataLoadFailed)
-        }
-
-    @Test
-    fun `failure while opening the translation database stops loading and reports DataLoadFailed`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            selectBookInPrefs()
-            seedSura(1)
-            interactor.failOnInit = IllegalStateException("cannot open db")
-            val viewModel = createViewModel()
+            viewModel.setSelectedBook("book.db", "Book One")
 
             load(viewModel, 1)
 
@@ -402,13 +393,9 @@ class TafseerViewModelTest {
         }
 
     @Test
-    fun `KNOWN ISSUE a cancelled in-flight load reports DataLoadFailed and clears loading while the newer load is still running`() =
+    fun `a cancelled load leaves the newer one loading and reports nothing`() =
         runTest(mainDispatcherRule.dispatcher) {
-            // loadDefaultTafseers/loadBookTafseers catch Exception, which also swallows the
-            // CancellationException of the cancelled job and routes it to onLoadFailed().
             selectLanguageInPrefs(Constants.Language.ARABIC_CODE)
-            seedSura(1)
-            seedSura(2)
             interactor.gateForSura[1] = CompletableDeferred()
             interactor.gateForSura[2] = CompletableDeferred()
             val viewModel = createViewModel()
@@ -418,9 +405,51 @@ class TafseerViewModelTest {
             viewModel.onSuraSelected(2, "Sura 2")
             runCurrent()
 
-            assertFalse("loading is cleared although sura 2 is still loading", viewModel.uiState.value.loading)
-            viewModel.assertNextEvent(TafseerEvent.DataLoadFailed)
+            assertTrue(viewModel.uiState.value.loading)
+            viewModel.assertNoEvents()
         }
+
+    @Test
+    fun `a cancelled load whose read fails later leaves the newer one loading and reports nothing`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            selectLanguageInPrefs(Constants.Language.ARABIC_CODE)
+            val slow = CompletableDeferred<Unit>()
+            interactor.onDefaultTafseers = { sura ->
+                if (sura == 1) withContext(NonCancellable) { slow.await(); error("broken file") } else awaitCancellation()
+            }
+            val viewModel = createViewModel()
+            viewModel.onSuraSelected(1, "Sura 1")
+            runCurrent()
+            viewModel.onSuraSelected(2, "Sura 2")
+
+            slow.complete(Unit)
+            runCurrent()
+
+            assertTrue(viewModel.uiState.value.loading)
+            viewModel.assertNoEvents()
+        }
+
+    @Test
+    fun `the books are closed with the ViewModel`() = runTest(mainDispatcherRule.dispatcher) {
+        val store = ViewModelStore().apply { put("tafseer", createViewModel()) }
+
+        store.clear()
+
+        assertTrue(interactor.closed)
+    }
+
+    @Test
+    fun `a sura that can't be read doesn't show the one before it`() = runTest(mainDispatcherRule.dispatcher) {
+        selectLanguageInPrefs(Constants.Language.ARABIC_CODE)
+        seedSura(1)
+        val viewModel = createViewModel()
+        load(viewModel, 1)
+        interactor.failOnDefaultTafseers = IllegalStateException("boom")
+
+        load(viewModel, 2)
+
+        assertTrue(viewModel.uiState.value.tafseerItems.isEmpty())
+    }
 
     @Test
     fun `loadInitialTafseers loads the sura when none is loaded yet`() =
@@ -496,7 +525,7 @@ class TafseerViewModelTest {
             viewModel.onBookSelected("new.db", "book-9", "New Book")
             runCurrent()
 
-            assertEquals(listOf<String?>("new.db"), interactor.initializedDbNames)
+            assertEquals(listOf("new.db"), interactor.readDbNames)
             assertEquals("New Book", viewModel.uiState.value.bookName)
             assertEquals(
                 listOf(
@@ -532,7 +561,7 @@ class TafseerViewModelTest {
             viewModel.loadInitialTafseers(5)
             runCurrent()
 
-            assertEquals(listOf("tafseers:5", "init:new.db", "book:5"), interactor.callLog)
+            assertEquals(listOf("tafseers:5", "book:new.db:5"), interactor.callLog)
             assertEquals(2, viewModel.uiState.value.tafseerItems.size)
         }
 
@@ -548,7 +577,7 @@ class TafseerViewModelTest {
             viewModel.onBookSelected("new.db", "book-2", "New Book")
             runCurrent()
 
-            assertEquals(listOf<String?>("old.db", "new.db"), interactor.initializedDbNames)
+            assertEquals(listOf("old.db", "new.db"), interactor.readDbNames)
             assertEquals("New Book", viewModel.uiState.value.bookName)
         }
 
@@ -564,7 +593,7 @@ class TafseerViewModelTest {
             load(viewModel, 1)
 
             assertEquals("First", viewModel.uiState.value.bookName)
-            assertEquals(listOf<String?>("first.db"), interactor.initializedDbNames)
+            assertEquals(listOf("first.db"), interactor.readDbNames)
         }
 
     @Test
@@ -580,7 +609,7 @@ class TafseerViewModelTest {
             load(viewModel, 1)
 
             assertEquals("First", viewModel.uiState.value.bookName)
-            assertEquals(listOf<String?>("first.db"), interactor.initializedDbNames)
+            assertEquals(listOf("first.db"), interactor.readDbNames)
         }
 
     // endregion
@@ -664,7 +693,7 @@ class TafseerViewModelTest {
         restored.start("Sura 3", 3, 1, "book.db", "Book")
         runCurrent()
 
-        assertEquals("New book" to true, restored.uiState.value.bookName to ("init:new.db" in interactor.callLog))
+        assertEquals("New book" to true, restored.uiState.value.bookName to ("book:new.db:3" in interactor.callLog))
     }
 
     @Test
@@ -751,6 +780,96 @@ class TafseerViewModelTest {
             assertEquals("fr", viewModel.uiState.value.translationLanguage)
         }
 
+    private fun TestScope.shownFromBook(): TafseerViewModel {
+        selectBookInPrefs()
+        seedSura(1)
+        val viewModel = createViewModel()
+        viewModel.start("Sura 1", 1, 2, "book.db", "Book One")
+        runCurrent()
+        return viewModel
+    }
+
+    @Test
+    fun `changing the translation language to Arabic shows the default tafseers`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = shownFromBook()
+
+            viewModel.onTranslationLanguageChanged(Constants.Language.ARABIC_CODE)
+            runCurrent()
+
+            assertEquals(interactor.defaultTafseers[1] to null, viewModel.uiState.value.run { tafseerItems to bookName })
+        }
+
+    @Test
+    fun `changing the translation language to another one asks for a book`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = shownFromBook()
+
+        viewModel.onTranslationLanguageChanged("fr")
+        runCurrent()
+
+        assertEquals(true to emptyList<TafseerModel>(), viewModel.uiState.value.run { chooseBook to tafseerItems })
+    }
+
+    @Test
+    fun `picking the same translation language again keeps the book`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = shownFromBook()
+        interactor.callLog.clear()
+
+        viewModel.onTranslationLanguageChanged("en")
+        runCurrent()
+
+        assertEquals("Book One" to emptyList<String>(), viewModel.uiState.value.bookName to interactor.callLog)
+    }
+
+    @Test
+    fun `a translation language changed elsewhere forgets the book of the old one`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = shownFromBook()
+            selectLanguageInPrefs(Constants.Language.ARABIC_CODE)
+
+            viewModel.start("Sura 1", 1, 2, "book.db", "Book One")
+            viewModel.refreshLanguages()
+            runCurrent()
+
+            assertEquals(interactor.defaultTafseers[1] to null, viewModel.uiState.value.run { tafseerItems to bookName })
+        }
+
+    @Test
+    fun `a book forgotten with its language stays forgotten after process death`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = shownFromBook()
+            viewModel.onBookSelected("new.db", "book-2", "New book")
+            viewModel.onTranslationLanguageChanged(Constants.Language.ARABIC_CODE)
+            runCurrent()
+            val restored = TafseerViewModel(application, restoredState(), interactor)
+
+            restored.start("Sura 1", 1, 2, "book.db", "Book One")
+            runCurrent()
+
+            assertEquals(interactor.defaultTafseers[1] to null, restored.uiState.value.run { tafseerItems to bookName })
+        }
+
+    @Test
+    fun `the opened aya is scrolled to only once`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = shownFromBook()
+        assertEquals(1, viewModel.uiState.value.scrollIndex)
+
+        viewModel.onListShown()
+
+        assertNull(viewModel.uiState.value.scrollIndex)
+    }
+
+    @Test
+    fun `another book is scrolled to the opened aya again`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = shownFromBook()
+        viewModel.onListShown()
+
+        viewModel.onBookSelected("new.db", "book-2", "New book")
+        runCurrent()
+
+        assertEquals(1, viewModel.uiState.value.scrollIndex)
+    }
+
     @Test
     fun `the language name follows the translation language`() {
         val state = TafseerUiState(translationLanguage = "fr")
@@ -829,34 +948,35 @@ class TafseerViewModelTest {
         val defaultTafseers = mutableMapOf<Int, List<TafseerModel>>()
         val bookTafseers = mutableMapOf<Int, List<Translation>>()
 
-        /** Ordered record of calls: `tafseers:<sura>`, `init:<db>`, `book:<sura>`. */
+        /** Ordered record of calls: `tafseers:<sura>`, `book:<db>:<sura>`. */
         val callLog = mutableListOf<String>()
-        val initializedDbNames = mutableListOf<String?>()
+        val readDbNames = mutableListOf<String>()
 
         var failOnDefaultTafseers: Exception? = null
         var failOnBookTafseers: Exception? = null
-        var failOnInit: Exception? = null
         var gateDefaultTafseers: CompletableDeferred<Unit>? = null
         val gateForSura = mutableMapOf<Int, CompletableDeferred<Unit>>()
+        var onDefaultTafseers: suspend (Int) -> Unit = {}
+        var closed = false
 
-        override suspend fun initTranslationDB(dbName: String?) {
-            callLog += "init:$dbName"
-            initializedDbNames += dbName
-            failOnInit?.let { throw it }
-        }
-
-        override fun getSuraTafseers(suraNumber: Int): Flow<List<TafseerModel>> = flow {
+        override suspend fun getSuraTafseers(suraNumber: Int): List<TafseerModel> {
             callLog += "tafseers:$suraNumber"
             gateDefaultTafseers?.await()
             gateForSura[suraNumber]?.await()
+            onDefaultTafseers(suraNumber)
             failOnDefaultTafseers?.let { throw it }
-            emit(defaultTafseers[suraNumber].orEmpty())
+            return defaultTafseers[suraNumber].orEmpty()
         }
 
-        override fun getSuraBookTafseers(suraNumber: Int): Flow<List<Translation>> = flow {
-            callLog += "book:$suraNumber"
+        override suspend fun getSuraBookTafseers(bookDbName: String, suraNumber: Int): List<Translation> {
+            callLog += "book:$bookDbName:$suraNumber"
+            readDbNames += bookDbName
             failOnBookTafseers?.let { throw it }
-            emit(bookTafseers[suraNumber].orEmpty())
+            return bookTafseers[suraNumber].orEmpty()
+        }
+
+        override fun close() {
+            closed = true
         }
     }
 }

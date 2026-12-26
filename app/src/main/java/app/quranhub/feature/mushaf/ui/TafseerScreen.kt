@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.quranhub.R
+import app.quranhub.core.data.Constants
 import app.quranhub.core.data.model.TafseerModel
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.core.ui.widget.SearchField
@@ -95,13 +96,19 @@ fun TafseerRoute(
         }
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(state.loading, state.tafseerItems) {
+    LaunchedEffect(state.loading, state.tafseerItems, state.scrollPending) {
         state.scrollIndex?.let { listState.scrollToItem(it) }
+        if (!state.loading) viewModel.onListShown()
     }
     TafseerScreen(
         state = state,
         languageName = stringResource(state.languageName),
-        bookName = if (state.chooseBook) stringResource(R.string.choose_book) else state.bookName.orEmpty(),
+        bookName = when {
+            state.chooseBook -> stringResource(R.string.choose_book)
+            state.bookName == null && state.translationLanguage == Constants.Language.ARABIC_CODE ->
+                stringResource(R.string.translation_muyassar)
+            else -> state.bookName.orEmpty()
+        },
         listState = listState,
         onMenuClick = onMenuClick,
         onLanguageClick = onLanguageClick,

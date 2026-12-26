@@ -29,7 +29,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -70,7 +70,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -298,18 +297,22 @@ internal fun AyaRepeatContent(
             RepeatRow(R.string.from_aya, Modifier.padding(top = 10.dp)) {
                 SuraDropdown(suraNames, form.fromSura) { sura -> onEdit { it.withFromSura(sura) } }
                 Spacer(Modifier.weight(1f))
-                NumberField(form.fromAya, 36.dp, RepeatFieldFontSize, form.fromAyaInvalid) { text -> onEdit { it.withFromAya(text) } }
+                NumberField(form.fromAya, 36.dp, AyaRepeatForm.AYA_DIGITS, form.fromAyaInvalid, form.fromSura) { text ->
+                    onEdit { it.withFromAya(text) }
+                }
             }
             RepeatRow(R.string.to_aya, Modifier.padding(top = 10.dp)) {
                 SuraDropdown(suraNames, form.toSura) { sura -> onEdit { it.withToSura(sura) } }
                 Spacer(Modifier.weight(1f))
-                NumberField(form.toAya, 36.dp, RepeatFieldFontSize, form.toAyaInvalid) { text -> onEdit { it.withToAya(text) } }
+                NumberField(form.toAya, 36.dp, AyaRepeatForm.AYA_DIGITS, form.toAyaInvalid, form.toSura) { text ->
+                    onEdit { it.withToAya(text) }
+                }
             }
             RepeatRow(R.string.aya_group_number_repeating, Modifier.padding(top = 19.dp), labelWeight = true) {
-                NumberField(form.groupRepeat, 30.dp, RepeatFieldFontSize) { text -> onEdit { it.withGroupRepeat(text) } }
+                NumberField(form.groupRepeat, 30.dp) { text -> onEdit { it.withGroupRepeat(text) } }
             }
             RepeatRow(R.string.aya_repeat, Modifier.padding(top = 19.dp), labelWeight = true) {
-                NumberField(form.ayaRepeat, 30.dp, RepeatFieldFontSize) { text -> onEdit { it.withAyaRepeat(text) } }
+                NumberField(form.ayaRepeat, 30.dp) { text -> onEdit { it.withAyaRepeat(text) } }
             }
             Text(
                 stringResource(R.string.teacher_reading),
@@ -320,7 +323,7 @@ internal fun AyaRepeatContent(
             )
             RepeatRow(R.string.delay_time, Modifier.padding(top = 7.dp)) {
                 Spacer(Modifier.weight(1f))
-                NumberField(form.delay, 30.dp, RepeatFieldFontSize) { text -> onEdit { it.withDelay(text) } }
+                NumberField(form.delay, 30.dp) { text -> onEdit { it.withDelay(text) } }
             }
         }
         Row(Modifier.padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 10.dp)) {
@@ -389,7 +392,7 @@ private fun SuraDropdown(suraNames: Array<String>, selected: Int, onSelect: (Int
                     text = { Text(name) },
                     onClick = {
                         expanded = false
-                        onSelect(index)
+                        if (index != selected) onSelect(index)
                     },
                 )
             }
@@ -401,19 +404,22 @@ private fun SuraDropdown(suraNames: Array<String>, selected: Int, onSelect: (Int
 private fun NumberField(
     value: String,
     width: Dp,
-    fontSize: TextUnit,
+    maxDigits: Int = AyaRepeatForm.COUNT_DIGITS,
     invalid: Boolean = false,
+    sura: Int? = null,
     onValueChange: (String) -> Unit,
 ) {
-    val state = rememberTextFieldState(value)
-    // The form filters input and resets fields itself, so its value is the source of truth.
-    LaunchedEffect(value) { if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value) }
+    // Writing each new value back would undo what was typed since, so only another sura does.
+    val state = key(sura) { rememberTextFieldState(value) }
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnValueChange(it) } }
     BasicTextField(
         state = state,
         modifier = Modifier.width(width),
-        textStyle = TextStyle(color = DefaultText, fontSize = fontSize, textAlign = TextAlign.Center),
+        inputTransformation = {
+            if (length > maxDigits || !asCharSequence().all(Char::isDigit)) revertAllChanges()
+        },
+        textStyle = TextStyle(color = DefaultText, fontSize = RepeatFieldFontSize, textAlign = TextAlign.Center),
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         cursorBrush = SolidColor(QuranhubColors.Accent),

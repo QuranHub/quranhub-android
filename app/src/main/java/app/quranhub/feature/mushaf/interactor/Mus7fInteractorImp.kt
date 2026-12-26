@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Environment
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.db.MushafDatabase
-import app.quranhub.core.data.local.db.TranslationDatabase
+import app.quranhub.core.data.local.db.TranslationBooks
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Aya
 import app.quranhub.core.data.local.entity.AyaRecorder
@@ -23,20 +23,15 @@ class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
     private val mushafDatabase: MushafDatabase = MushafDatabase.getInstance(context)
     private val userDatabase: UserDatabase = UserDatabase.getInstance(context)
 
-    @Volatile
-    private var translationDatabase: TranslationDatabase? = null
+    private val books = TranslationBooks(context)
 
     private val context: Context = context
-
-    override fun initTranslationDB(dbName: String) {
-        translationDatabase = TranslationDatabase.newInstance(context, dbName)
-    }
 
     override suspend fun getPageInfo(currentPage: Int): QuranPageInfo? =
         mushafDatabase.suraDao.getQuranPageInfo(currentPage)
 
-    override suspend fun getAyaTafseer(ayaId: Int): String? =
-        translationDatabase?.translationDao?.findByIndex(ayaId)
+    override suspend fun getAyaTafseer(bookDbName: String, ayaId: Int): String? =
+        books.read(bookDbName) { it.findByIndex(ayaId) }
 
     override suspend fun getTafseerBook(currentTafsserId: String): TranslationBook? =
         userDatabase.translationBookDao.findById(currentTafsserId)
@@ -91,6 +86,8 @@ class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
 
     override suspend fun getAya(currentAyaId: Int): Aya? =
         mushafDatabase.ayaDao.findAyaById(currentAyaId)
+
+    override fun close() = books.close()
 
     private fun deleteRecorderLocally(ayaId: Int, recitation: Int) {
         val file = File(

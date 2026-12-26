@@ -16,10 +16,11 @@ import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -130,6 +131,7 @@ class MushafViewModel @JvmOverloads constructor(
     val events: Flow<MushafEvent> = _events.receiveAsFlow()
 
     init {
+        addCloseable(interactor)
         onPageShown(_uiState.value.page)
         loadPageSuras()
         loadSuraNumofVerses()
@@ -138,6 +140,7 @@ class MushafViewModel @JvmOverloads constructor(
     private var seekHideJob: Job? = null
     private var translationBook: TranslationBook? = null
     private var translationAya: Aya? = null
+    private var translationJob: Job? = null
     private var showcaseDone = false
     private var downloadingAyaId: Int? = null
 
@@ -182,9 +185,8 @@ class MushafViewModel @JvmOverloads constructor(
 
     private fun changePage(page: Int, animate: Boolean) {
         if (page == _uiState.value.page) return
-        _uiState.update {
-            it.copy(page = page, animatePageChange = animate, translation = it.translation.copy(open = false))
-        }
+        closeTranslation()
+        _uiState.update { it.copy(page = page, animatePageChange = animate) }
         _events.trySend(MushafEvent.PageChanged(page))
         onPageShown(page)
     }
@@ -299,29 +301,51 @@ class MushafViewModel @JvmOverloads constructor(
     }
 
     /** Opens the tafsir panel on [aya], from the picked book or the aya's own default tafsir. */
-    fun openTranslation(aya: Aya) {
-        translationAya = aya
-        updateTranslation { it.copy(loading = true) }
+    fun openTranslation(aya: Aya) = loadTranslation(aya) {
         val bookId = AppPreferencesManager.getQuranTranslationBook(context)
-        val language = AppPreferencesManager.getQuranTranslationLanguage(context)
-        when {
-            bookId == null && language == Constants.Language.ARABIC_CODE -> {
-                showTafseer(aya.tafseer)
-                updateTranslation { it.copy(canStep = true) }
-            }
-            translationBook != null -> getAyaTafseer(aya.id)
-            bookId == null -> showNoBooks()
-            else -> loadTafseerBook(bookId)
-        }
+        if (translationBook?.id == bookId) return@loadTranslation
+        translationBook = null
+        translationBook = bookId?.let { interactor.getTafseerBook(it) }
+        // The settings of a restored backup name a book that has to be downloaded again.
+        if (translationBook == null) AppPreferencesManager.resetQuranTranslationBook(context)
     }
 
     /** Shows the tafsir of [aya], a neighbour of the panel's aya. */
-    fun stepTranslation(aya: Aya) {
-        translationAya = aya
-        if (translationBook != null) getAyaTafseer(aya.id) else showTafseer(aya.tafseer)
+    fun stepTranslation(aya: Aya) = loadTranslation(aya)
+
+    /** Shows the panel's aya from [book]. */
+    fun selectTranslationBook(book: TranslationBook) {
+        translationAya?.let { aya -> loadTranslation(aya) { translationBook = book } }
     }
 
-    fun closeTranslation() = updateTranslation { it.copy(open = false) }
+    fun closeTranslation() {
+        translationJob?.cancel()
+        updateTranslation { it.copy(open = false, loading = false) }
+    }
+
+    private fun loadTranslation(aya: Aya, pickBook: suspend () -> Unit = {}) {
+        translationAya = aya
+        translationJob?.cancel()
+        updateTranslation { it.copy(loading = true) }
+        translationJob = viewModelScope.launch {
+            orNullOnError { pickBook() }
+            val book = translationBook
+            val hasDefault = AppPreferencesManager.getQuranTranslationLanguage(context) == Constants.Language.ARABIC_CODE
+            updateTranslation {
+                it.copy(
+                    bookName = book?.name ?: if (hasDefault) defaultBookName else context.getString(R.string.choose_book),
+                    canStep = book != null || hasDefault,
+                )
+            }
+            val text = when {
+                book != null -> orNullOnError { interactor.getAyaTafseer(book.databaseName, aya.id) }
+                    ?: context.getString(R.string.data_failed)
+                hasDefault -> aya.tafseer
+                else -> context.getString(R.string.no_downloaded_books)
+            }
+            updateTranslation { it.copy(open = true, loading = false, text = text) }
+        }
+    }
 
     fun onTranslationMore() {
         val aya = translationAya ?: return
@@ -339,61 +363,6 @@ class MushafViewModel @JvmOverloads constructor(
 
     private fun updateTranslation(update: (TranslationPanel) -> TranslationPanel) {
         _uiState.update { it.copy(translation = update(it.translation)) }
-    }
-
-    private fun showTafseer(text: String) = updateTranslation { it.copy(open = true, loading = false, text = text) }
-
-    private fun showNoBooks() {
-        showTafseer(context.getString(R.string.no_downloaded_books))
-        updateTranslation { it.copy(bookName = context.getString(R.string.choose_book)) }
-    }
-
-    private fun onTranslationBookLoaded(book: TranslationBook) {
-        translationBook = book
-        updateTranslation { it.copy(bookName = book.name, canStep = true) }
-        translationAya?.let { getAyaTafseer(it.id) }
-    }
-
-    private fun getAyaTafseer(ayaId: Int) {
-        viewModelScope.launch {
-            try {
-                val tafseer = interactor.getAyaTafseer(ayaId)
-                if (tafseer != null) {
-                    showTafseer(tafseer)
-                } else {
-                    Timber.d("getAyaTafseer: Tafseer not found")
-                    updateTranslation { it.copy(loading = false) }
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "getAyaTafseer: ")
-                updateTranslation { it.copy(loading = false) }
-                _events.send(MushafEvent.ShowMessage(context.getString(R.string.page_info_failed)))
-            }
-        }
-    }
-
-    private fun loadTafseerBook(currentTafsserId: String) {
-        viewModelScope.launch {
-            try {
-                val book = interactor.getTafseerBook(currentTafsserId)
-                if (book != null) {
-                    interactor.initTranslationDB(book.databaseName)
-                    onTranslationBookLoaded(book)
-                } else {
-                    // The settings of a restored backup name a book that has to be downloaded again.
-                    AppPreferencesManager.resetQuranTranslationBook(context)
-                    translationAya?.let(::openTranslation)
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "loadTafseerBook error")
-                showNoBooks()
-            }
-        }
-    }
-
-    fun selectTranslationBook(book: TranslationBook) {
-        interactor.initTranslationDB(book.databaseName)
-        onTranslationBookLoaded(book)
     }
 
     /** Opens the repeat dialog from [aya], or from the first aya when none is selected. */
@@ -457,12 +426,14 @@ class MushafViewModel @JvmOverloads constructor(
         }
     }
 
-    suspend fun getAya(ayaId: Int): Aya? = try {
-        interactor.getAya(ayaId)
-    } catch (e: CancellationException) {
-        throw e
+    suspend fun getAya(ayaId: Int): Aya? = orNullOnError { interactor.getAya(ayaId) }
+
+    private suspend fun <T> orNullOnError(read: suspend () -> T): T? = try {
+        read()
     } catch (e: Exception) {
-        Timber.e(e, "getAya error")
+        // A read that was already running when its load was cancelled can still fail with its own error.
+        currentCoroutineContext().ensureActive()
+        Timber.e(e, "Reading the reader's data failed")
         null
     }
 

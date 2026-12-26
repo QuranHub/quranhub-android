@@ -25,6 +25,7 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
         private set
     var margin = 0
         private set
+    private var imageHeight = 0
 
     val hasMetrics: Boolean
         get() = lineHeight > 0.0 && lineHeight.isFinite()
@@ -35,17 +36,15 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
         else -> throw RuntimeException("Cannot identify recitation")
     }
 
-    /**
-     * Scales the page image to the container and computes the line metrics.
-     * Returns the new image size, or null when the image keeps its layout size.
-     */
-    fun measure(containerWidth: Int, containerHeight: Int, isPortrait: Boolean): ImageSize? {
+    /** Scales the page image to the container and computes the line metrics. */
+    fun measure(containerWidth: Int, containerHeight: Int, isPortrait: Boolean): ImageSize {
         val size = scaleImage(containerWidth, containerHeight, isPortrait)
+        imageHeight = size.height
         calculateMetrics()
         return size
     }
 
-    private fun scaleImage(containerWidth: Int, containerHeight: Int, isPortrait: Boolean): ImageSize? {
+    private fun scaleImage(containerWidth: Int, containerHeight: Int, isPortrait: Boolean): ImageSize {
         val originalWidth: Int
         val originalHeight: Int
         when (recitationId) {
@@ -66,9 +65,6 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
 
             else -> error("Cannot identify recitation")
         }
-
-        // The image keeps its match_parent size, so the portrait fit below can't trigger either.
-        if (originalWidth == containerWidth) return null
 
         scaleFactor = (containerWidth.toFloat() / originalWidth).toDouble()
         var width = containerWidth
@@ -164,8 +160,20 @@ class MushafPageGeometry(private val pageNum: Int, private val recitationId: Int
     /** Y offset of the aya actions menu below the image top. */
     fun actionsMenuOffsetY(aya: AyaPoint): Int = (scaledY(aya.y, false) + 1.2 * lineHeight).toInt()
 
-    /** Window y of the aya actions menu's top, just below [aya] on an image whose top is at window y [imageTop]. */
-    fun actionsMenuY(imageTop: Int, aya: AyaPoint?): Int = imageTop + (aya?.let(::actionsMenuOffsetY) ?: 0)
-
-    fun scrollY(aya: AyaPoint): Int = (aya.y * scaleFactor).toInt()
+    /**
+     * Where a page zoomed around its centre has to scroll to show [aya], or null when it already shows.
+     * The bars cover up to a quarter of the [viewport] at its top, the tafsir panel up to three eighths at its bottom.
+     */
+    fun scrollToShow(aya: AyaPoint, previous: AyaPoint?, scroll: Int, viewport: Int, zoom: Float): Int? {
+        val lines = highlightLines(aya, previous)
+        if (lines.isEmpty()) return null
+        val centre = maxOf(imageHeight, viewport) / 2f
+        fun shownY(y: Int) = centre + (y - imageHeight / 2f) * zoom
+        val top = shownY(lines.minOf { it.top })
+        val bottom = shownY(lines.maxOf { it.top + it.height })
+        val coveredTop = viewport / 4
+        val coveredBottom = viewport * 3 / 8
+        if (top >= scroll + coveredTop && bottom <= scroll + viewport - coveredBottom) return null
+        return (top - coveredTop).toInt().coerceAtLeast(0)
+    }
 }

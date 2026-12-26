@@ -19,7 +19,7 @@ interface AyaDao {
     suspend fun getAllInPage(pageNum: Int): List<Aya>
 
     @Query("select text, tafseer, pure_text from aya WHERE sura=:suraNumber")
-    fun getPageTafseers(suraNumber: Int): Flow<List<TafseerModel>>
+    suspend fun getPageTafseers(suraNumber: Int): List<TafseerModel>
 
     @Query("SELECT id, sura, pure_text, text, page, sura_aya, juz FROM Aya WHERE id IN (select aya from AyaQuranSubject where subject=:categoryId)")
     suspend fun getCategoryAyas(categoryId: Int): List<SearchModel>

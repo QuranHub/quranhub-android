@@ -109,7 +109,7 @@ fun MushafReaderDestination(
 
     DisposableEffect(audio) {
         audio.open(initAyaId, playingAya)
-        onDispose { viewModel.closeTranslation() }
+        onDispose { if (!activity.isChangingConfigurations) viewModel.closeTranslation() }
     }
     LaunchedEffect(audio, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
