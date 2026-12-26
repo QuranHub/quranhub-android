@@ -122,7 +122,8 @@ private fun DrawerItemRow(item: DrawerItem, selected: Boolean, onClick: () -> Un
                 painterResource(item.icon(selected)),
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = Color.Unspecified,
+                // A tint would fill the white calligraphy of the mushaf icon.
+                tint = if (selected || item == DrawerItem.Mushaf) Color.Unspecified else QuranhubColors.Primary,
             )
         },
         selected = selected,
