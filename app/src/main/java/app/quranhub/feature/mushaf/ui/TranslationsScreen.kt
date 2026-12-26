@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -191,7 +193,7 @@ private fun TranslationRow(
     onActionClick: () -> Unit,
 ) {
     val downloading = translation.downloadStatus == NetworkUtil.STATUS_DOWNLOADING
-    Box(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Box(Modifier.fillMaxWidth().selectable(isSelected, onClick = onClick)) {
         Column(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(start = 14.dp, top = 7.dp, end = 60.dp, bottom = 2.dp)) {
                 Text(translation.name, style = listText(14.sp, Color.Black))
@@ -205,21 +207,21 @@ private fun TranslationRow(
             Modifier.align(Alignment.CenterEnd).padding(top = 7.dp, end = 14.dp, bottom = 8.dp).size(32.dp),
             Alignment.Center,
         ) {
-            RowAction(translation.downloadStatus, isSelected, onActionClick)
+            RowAction(translation, isSelected, onActionClick)
         }
     }
 }
 
 @Composable
-private fun BoxScope.RowAction(downloadStatus: Int, isSelected: Boolean, onClick: () -> Unit) {
-    when (downloadStatus) {
+private fun BoxScope.RowAction(translation: DisplayableTranslation, isSelected: Boolean, onClick: () -> Unit) {
+    when (translation.downloadStatus) {
         NetworkUtil.STATUS_DOWNLOADED ->
             if (isSelected) Image(painterResource(R.drawable.check_gold_ic), null)
         NetworkUtil.STATUS_DOWNLOADING -> {
             CircularProgressIndicator(Modifier.matchParentSize(), color = QuranhubColors.Accent)
-            ActionIcon(R.drawable.ic_close, stringResource(R.string.cancel), onClick)
+            ActionIcon(R.drawable.ic_close, "${stringResource(R.string.cancel)} ${translation.name}", onClick)
         }
-        else -> ActionIcon(R.drawable.ic_download, stringResource(R.string.download), onClick)
+        else -> ActionIcon(R.drawable.ic_download, "${stringResource(R.string.download)} ${translation.name}", onClick)
     }
 }
 
@@ -231,6 +233,7 @@ private fun BoxScope.ActionIcon(icon: Int, contentDescription: String, onClick: 
         Modifier.matchParentSize().clickable(
             interactionSource = null,
             indication = ripple(bounded = false),
+            role = Role.Button,
             onClick = onClick,
         ),
     )

@@ -556,4 +556,10 @@
     <string name="wait_download">Veuillez patienter et ne pas fermer cette page jusqu\'à ce que le téléchargement soit terminé</string>
     <string name="share_app_title">Partager le lien de téléchargement de l\'application</string>
     <string name="msg_notification_permission_denied">%1$s ne peut pas afficher de notifications sans votre autorisation</string>
+    <string name="close">Fermer</string>
+    <string name="play_recording">Écouter l\'enregistrement</string>
+    <string name="playback_position">Position de lecture</string>
+    <string name="bookmark_color">Couleur %s</string>
+    <string name="toggle_bars">afficher ou masquer les barres</string>
+    <string name="aya_options">ouvrir les options du verset</string>
 </resources>

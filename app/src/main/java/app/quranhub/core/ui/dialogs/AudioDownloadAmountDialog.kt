@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -179,7 +181,7 @@ private fun AmountOption(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -204,7 +206,7 @@ private fun SuraPicker(suraId: Int, onSuraSelected: (suraId: Int) -> Unit) {
             Modifier
                 .clip(RoundedCornerShape(10.dp))
                 .background(QuranhubColors.Primary)
-                .clickable { expanded = true }
+                .clickable(role = Role.DropdownList) { expanded = true }
                 .padding(horizontal = 5.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

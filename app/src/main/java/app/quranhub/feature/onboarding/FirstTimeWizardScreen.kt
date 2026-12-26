@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -277,7 +278,7 @@ private fun RowScope.WizardButton(text: String, enabled: Boolean, onClick: () ->
             .padding(horizontal = 9.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (enabled) QuranhubColors.Primary else DisabledButton)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(vertical = 10.dp),
         color = if (enabled) Color.White else QuranhubColors.BarButton,
         style = MaterialTheme.typography.labelLarge,

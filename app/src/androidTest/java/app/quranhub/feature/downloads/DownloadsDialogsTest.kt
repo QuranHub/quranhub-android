@@ -4,8 +4,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,8 +35,9 @@ class DownloadsDialogsTest {
         app.assertScreen("Downloads")
         app.onNodeWithText(app.string(R.string.tab_download_audio), ignoreCase = true).performClick()
 
-        app.waitUntilAtLeastOneExists(hasContentDescription(app.string(R.string.download)), TIMEOUT_MS)
-        app.onAllNodesWithContentDescription(app.string(R.string.download)).onFirst().performClick()
+        val download = hasContentDescription("${app.string(R.string.download)} ${app.string(R.string.hafs_recitation)}")
+        app.waitUntilExactlyOneExists(download, TIMEOUT_MS)
+        app.onNode(download).performClick()
 
         app.waitUntilExactlyOneExists(hasText(app.string(R.string.title_dialog_quran_reciter)), TIMEOUT_MS)
     }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -175,7 +177,7 @@ private fun IndexTabs(selectedTab: Int, onTabSelected: (Int) -> Unit) {
                     .fillMaxHeight()
                     .clip(shape)
                     .background(if (selected) Color.White else Color.Transparent)
-                    .clickable { onTabSelected(index) },
+                    .selectable(selected, role = Role.Tab) { onTabSelected(index) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

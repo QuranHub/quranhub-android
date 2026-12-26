@@ -572,4 +572,10 @@
     <string name="wait_download">يرجى الانتظار وعدم إغلاق هذه الشاشة حتى يتم الانتهاء من التحميل</string>
     <string name="share_app_title">مشاركة رابط تحميل التطبيق</string>
     <string name="msg_notification_permission_denied">لا يمكن لتطبيق %1$s عرض الإشعارات بدون إذنك</string>
+    <string name="close">إغلاق</string>
+    <string name="play_recording">تشغيل التسجيل</string>
+    <string name="playback_position">موضع التشغيل</string>
+    <string name="bookmark_color">اللون %s</string>
+    <string name="toggle_bars">إظهار الأشرطة أو إخفائها</string>
+    <string name="aya_options">فتح خيارات الآية</string>
 </resources>

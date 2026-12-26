@@ -13,7 +13,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.quranhub.R
+import app.quranhub.core.common.util.LocaleUtils.formatNumber
 import app.quranhub.core.data.Constants
 import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
@@ -151,6 +158,17 @@ private fun ReaderPager(
         val ayas = pageState.pageAyas[page].orEmpty()
         val geometry = remember(page, recitationId) { MushafPageGeometry(page, recitationId) }
         val ayaPoints = remember(ayas, geometry) { ayas.map { geometry.ayaPoint(it.x, it.y, it.xw, it.yw) } }
+        val resources = LocalResources.current
+        val ayaDescriptions = remember(ayas, resources) {
+            val suraNames = resources.getStringArray(R.array.sura_name)
+            ayas.map { aya ->
+                buildAnnotatedString {
+                    if (aya.suraAya == 1) append("${suraNames[aya.sura - 1]}, ")
+                    append("${resources.getString(R.string.aya_num, formatNumber(aya.suraAya))}, ")
+                    withStyle(SpanStyle(localeList = LocaleList("ar"))) { append(aya.text) }
+                }
+            }
+        }
         val painter = rememberAsyncImagePainter(Constants.Quran.pageImageUrl(recitationId, page))
         val painterState by painter.state.collectAsState()
         val status = when (painterState) {
@@ -170,6 +188,7 @@ private fun ReaderPager(
             busy = pageState.busyPage == page,
             onTap = viewModel::toggleBars,
             onLongPress = { index, menuY -> pageViewModel.onLongPress(page, index, menuY) },
+            ayaDescriptions = ayaDescriptions,
         )
     }
 }

@@ -4,8 +4,11 @@ import androidx.room.Room
 import androidx.room.execSQL
 import androidx.room.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Aya
+import io.mockk.every
+import java.io.File
 import org.junit.rules.ExternalResource
 
 /**
@@ -34,6 +37,17 @@ class InMemoryUserDatabaseRule : ExternalResource() {
     suspend fun insertRecitations() = db.useWriterConnection {
         it.execSQL("INSERT INTO Recitation VALUES (1, 'Hafs'), (2, 'Warsh')")
     }
+}
+
+/** The database the app ships, opened from [copy], a file it is copied to. */
+fun bundledMushafDatabase(copy: File): MushafDatabase {
+    File("src/main/assets/databases/mushaf_metadata.db").copyTo(copy, overwrite = true)
+    val app = fakeApplication().also { every { it.getDatabasePath(any()) } returns copy }
+    // No migration fallback, so opening fails if the asset's version or tables differ from the entities.
+    return Room.databaseBuilder(app, MushafDatabase::class.java, copy.path)
+        .setDriver(BundledSQLiteDriver())
+        .allowMainThreadQueries()
+        .build()
 }
 
 /** A minimal [Aya] for rows that only need identity and a page/juz. */

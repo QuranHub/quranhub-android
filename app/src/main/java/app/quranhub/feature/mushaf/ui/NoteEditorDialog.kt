@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -143,8 +145,11 @@ internal fun NoteEditorContent(
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
                     NoteTypes.forEachIndexed { type, label ->
-                        Row(Modifier.clickable { onTypeClick(type) }, verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = editor.type == type, onClick = { onTypeClick(type) })
+                        Row(
+                            Modifier.selectable(editor.type == type, role = Role.RadioButton) { onTypeClick(type) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = editor.type == type, onClick = null)
                             Text(stringResource(label), Modifier.padding(start = 4.dp), color = DefaultText, fontSize = 12.sp)
                         }
                     }
@@ -234,13 +239,13 @@ private fun ColumnScope.NoteAudioRow(
             Image(
                 painterResource(R.drawable.ic_delete),
                 stringResource(R.string.delete),
-                Modifier.padding(start = 10.dp).size(30.dp).clickable(onClick = onRemoveRecordingClick),
+                Modifier.padding(start = 10.dp).size(30.dp).clickable(role = Role.Button, onClick = onRemoveRecordingClick),
             )
         }
     } else {
         Image(
             painterResource(R.drawable.player_record_white_ic),
-            null,
+            stringResource(if (editor.audio == NoteAudio.Recording) R.string.stop_recording else R.string.add_voice),
             Modifier
                 .padding(top = 10.dp)
                 .align(Alignment.CenterHorizontally)
@@ -249,7 +254,7 @@ private fun ColumnScope.NoteAudioRow(
                     if (editor.audio == NoteAudio.Recording) QuranhubColors.Red else QuranhubColors.Primary,
                     RoundedCornerShape(10.dp),
                 )
-                .clickable(onClick = onRecordClick)
+                .clickable(role = Role.Button, onClick = onRecordClick)
                 .padding(14.dp),
         )
     }

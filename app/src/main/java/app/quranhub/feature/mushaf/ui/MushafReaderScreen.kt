@@ -63,6 +63,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -187,7 +193,7 @@ private fun TopBar(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BorderlessIcon(R.drawable.ic_menu_dark_24dp, contentDescription = stringResource(R.string.menu)) { onAction(ReaderAction.Menu) }
+            BorderlessIcon(R.drawable.ic_menu_dark_24dp, R.string.menu) { onAction(ReaderAction.Menu) }
             BarTextButton(
                 suraName, TextAlign.Start, { onAction(ReaderAction.Sura) },
                 Modifier.weight(4f).padding(horizontal = 8.dp).onGloballyPositioned { onSuraNamePlaced(it.boundsInWindow()) },
@@ -211,7 +217,7 @@ private fun TopBar(
 @Composable
 private fun BarTextButton(text: String, align: TextAlign, onClick: () -> Unit, modifier: Modifier) {
     Box(
-        modifier.height(48.dp).clickable(onClick = onClick).padding(horizontal = 8.dp),
+        modifier.height(48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -255,7 +261,7 @@ private fun BottomBar(state: MushafUiState, onAction: (ReaderAction) -> Unit) {
             BarIconButton(
                 if (state.nightMode) R.drawable.ic_nightmode_on else R.drawable.ic_nightmode_off,
                 R.string.tooltip_quran_night_mode, tint = if (state.nightMode) QuranhubColors.Accent else QuranhubColors.BarButton, scale = ContentScale.Inside,
-                onClick = { onAction(ReaderAction.NightMode) },
+                checked = state.nightMode, onClick = { onAction(ReaderAction.NightMode) },
             )
             Spacer(Modifier.width(16.dp))
             BarIconButton(
@@ -273,6 +279,7 @@ private fun BarIconButton(
     tint: Color,
     enabled: Boolean = true,
     scale: ContentScale = ContentScale.Fit,
+    checked: Boolean? = null,
     onClick: () -> Unit,
 ) {
     val text = stringResource(description)
@@ -281,7 +288,14 @@ private fun BarIconButton(
             painterResource(icon),
             contentDescription = text,
             modifier = Modifier.size(48.dp)
-                .clickable(enabled = enabled, interactionSource = null, indication = ripple(bounded = false), onClick = onClick),
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = null,
+                    indication = ripple(bounded = false),
+                    role = if (checked == null) Role.Button else Role.Switch,
+                    onClick = onClick,
+                )
+                .semantics { if (checked != null) toggleableState = ToggleableState(checked) },
             contentScale = scale,
             colorFilter = ColorFilter.tint(if (enabled) tint else QuranhubColors.DisabledBarButton),
         )
@@ -302,14 +316,16 @@ private fun WithTooltip(text: String, content: @Composable () -> Unit) {
 @Composable
 private fun BorderlessIcon(
     @DrawableRes icon: Int,
+    @StringRes description: Int,
     modifier: Modifier = Modifier,
-    contentDescription: String? = null,
     onClick: () -> Unit,
 ) {
     Image(
         painterResource(icon),
-        contentDescription = contentDescription,
-        modifier = modifier.clickable(interactionSource = null, indication = ripple(bounded = false), onClick = onClick),
+        contentDescription = stringResource(description),
+        modifier = modifier.clickable(
+            interactionSource = null, indication = ripple(bounded = false), role = Role.Button, onClick = onClick,
+        ),
     )
 }
 
@@ -344,11 +360,16 @@ private fun PageSeekbar(state: MushafUiState, onAction: (ReaderAction) -> Unit, 
             )
             val sliderState = remember { SliderState(trackRange = 1f..Constants.Quran.NUM_OF_PAGES.toFloat()) }
             sliderState.value = (seekPage ?: state.page).toFloat()
+            val description = stringResource(R.string.page)
             Slider(
                 state = sliderState,
                 onValueChange = { onAction(ReaderAction.Seek(it.toInt())) },
                 onValueChangeFinished = { onAction(ReaderAction.SeekFinished) },
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp).fillMaxWidth().height(14.dp),
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp).fillMaxWidth().height(14.dp)
+                    .semantics {
+                        contentDescription = description
+                        stateDescription = formatNumber(seekPage ?: state.page)
+                    },
                 colors = colors,
                 thumb = { Box(Modifier.size(width = 17.dp, height = 14.dp).background(QuranhubColors.Primary, CircleShape)) },
                 track = {
@@ -391,6 +412,7 @@ internal fun TranslationPanelContent(panel: TranslationPanel, onAction: (ReaderA
             )
             BorderlessIcon(
                 R.drawable.ic_close_dialog,
+                R.string.close,
                 modifier = Modifier.padding(start = 19.dp, end = 10.dp),
                 onClick = { onAction(ReaderAction.CloseTranslation) },
             )
@@ -398,7 +420,7 @@ internal fun TranslationPanelContent(panel: TranslationPanel, onAction: (ReaderA
         Box(Modifier.weight(1f, fill = false).padding(10.dp)) {
             Row {
                 if (panel.canStep) {
-                    UnmirroredIcon(R.drawable.ic_arrow_left) { onAction(ReaderAction.TranslationPrevious) }
+                    UnmirroredIcon(R.drawable.ic_arrow_left, R.string.prev) { onAction(ReaderAction.TranslationPrevious) }
                 }
                 val scroll = remember(panel.text) { ScrollState(0) }
                 Text(
@@ -408,7 +430,7 @@ internal fun TranslationPanelContent(panel: TranslationPanel, onAction: (ReaderA
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (panel.canStep) {
-                    UnmirroredIcon(R.drawable.ic_arrow_right) { onAction(ReaderAction.TranslationNext) }
+                    UnmirroredIcon(R.drawable.ic_arrow_right, R.string.next) { onAction(ReaderAction.TranslationNext) }
                 }
             }
             if (panel.loading) CircularProgressIndicator(Modifier.align(Alignment.Center).padding(7.dp))
@@ -418,9 +440,9 @@ internal fun TranslationPanelContent(panel: TranslationPanel, onAction: (ReaderA
 
 // The arrows keep their drawn direction in Arabic, where their places swap.
 @Composable
-private fun UnmirroredIcon(@DrawableRes icon: Int, onClick: () -> Unit) {
+private fun UnmirroredIcon(@DrawableRes icon: Int, @StringRes description: Int, onClick: () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        BorderlessIcon(icon, modifier = Modifier.padding(top = 10.dp), onClick = onClick)
+        BorderlessIcon(icon, description, Modifier.padding(top = 10.dp), onClick)
     }
 }
 
@@ -429,7 +451,7 @@ private fun OutlinedPanelButton(text: String, modifier: Modifier = Modifier, onC
     Box(
         modifier.height(30.dp)
             .border(2.dp, Color.White, RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -455,7 +477,7 @@ internal fun AyaAudioBar(popup: AudioPopup, onAction: (ReaderAction) -> Unit) {
         }
         PlayerIcon(
             if (popup.hasRecorder) R.drawable.play_record else R.drawable.player_record_white_ic,
-            if (popup.hasRecorder) R.string.recording else R.string.add_voice, 30.dp, 5.dp,
+            if (popup.hasRecorder) R.string.play_recording else R.string.add_voice, 30.dp, 5.dp,
         ) { onAction(ReaderAction.AudioRecord) }
         PlayerIcon(
             if (rtl) R.drawable.player_fast_forward_white_ic else R.drawable.player_fast_rewind_white_ic,
@@ -484,7 +506,7 @@ private fun PlayerIcon(
     Image(
         painterResource(icon),
         contentDescription = stringResource(description),
-        modifier = Modifier.padding(7.dp).height(height).clickable(onClick = onClick).padding(padding),
+        modifier = Modifier.padding(7.dp).height(height).clickable(role = Role.Button, onClick = onClick).padding(padding),
         contentScale = ContentScale.Fit,
     )
 }

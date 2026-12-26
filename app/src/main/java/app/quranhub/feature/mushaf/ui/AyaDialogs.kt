@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -61,6 +62,12 @@ import androidx.compose.ui.res.integerArrayResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.hintText
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -79,6 +86,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import app.quranhub.R
+import app.quranhub.core.common.util.LocaleUtils.formatNumber
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.model.BookmarkModel
 import app.quranhub.core.ui.dialogs.DialogButton
@@ -151,7 +159,7 @@ private fun ActionItem(
     onClick: () -> Unit,
 ) {
     Column(
-        Modifier.clickable(onClick = onClick).padding(6.dp),
+        Modifier.clickable(role = Role.Button, onClick = onClick).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(painterResource(icon), null, Modifier.size(16.dp), colorFilter = colorFilter)
@@ -205,7 +213,9 @@ internal fun AddBookmarkContent(
                 )
             }
             Row(
-                Modifier.fillMaxWidth().clickable(onClick = onCustomClick).padding(top = 10.dp, end = 14.dp),
+                Modifier.fillMaxWidth()
+                    .selectable(picker.custom, role = Role.RadioButton, onClick = onCustomClick)
+                    .padding(top = 10.dp, end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
@@ -256,11 +266,13 @@ private fun ColorPalette(selected: Int, onColorClick: (Int) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         colors.forEachIndexed { index, color ->
+            val name = stringResource(R.string.bookmark_color, formatNumber(index + 1))
             Box(
                 Modifier
                     .size(36.dp)
                     .background(Color(color), CircleShape)
-                    .clickable { onColorClick(index) },
+                    .selectable(index == selected, role = Role.RadioButton) { onColorClick(index) }
+                    .semantics { contentDescription = name },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size(16.dp).alpha(if (index == selected) 1f else 0f).border(3.dp, Color.White, CircleShape))
@@ -297,22 +309,22 @@ internal fun AyaRepeatContent(
             RepeatRow(R.string.from_aya, Modifier.padding(top = 10.dp)) {
                 SuraDropdown(suraNames, form.fromSura) { sura -> onEdit { it.withFromSura(sura) } }
                 Spacer(Modifier.weight(1f))
-                NumberField(form.fromAya, 36.dp, AyaRepeatForm.AYA_DIGITS, form.fromAyaInvalid, form.fromSura) { text ->
+                NumberField(R.string.from_aya, form.fromAya, 36.dp, AyaRepeatForm.AYA_DIGITS, form.fromAyaInvalid, form.fromSura) { text ->
                     onEdit { it.withFromAya(text) }
                 }
             }
             RepeatRow(R.string.to_aya, Modifier.padding(top = 10.dp)) {
                 SuraDropdown(suraNames, form.toSura) { sura -> onEdit { it.withToSura(sura) } }
                 Spacer(Modifier.weight(1f))
-                NumberField(form.toAya, 36.dp, AyaRepeatForm.AYA_DIGITS, form.toAyaInvalid, form.toSura) { text ->
+                NumberField(R.string.to_aya, form.toAya, 36.dp, AyaRepeatForm.AYA_DIGITS, form.toAyaInvalid, form.toSura) { text ->
                     onEdit { it.withToAya(text) }
                 }
             }
             RepeatRow(R.string.aya_group_number_repeating, Modifier.padding(top = 19.dp), labelWeight = true) {
-                NumberField(form.groupRepeat, 30.dp) { text -> onEdit { it.withGroupRepeat(text) } }
+                NumberField(R.string.aya_group_number_repeating, form.groupRepeat, 30.dp) { text -> onEdit { it.withGroupRepeat(text) } }
             }
             RepeatRow(R.string.aya_repeat, Modifier.padding(top = 19.dp), labelWeight = true) {
-                NumberField(form.ayaRepeat, 30.dp) { text -> onEdit { it.withAyaRepeat(text) } }
+                NumberField(R.string.aya_repeat, form.ayaRepeat, 30.dp) { text -> onEdit { it.withAyaRepeat(text) } }
             }
             Text(
                 stringResource(R.string.teacher_reading),
@@ -323,7 +335,7 @@ internal fun AyaRepeatContent(
             )
             RepeatRow(R.string.delay_time, Modifier.padding(top = 7.dp)) {
                 Spacer(Modifier.weight(1f))
-                NumberField(form.delay, 30.dp) { text -> onEdit { it.withDelay(text) } }
+                NumberField(R.string.delay_time, form.delay, 30.dp) { text -> onEdit { it.withDelay(text) } }
             }
         }
         Row(Modifier.padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 10.dp)) {
@@ -375,7 +387,7 @@ private fun SuraDropdown(suraNames: Array<String>, selected: Int, onSelect: (Int
         Row(
             Modifier
                 .background(QuranhubColors.Primary, RoundedCornerShape(10.dp))
-                .clickable { expanded = true }
+                .clickable(role = Role.DropdownList) { expanded = true }
                 .padding(horizontal = 5.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -402,6 +414,7 @@ private fun SuraDropdown(suraNames: Array<String>, selected: Int, onSelect: (Int
 
 @Composable
 private fun NumberField(
+    @StringRes label: Int,
     value: String,
     width: Dp,
     maxDigits: Int = AyaRepeatForm.COUNT_DIGITS,
@@ -413,9 +426,14 @@ private fun NumberField(
     val state = key(sura) { rememberTextFieldState(value) }
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnValueChange(it) } }
+    val description = stringResource(label)
+    val invalidMessage = stringResource(R.string.enter_valid_aya)
     BasicTextField(
         state = state,
-        modifier = Modifier.width(width),
+        modifier = Modifier.width(width).semantics {
+            hintText = description
+            if (invalid) error(invalidMessage)
+        },
         inputTransformation = {
             if (length > maxDigits || !asCharSequence().all(Char::isDigit)) revertAllChanges()
         },
@@ -461,7 +479,7 @@ internal fun AyaRecorderContent(seconds: Int, onStopClick: () -> Unit) {
         Text(stringResource(R.string.recording), Modifier.padding(start = 10.dp), color = Color.White, fontSize = 14.sp)
         Text(elapsedTime(seconds), Modifier.padding(start = 10.dp), color = Color.White, fontSize = 14.sp)
         VerticalShadow(Modifier.padding(start = 34.dp))
-        Row(Modifier.clickable(onClick = onStopClick), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clickable(role = Role.Button, onClick = onStopClick), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.stop_recording),
                 Modifier.padding(start = 10.dp),
@@ -518,7 +536,7 @@ internal fun AyaRecorderPlayerContent(
         Image(
             painterResource(R.drawable.ic_delete),
             stringResource(R.string.delete),
-            Modifier.padding(horizontal = 10.dp).size(24.dp).clickable(onClick = onDeleteClick),
+            Modifier.padding(horizontal = 10.dp).size(24.dp).clickable(role = Role.Button, onClick = onDeleteClick),
         )
     }
 }
@@ -537,9 +555,9 @@ private fun VerticalShadow(modifier: Modifier = Modifier) {
 internal fun PlayButton(playing: Boolean, onClick: () -> Unit) {
     Image(
         painterResource(if (playing) R.drawable.ic_pause else R.drawable.player_play_white_ic),
-        null,
+        stringResource(if (playing) R.string.pause else R.string.play_recording),
         Modifier
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 10.dp)
             .size(width = 20.dp, height = 24.dp),
     )
@@ -553,6 +571,7 @@ internal fun PlaybackBar(playback: Playback, onSeek: (Int) -> Unit, modifier: Mo
     val max = playback.duration.coerceAtLeast(1).toFloat()
     val state = remember(max) { SliderState(trackRange = 0f..max) }
     state.value = dragged ?: playback.position.coerceIn(0, playback.duration).toFloat()
+    val description = stringResource(R.string.playback_position)
     Slider(
         state = state,
         onValueChange = { dragged = it },
@@ -560,7 +579,10 @@ internal fun PlaybackBar(playback: Playback, onSeek: (Int) -> Unit, modifier: Mo
             dragged?.let { onSeek(it.toInt()) }
             dragged = null
         },
-        modifier = modifier.width(168.dp).height(12.dp),
+        modifier = modifier.width(168.dp).height(12.dp).semantics {
+            contentDescription = description
+            stateDescription = elapsedTime(state.value.toInt() / 1000)
+        },
         thumb = {},
         track = {
             val shape = RoundedCornerShape(8.dp)

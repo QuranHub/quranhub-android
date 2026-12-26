@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.integerArrayResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -184,16 +185,17 @@ private fun BookmarkRow(
     onTypeClick: () -> Unit,
 ) {
     val small = listText(12.sp)
+    val aya = "${bookmark.suraName.orEmpty()} ${formatNumber(bookmark.suraAyaNumber)}"
     Column(Modifier.fillMaxWidth().clickable(enabled = !isEditMode, onClick = onClick)) {
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
             BookmarkTypeIcon(
                 bookmark.bookmarkType,
                 bookmark.colorIndex,
-                if (isEditMode) stringResource(R.string.choose_bookmark_type) else null,
+                if (isEditMode) "${stringResource(R.string.choose_bookmark_type)} $aya" else null,
                 Modifier
                     .padding(start = 24.dp)
                     .size(32.dp)
-                    .clickable(enabled = isEditMode, onClick = onTypeClick)
+                    .then(if (isEditMode) Modifier.clickable(role = Role.Button, onClick = onTypeClick) else Modifier)
                     .padding(4.dp),
             )
             AyaText(
@@ -205,7 +207,7 @@ private fun BookmarkRow(
             if (isEditMode) {
                 ToolbarIcon(
                     R.drawable.ic_delete,
-                    stringResource(R.string.delete),
+                    "${stringResource(R.string.delete)} $aya",
                     onDeleteClick,
                     Modifier.padding(end = 24.dp).size(24.dp),
                 )
@@ -301,7 +303,7 @@ internal fun BookmarkTypeDialogContent(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { selection = ALL_BOOKMARK_FILTER }
+                        .selectable(selection == ALL_BOOKMARK_FILTER, role = Role.RadioButton) { selection = ALL_BOOKMARK_FILTER }
                         .padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -344,7 +346,7 @@ internal fun BookmarkTypeOption(type: BookmarkType, position: Int, selected: Boo
         else -> R.drawable.bookmark_gold to type.bookmarkTypeName.orEmpty()
     }
     val colors = integerArrayResource(R.array.bookmark_colors)
-    Column(Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick).padding(horizontal = 14.dp)) {
+    Column(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 14.dp)) {
         Row(Modifier.padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painterResource(icon),

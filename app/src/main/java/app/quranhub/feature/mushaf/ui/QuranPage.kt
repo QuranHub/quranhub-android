@@ -40,17 +40,29 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.hintText
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +70,7 @@ import app.quranhub.R
 import app.quranhub.core.common.util.LocaleUtils.formatNumber
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.mushaf.geometry.AyaPoint
+import app.quranhub.feature.mushaf.geometry.LineRect
 import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
 
 enum class PageImageStatus { Loading, Loaded, Failed }
@@ -112,6 +125,7 @@ fun QuranPage(
     onTap: () -> Unit,
     onLongPress: (index: Int?, menuY: Int) -> Unit,
     modifier: Modifier = Modifier,
+    ayaDescriptions: List<AnnotatedString> = emptyList(),
 ) {
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
     BoxWithConstraints(modifier.fillMaxSize().background(if (nightMode) Color.Black else Color.White)) {
@@ -142,6 +156,11 @@ fun QuranPage(
         val currentOnTap by rememberUpdatedState(onTap)
         val currentOnLongPress by rememberUpdatedState(onLongPress)
         var image by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        fun openMenu(index: Int?) {
+            val menuY = index?.let(currentPoints::getOrNull)?.let(geometry::actionsMenuOffsetY) ?: 0
+            pressedIndex = index
+            currentOnLongPress(index, image?.localToWindow(Offset(0f, menuY.toFloat()))?.y?.toInt() ?: 0)
+        }
         Column(
             Modifier.fillMaxSize().verticalScroll(scrollState),
             verticalArrangement = Arrangement.Center,
@@ -154,20 +173,14 @@ fun QuranPage(
                 val imageModifier = with(density) { Modifier.size(imageSize.width.toDp(), imageSize.height.toDp()) }
                 Box(
                     imageModifier
+                        .semantics { isTraversalGroup = true }
                         .onGloballyPositioned { image = it }
                         .pointerInput(geometry, imageSize) {
                             detectTapGestures(
                                 onTap = { currentOnTap() },
                                 onLongPress = { touch ->
                                     if (currentStatus != PageImageStatus.Loaded) return@detectTapGestures
-                                    val points = currentPoints
-                                    val index = geometry.hitTest(points, touch.x.toInt(), touch.y.toInt())
-                                    val aya = index?.let(points::getOrNull)
-                                    val menuY = aya?.let(geometry::actionsMenuOffsetY) ?: 0
-                                    pressedIndex = index
-                                    currentOnLongPress(
-                                        index, image?.localToWindow(Offset(0f, menuY.toFloat()))?.y?.toInt() ?: 0
-                                    )
+                                    openMenu(geometry.hitTest(currentPoints, touch.x.toInt(), touch.y.toInt()))
                                 },
                             )
                         },
@@ -194,10 +207,70 @@ fun QuranPage(
                             }
                         }
                     }
+                    if (status == PageImageStatus.Loaded) {
+                        val viewConfiguration = LocalViewConfiguration.current
+                        CompositionLocalProvider(LocalViewConfiguration provides remember(viewConfiguration) { ExactBounds(viewConfiguration) }) {
+                            ayaDescriptions.forEachIndexed { index, description ->
+                                val lines = geometry.highlightLines(ayaPoints[index], ayaPoints.getOrNull(index - 1))
+                                if (lines.isEmpty()) return@forEachIndexed
+                                AyaSemantics(
+                                    description = description,
+                                    lines = lines,
+                                    box = geometry.mainBox(lines),
+                                    selected = index == selectedIndex,
+                                    onClick = { currentOnTap() },
+                                    onLongClick = { openMenu(index) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+/** A line is lower than the minimum touch target, which would stretch each aya over its neighbors. */
+private class ExactBounds(viewConfiguration: ViewConfiguration) : ViewConfiguration by viewConfiguration {
+    override val minimumTouchTargetSize get() = DpSize.Zero
+}
+
+/**
+ * Lets TalkBack read the aya drawn on [lines] of the page image, and tap and long-press it.
+ * TalkBack long-presses the center of the node, so the node covers [box] only, and a finger finds it on the other lines too.
+ */
+@Composable
+private fun AyaSemantics(
+    description: AnnotatedString,
+    lines: List<LineRect>,
+    box: LineRect,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val clickLabel = stringResource(R.string.toggle_bars)
+    val longClickLabel = stringResource(R.string.aya_options)
+    Box(
+        Modifier
+            .placeAt(box)
+            .semantics {
+                text = description
+                // False would be read out as "not selected" on every aya.
+                if (selected) this.selected = true
+                onClick(clickLabel) { onClick(); true }
+                onLongClick(longClickLabel) { onLongClick(); true }
+            }
+    ) {
+        lines.forEach { line ->
+            // The silent hint lets a finger find it. Without one on every aya, Compose reads the ayas out of order.
+            Box(Modifier.placeAt(line.copy(left = line.left - box.left, top = line.top - box.top)).semantics { hintText = "" })
+        }
+    }
+}
+
+private fun Modifier.placeAt(rect: LineRect) = layout { measurable, _ ->
+    val placeable = measurable.measure(Constraints.fixed(rect.width, rect.height))
+    layout(0, 0) { placeable.place(rect.left, rect.top) }
 }
 
 @Composable

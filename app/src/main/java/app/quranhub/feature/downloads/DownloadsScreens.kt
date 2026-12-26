@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -108,7 +111,7 @@ fun DownloadsManagerScreen(
                 IconButton(onClick = onEditClick) {
                     Image(
                         painterResource(if (editable) R.drawable.check_gold_ic else R.drawable.edit_gold_ic),
-                        contentDescription = stringResource(R.string.edit),
+                        contentDescription = stringResource(if (editable) R.string.finish else R.string.edit),
                     )
                 }
             }
@@ -156,7 +159,7 @@ fun <Id : Any> DownloadsListScreen(
     description: String,
     @PluralsRes downloadedAmount: Int?,
     editable: Boolean,
-    onItemClick: (Id) -> Unit,
+    onItemClick: ((Id) -> Unit)?,
     onActionClick: (Id) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -171,7 +174,7 @@ fun <Id : Any> DownloadsListScreen(
                             downloadedAmount?.let { pluralStringResource(it, count, count) }
                         },
                         editable = editable,
-                        onClick = { onItemClick(download.id) },
+                        onClick = onItemClick?.let { { it(download.id) } },
                         onActionClick = { onActionClick(download.id) },
                     )
                     HorizontalDivider(thickness = 1.dp, color = ListDivider)
@@ -202,7 +205,7 @@ private fun DownloadRow(
     download: DisplayableDownload<*>,
     amount: String?,
     editable: Boolean,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     onActionClick: () -> Unit,
 ) {
     val actionVisible = if (editable) download.isDeletable else download.isDownloadable
@@ -214,7 +217,7 @@ private fun DownloadRow(
             Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
-                .clickable(onClick = onClick)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.semantics(mergeDescendants = true) {})
                 .padding(end = 19.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -230,15 +233,16 @@ private fun DownloadRow(
                 fontSize = 14.sp,
             )
         }
-        IconButton(
-            onClick = onActionClick,
-            modifier = Modifier.size(48.dp).alpha(if (actionVisible) 1f else 0f),
-            enabled = actionVisible,
-        ) {
-            Image(
-                painterResource(if (editable) R.drawable.ic_delete else R.drawable.ic_download),
-                contentDescription = stringResource(if (editable) R.string.delete else R.string.download),
-            )
+        Box(Modifier.size(48.dp)) {
+            if (actionVisible) {
+                IconButton(onClick = onActionClick) {
+                    Image(
+                        painterResource(if (editable) R.drawable.ic_delete else R.drawable.ic_download),
+                        contentDescription =
+                            "${stringResource(if (editable) R.string.delete else R.string.download)} ${download.name}",
+                    )
+                }
+            }
         }
     }
 }
@@ -326,7 +330,7 @@ private fun RecitationOption(text: String, selected: Boolean, onClick: () -> Uni
         Modifier
             .fillMaxWidth()
             .padding(start = 10.dp, end = 10.dp, top = 10.dp)
-            .clickable(onClick = onClick)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,

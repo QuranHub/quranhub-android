@@ -553,4 +553,10 @@
     <string name="wait_download">Harap tunggu dan jangan tutup layar ini sampai unduhan selesai</string>
     <string name="share_app_title">Bagikan tautan unduhan aplikasi</string>
     <string name="msg_notification_permission_denied">%1$s tidak dapat menampilkan notifikasi tanpa izin Anda</string>
+    <string name="close">Tutup</string>
+    <string name="play_recording">Putar rekaman</string>
+    <string name="playback_position">Posisi pemutaran</string>
+    <string name="bookmark_color">Warna %s</string>
+    <string name="toggle_bars">menampilkan atau menyembunyikan bilah</string>
+    <string name="aya_options">membuka opsi ayat</string>
 </resources>

@@ -2,6 +2,7 @@ package app.quranhub.feature.mushaf.ui
 
 import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -48,6 +49,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -149,14 +151,14 @@ fun TafseerScreen(
             ) {
                 ToolbarIcon(R.drawable.ic_menu_white_24dp, stringResource(R.string.menu), onMenuClick)
                 ToolbarLabel(languageName, Modifier.padding(start = 12.dp).widthIn(max = 72.dp))
-                FilterButton(R.drawable.filter_more_gold_ic, onLanguageClick)
+                FilterButton(R.string.setting_quran_translation_lang, onLanguageClick)
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
                     Spacer(Modifier.size(24.dp))
                     ToolbarLabel(state.suraName)
-                    FilterButton(R.drawable.filter_more_gold_ic, onSuraClick)
+                    FilterButton(R.string.suras, onSuraClick)
                 }
                 ToolbarLabel(bookName, Modifier.widthIn(max = 84.dp))
-                FilterButton(R.drawable.filter_more_gold_ic, onBookClick)
+                FilterButton(R.string.choose_book, onBookClick)
             }
             SearchField(
                 state.query,
@@ -197,11 +199,11 @@ private fun ToolbarLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FilterButton(@DrawableRes icon: Int, onClick: () -> Unit) {
+private fun FilterButton(@StringRes description: Int, onClick: () -> Unit) {
     Image(
-        painterResource(icon),
-        contentDescription = null,
-        modifier = Modifier.size(24.dp).clickable(onClick = onClick),
+        painterResource(R.drawable.filter_more_gold_ic),
+        contentDescription = stringResource(description),
+        modifier = Modifier.size(24.dp).clickable(role = Role.Button, onClick = onClick),
         contentScale = ContentScale.None,
     )
 }
@@ -240,7 +242,7 @@ private fun TafseerRow(item: TafseerModel, expanded: Boolean, onToggle: () -> Un
                 if (overflows) {
                     Text(
                         stringResource(if (expanded) R.string.collapse else R.string.more),
-                        Modifier.clickable(onClick = onToggle).padding(horizontal = 5.dp),
+                        Modifier.clickable(role = Role.Button, onClick = onToggle).padding(horizontal = 5.dp),
                         color = LibraryAccent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
