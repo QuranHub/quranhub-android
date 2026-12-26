@@ -10,7 +10,7 @@ import app.quranhub.R
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.feature.main.MainActivity
-import app.quranhub.feature.mushaf.ReaderRobot
+import app.quranhub.feature.mushaf.reader.ReaderRobot
 import app.quranhub.testutil.SeedRule
 import app.quranhub.testutil.TIMEOUT_MS
 import app.quranhub.testutil.assertScreen

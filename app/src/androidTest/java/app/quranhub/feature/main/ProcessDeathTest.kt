@@ -1,8 +1,8 @@
 package app.quranhub.feature.main
 
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import app.quranhub.feature.mushaf.ReaderRobot
-import app.quranhub.feature.mushaf.SearchRobot
+import app.quranhub.feature.mushaf.reader.ReaderRobot
+import app.quranhub.feature.mushaf.search.SearchRobot
 import app.quranhub.testutil.SeedRule
 import app.quranhub.testutil.assertScreen
 import app.quranhub.testutil.onboarded

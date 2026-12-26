@@ -61,7 +61,7 @@
             android:exported="false" />
 
         <service
-            android:name=".feature.mushaf.audio_manager.AyaAudioService"
+            android:name=".feature.mushaf.audio.AyaAudioService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback">
