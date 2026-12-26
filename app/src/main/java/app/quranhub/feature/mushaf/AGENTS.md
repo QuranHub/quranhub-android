@@ -27,7 +27,7 @@ The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully re
 | `interactor/` | Shared data-access interfaces + `*Imp` implementations |
 | `model/` | UI models (mappers from Room entities live near their consumer) and form rules such as `AyaRepeatForm` |
 | `audio_manager/` | `AyaAudioService`, `ReaderAudio`, repeat config |
-| `util/` | Mushaf-only helpers (`VoiceRecorder`, `RecordingPlayer`/`RecorderMediaHelper`, `RecordingPlayback`, `IntentUtils`) |
+| `util/` | Mushaf-only helpers (`VoiceRecorder`, `RecordingPlayer`, `RecordingPlayback`, `IntentUtils`) |
 
 ## Contracts & Invariants
 

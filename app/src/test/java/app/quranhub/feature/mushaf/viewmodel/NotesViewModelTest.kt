@@ -271,46 +271,15 @@ class NotesViewModelTest {
     // region update and delete
 
     @Test
-    fun `updating a note saves it and reloads the list`() = runTest(mainDispatcherRule.dispatcher) {
+    fun `loading again shows an edited note`() = runTest(mainDispatcherRule.dispatcher) {
         seedTwoNotes()
         val viewModel = createViewModel()
-        val edited = Note(ayaId = 1, noteType = 1, noteText = "edited", noteRecorderPath = null)
 
-        viewModel.updateNote(edited)
+        interactor.edit(ayaId = 1)
+        viewModel.loadNotes()
         runCurrent()
 
-        assertEquals(listOf(edited), interactor.editedNotes)
         assertEquals("edited", viewModel.uiState.value.notes.first { it.ayaId == 1 }.noteText)
-    }
-
-    @Test
-    fun `failed update shows an error and keeps the list without reloading`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            seedTwoNotes()
-            val viewModel = createViewModel()
-            val before = viewModel.uiState.value
-            interactor.onEdit = { throw IllegalStateException("db closed") }
-
-            viewModel.notesEvents.test {
-                viewModel.updateNote(Note(1, 1, "edited", null))
-                runCurrent()
-
-                assertEquals(NotesEvent.ShowError(errorMessage), awaitItem())
-                assertEquals(before, viewModel.uiState.value)
-                assertEquals(1, interactor.getNotesCalls)
-            }
-        }
-
-    @Test
-    fun `deleting a note removes it and reloads the list`() = runTest(mainDispatcherRule.dispatcher) {
-        seedTwoNotes()
-        val viewModel = createViewModel()
-
-        viewModel.deleteNote(1)
-        runCurrent()
-
-        assertEquals(listOf(1), interactor.deletedAyaIds)
-        assertEquals(listOf(2), viewModel.uiState.value.notes.map { it.ayaId })
     }
 
     @Test
@@ -366,7 +335,8 @@ class NotesViewModelTest {
             viewModel.onSearchQueryChanged("query")
             viewModel.onFilterTypeSelected(2)
 
-            viewModel.updateNote(Note(ayaId = 1, noteType = 1, noteText = "edited", noteRecorderPath = null))
+            interactor.edit(ayaId = 1)
+            viewModel.loadNotes()
             runCurrent()
 
             val state = viewModel.uiState.value
@@ -382,7 +352,8 @@ class NotesViewModelTest {
             seedTwoNotes()
             val viewModel = createViewModel()
 
-            viewModel.updateNote(Note(ayaId = 2, noteType = 1, noteText = "edited", noteRecorderPath = null))
+            interactor.edit(ayaId = 2)
+            viewModel.loadNotes()
             runCurrent()
             viewModel.deleteNote(1)
             runCurrent()
@@ -409,7 +380,8 @@ class NotesViewModelTest {
                 }
             }
 
-            viewModel.updateNote(Note(ayaId = 2, noteType = 1, noteText = "edited", noteRecorderPath = null))
+            interactor.edit(ayaId = 2)
+            viewModel.loadNotes()
             runCurrent()
             viewModel.deleteNote(1)
             runCurrent()
@@ -435,7 +407,8 @@ class NotesViewModelTest {
             }
 
             viewModel.notesEvents.test {
-                viewModel.updateNote(Note(ayaId = 2, noteType = 1, noteText = "edited", noteRecorderPath = null))
+                interactor.edit(ayaId = 2)
+                viewModel.loadNotes()
                 runCurrent()
                 viewModel.deleteNote(1)
                 runCurrent()
@@ -500,11 +473,9 @@ class NotesViewModelTest {
 
         var getNotesCalls = 0
             private set
-        val editedNotes = mutableListOf<Note>()
         val deletedAyaIds = mutableListOf<Int>()
 
         var onGetNotes: (suspend () -> List<DisplayedNote>?)? = null
-        var onEdit: (suspend (Note) -> Unit)? = null
         var onDelete: (suspend (Int) -> Unit)? = null
 
         override suspend fun getNotes(): List<DisplayedNote> {
@@ -512,11 +483,9 @@ class NotesViewModelTest {
             return onGetNotes?.invoke() ?: notes.toList()
         }
 
-        override suspend fun editNote(note: Note) {
-            onEdit?.invoke(note)
-            editedNotes += note
-            notes.replaceAll { if (it.ayaId == note.ayaId) it.copy(noteText = note.noteText) else it }
-        }
+        fun edit(ayaId: Int) = notes.replaceAll { if (it.ayaId == ayaId) it.copy(noteText = "edited") else it }
+
+        override suspend fun saveNote(note: Note) = error("The list saves no notes")
 
         override suspend fun deleteNote(ayaId: Int) {
             onDelete?.invoke(ayaId)

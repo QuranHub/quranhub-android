@@ -58,6 +58,8 @@
     <string name="tooltip_quran_night_mode">تشغيل\\إيقاف الوضع الليلي</string>
     <string name="tooltip_quran_search">بحث في القرآن</string>
     <string name="accept_perm">من فضلك قم بالموافقه على الإذن</string>
+    <string name="recording_failed">تعذّر التسجيل. حاول مرة أخرى.</string>
+    <string name="note_not_saved">تعذّر حفظ الملاحظة. حاول مرة أخرى.</string>
     <string name="file_not_exist">لم يتم الحصول على الملف</string>
     <string name="prev">السابق</string>
     <string name="pause">وقف</string>

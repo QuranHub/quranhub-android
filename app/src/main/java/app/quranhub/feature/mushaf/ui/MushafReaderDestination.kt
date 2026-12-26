@@ -209,7 +209,7 @@ fun MushafReaderDestination(
         onRecordingRemoved = audio::onRecordingRemoved,
         onTopBarPlaced = viewModel::onTopBarPlaced,
     )
-    NoteEditorRoute(noteEditor, onSaved = { note, _ -> pageViewModel.saveNote(note) }, onClosed = { lockPortrait(false) })
+    NoteEditorRoute(noteEditor, onClosed = { lockPortrait(false) })
     when (val open = picker) {
         ReaderPicker.Translations -> TranslationsDialog(
             languageCode = AppPreferencesManager.getQuranTranslationLanguage(activity),

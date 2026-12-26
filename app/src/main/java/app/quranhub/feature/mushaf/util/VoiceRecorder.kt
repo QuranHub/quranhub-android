@@ -1,6 +1,8 @@
 package app.quranhub.feature.mushaf.util
 
+import android.content.Context
 import android.media.MediaRecorder
+import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -14,37 +16,30 @@ import timber.log.Timber
 
 /** Records the microphone to a file. */
 interface VoiceRecorder {
-    /** Starts recording to [path]; false when the mic is in use, unpermitted or missing. */
+    /** Starts recording to [path]; false when the microphone is in use, unpermitted or missing. */
     fun start(path: String): Boolean
 
-    /** Stops the recording, finishing its file. */
-    fun stop()
+    /** Finishes the file; false when nothing was recorded. */
+    fun stop(): Boolean
 
     fun release()
 }
 
-class MediaVoiceRecorder : VoiceRecorder {
+class MediaVoiceRecorder(private val context: Context) : VoiceRecorder {
 
     private var recorder: MediaRecorder? = null
 
     override fun start(path: String): Boolean {
         release()
-        val recorder = try {
-            MediaRecorder().apply {
+        return try {
+            newRecorder().also { recorder = it }.run {
                 setAudioSource(MediaRecorder.AudioSource.MIC)
                 setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP)
                 setAudioEncoder(MediaRecorder.AudioEncoder.DEFAULT)
                 setOutputFile(path)
+                prepare()
+                start()
             }
-        } catch (e: RuntimeException) {
-            // setAudioSource throws when the mic is in use, unpermitted or missing.
-            Timber.e(e, "Failed to configure audio recorder")
-            return false
-        }
-        this.recorder = recorder
-        return try {
-            recorder.prepare()
-            recorder.start()
             true
         } catch (e: Exception) {
             Timber.e(e, "Failed to start recording")
@@ -53,29 +48,26 @@ class MediaVoiceRecorder : VoiceRecorder {
         }
     }
 
-    override fun stop() {
-        try {
-            recorder?.stop()
-        } catch (e: RuntimeException) {
-            Timber.e(e, "Failed to stop recording")
-        }
+    // stop() throws when no audio was received, e.g. when it follows start() immediately.
+    override fun stop(): Boolean = try {
+        recorder?.stop()
+        recorder != null
+    } catch (e: RuntimeException) {
+        Timber.e(e, "Failed to stop recording")
+        false
     }
 
     override fun release() {
-        try {
-            recorder?.release()
-        } catch (e: RuntimeException) {
-            Timber.e(e, "Failed to release recorder")
-        } finally {
-            recorder = null
-        }
+        recorder?.release()
+        recorder = null
     }
 
-    private companion object {
-    }
+    private fun newRecorder() =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context)
+        else @Suppress("DEPRECATION") MediaRecorder()
 }
 
-/** Records an aya's voice file into [dir], counting the seconds recorded. */
+/** Records ayas' voice files into [dir], counting the seconds recorded. A recording is a draft until [save]d. */
 class AyaRecording(
     private val recorder: VoiceRecorder,
     private val scope: CoroutineScope,
@@ -86,12 +78,21 @@ class AyaRecording(
 
     private var timer: Job? = null
 
+    private val draft get() = File(dir(), "draft.3gp")
+
+    /** The saved recording of [ayaId]. */
     fun file(ayaId: Int) = File(dir(), "$ayaId.3gp")
 
-    /** Starts recording [ayaId]; false when the microphone can't be used. */
-    fun start(ayaId: Int): Boolean {
+    /** The draft if there is one, otherwise the saved recording of [ayaId]. */
+    fun latest(ayaId: Int) = draft.takeIf { it.exists() } ?: file(ayaId)
+
+    /** Starts a new draft; false when the microphone can't be used. */
+    fun start(): Boolean {
         dir().mkdirs()
-        if (!recorder.start(file(ayaId).path)) return false
+        if (!recorder.start(draft.path)) {
+            draft.delete()
+            return false
+        }
         _seconds.value = 0
         timer = scope.launch {
             while (true) {
@@ -102,14 +103,25 @@ class AyaRecording(
         return true
     }
 
-    /** Stops the recording, finishing its file. */
-    fun stop() {
+    /** Finishes the draft; false when nothing was recorded. */
+    fun stop(): Boolean {
         timer?.cancel()
-        recorder.stop()
+        val recorded = recorder.stop()
         recorder.release()
+        if (!recorded) draft.delete()
+        return recorded
     }
 
-    /** Releases the microphone, leaving an unfinished recording behind. */
+    /** Makes the draft, if there is one, the saved recording of [ayaId]; false when that fails. */
+    fun save(ayaId: Int): Boolean = !draft.exists() || draft.renameTo(file(ayaId))
+
+    /** Releases the microphone and deletes the draft. */
+    fun discard() {
+        release()
+        draft.delete()
+    }
+
+    /** Releases the microphone, keeping the draft. */
     fun release() {
         timer?.cancel()
         recorder.release()

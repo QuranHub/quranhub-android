@@ -1101,55 +1101,6 @@ class QuranPageViewModelTest {
 
     // endregion
 
-    // region saveNote
-
-    @Test
-    fun `saveNote hands the note to the interactor`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
-
-        viewModel.saveNote(note(7, "remember"))
-        runCurrent()
-
-        assertEquals(listOf(note(7, "remember")), interactor.addedNotes)
-    }
-
-    @Test
-    fun `saveNote is saving until the interactor returns`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
-        val pending = CompletableDeferred<Unit>()
-        interactor.onAddNote = { pending.await() }
-
-        viewModel.saveNote(note(7))
-        runCurrent()
-        assertTrue(viewModel.uiState.value.saving)
-
-        pending.complete(Unit)
-        runCurrent()
-        assertFalse(viewModel.uiState.value.saving)
-    }
-
-    @Test
-    fun `saveNote failure stops saving and shows no message`() = runTest(mainDispatcherRule.dispatcher) {
-        val viewModel = createViewModel()
-        val pending = CompletableDeferred<Unit>()
-        interactor.onAddNote = {
-            pending.await()
-            throw IllegalStateException("db closed")
-        }
-
-        viewModel.saveNote(note(7))
-        runCurrent()
-        assertTrue(viewModel.uiState.value.saving)
-
-        pending.complete(Unit)
-        runCurrent()
-
-        assertFalse(viewModel.uiState.value.saving)
-        viewModel.assertNoEvents()
-    }
-
-    // endregion
-
     private fun type(id: Int) = BookmarkType(id, "type $id", id)
 
     private fun note(ayaId: Int, text: String? = "note $ayaId") = Note(ayaId, 1, text, null)
@@ -1170,13 +1121,11 @@ internal class FakeQuranPageInteractor : QuranPageInteractor {
     val insertedBookmarks = mutableListOf<AyaBookmark>()
     val insertedCustomBookmarks = mutableListOf<Pair<Aya, BookmarkType>>()
     val removedBookmarkAyaIds = mutableListOf<Int>()
-    val addedNotes = mutableListOf<Note>()
 
     var onGetPageAyas: suspend (Int) -> List<Aya> = { pageAyas[it].orEmpty() }
     var onGetBookmarkType: suspend (Int) -> BookmarkModel? = { bookmarkTypeByAya[it] }
     var onInsertAyaBookmark: suspend (AyaBookmark) -> Unit = {}
     var onRemoveBookmark: suspend (Int) -> Unit = {}
-    var onAddNote: suspend (Note) -> Unit = {}
     var onGetBookmarkTypes: suspend () -> List<BookmarkType> = { bookmarkTypes }
     var onInsertCustomBookmark: suspend (Aya, BookmarkType) -> Unit = { _, _ -> }
 
@@ -1195,11 +1144,6 @@ internal class FakeQuranPageInteractor : QuranPageInteractor {
     override suspend fun removeBookmark(ayaId: Int) {
         onRemoveBookmark(ayaId)
         removedBookmarkAyaIds += ayaId
-    }
-
-    override suspend fun addNote(note: Note) {
-        onAddNote(note)
-        addedNotes += note
     }
 
     override suspend fun checkAyaNote(ayaId: Int): Note? = notes[ayaId]

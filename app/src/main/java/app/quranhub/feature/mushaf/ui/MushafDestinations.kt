@@ -116,7 +116,7 @@ fun NotesDestination(onMenuClick: () -> Unit, onOpenAya: OpenAya) {
             lockPortrait(true)
         },
     )
-    NoteEditorRoute(noteEditor, onSaved = { note, _ -> viewModel.updateNote(note) }, onClosed = { lockPortrait(false) })
+    NoteEditorRoute(noteEditor, onSaved = viewModel::loadNotes, onClosed = { lockPortrait(false) })
 }
 
 /** Locks the activity to portrait while the note editor is open; leaving the screen unlocks it. */

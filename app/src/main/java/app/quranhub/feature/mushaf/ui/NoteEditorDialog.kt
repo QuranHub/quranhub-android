@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.quranhub.R
-import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.ui.dialogs.DialogButton
 import app.quranhub.core.ui.dialogs.DialogFrame
 import app.quranhub.core.ui.dialogs.ScreenFractionDialog
@@ -58,8 +57,8 @@ import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteEditorEvent
 @Composable
 fun NoteEditorRoute(
     viewModel: NoteEditorViewModel,
-    onSaved: (note: Note, edited: Boolean) -> Unit,
     onClosed: () -> Unit,
+    onSaved: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val editor by viewModel.state.collectAsStateWithLifecycle()
@@ -75,7 +74,7 @@ fun NoteEditorRoute(
                 is NoteEditorEvent.Saved -> {
                     val message = if (event.edited) R.string.note_edited else R.string.note_added
                     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                    currentOnSaved(event.note, event.edited)
+                    currentOnSaved()
                     currentOnClosed()
                 }
                 NoteEditorEvent.Cancelled -> currentOnClosed()
@@ -217,7 +216,7 @@ private fun ColumnScope.NoteAudioRow(
         )
         when (editor.audio) {
             NoteAudio.Recording -> Text(elapsedTime(recordedSeconds), color = DefaultText, fontSize = 14.sp)
-            NoteAudio.Attached -> Text((playback ?: Playback()).time, color = DefaultText, fontSize = 14.sp)
+            NoteAudio.Attached -> Text(elapsedTime((playback?.position ?: 0) / 1000), color = DefaultText, fontSize = 14.sp)
             NoteAudio.None -> Unit
         }
     }

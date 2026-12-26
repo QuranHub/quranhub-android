@@ -503,7 +503,7 @@ internal fun AyaRecorderPlayerContent(
         PlayButton(playback.playing, onPlayClick)
         PlaybackBar(playback, onSeek, Modifier.padding(start = 10.dp))
         Text(
-            playback.time,
+            elapsedTime(playback.position / 1000),
             Modifier.padding(start = 10.dp),
             color = Color.White,
             fontSize = 14.sp,

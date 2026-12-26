@@ -58,6 +58,8 @@
     <string name="sura_makya">makkiyah</string>
     <string name="sura_madnya">madaniyah</string>
     <string name="accept_perm">silahkan sepakati untuk setuju</string>
+    <string name="recording_failed">Gagal merekam. Coba lagi.</string>
+    <string name="note_not_saved">Gagal menyimpan catatan. Coba lagi.</string>
     <string name="file_not_exist">file tidak ditemukan</string>
     <string name="settings_title">pengaturan</string>
     <string name="settings_category_language">bahasa</string>

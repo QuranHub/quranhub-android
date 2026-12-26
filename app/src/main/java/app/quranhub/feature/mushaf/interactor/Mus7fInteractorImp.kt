@@ -14,6 +14,7 @@ import app.quranhub.core.data.model.PageSuras
 import app.quranhub.core.data.model.QuranPageInfo
 import app.quranhub.core.data.model.SuraVersesNumber
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -83,7 +84,8 @@ class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
     }
 
     override suspend fun deleteAyaVoiceRecorder(ayaId: Int) {
-        withContext(Dispatchers.IO) {
+        // Leaving the reader must not delete the row without its file.
+        withContext(Dispatchers.IO + NonCancellable) {
             val recitation = AppPreferencesManager.getRecitationSetting(context)
             userDatabase.quranAudioDao.deleteAyaVoiceRecorder(ayaId, recitation)
             deleteRecorderLocally(ayaId, recitation)

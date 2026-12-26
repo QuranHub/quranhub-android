@@ -11,7 +11,6 @@ interface QuranPageInteractor {
     suspend fun getBookmarkType(ayaId: Int): BookmarkModel?
     suspend fun insertAyaBookmark(ayaBookmark: AyaBookmark)
     suspend fun removeBookmark(ayaId: Int)
-    suspend fun addNote(note: Note)
     suspend fun checkAyaNote(ayaId: Int): Note?
     suspend fun getBookmarkTypes(): List<BookmarkType>
     suspend fun insertCustomBookmark(currentAya: Aya, type: BookmarkType)

@@ -1,93 +1,115 @@
 package app.quranhub.feature.mushaf.util
 
-import app.quranhub.feature.mushaf.util.RecorderMediaHelper.MediaPlayerCallback
-import app.quranhub.feature.mushaf.util.RecorderMediaHelper.PlaybackState
+import android.media.MediaPlayer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import java.io.IOException
 
-/** Plays a recorded file; implemented over `MediaPlayer` by [RecorderMediaHelper]. */
+/** Plays one recorded file. Positions and durations are in milliseconds. */
 interface RecordingPlayer {
-    fun setMediaPlayerCallback(mediaPlayerCallback: MediaPlayerCallback?)
-    fun setAudioPath(path: String?)
+    val position: Int
+
+    /** Loads the file at [path] and returns its duration, or null when it can't be played. */
+    fun load(path: String, onCompletion: () -> Unit): Int?
     fun play()
     fun pause()
     fun seekTo(position: Int)
-    fun startUpdatingAudioTime()
     fun release()
+}
+
+class MediaRecordingPlayer : RecordingPlayer {
+
+    private val player = MediaPlayer()
+
+    override val position get() = player.currentPosition
+
+    override fun load(path: String, onCompletion: () -> Unit): Int? = try {
+        player.setOnCompletionListener { onCompletion() }
+        player.setDataSource(path)
+        player.prepare()
+        player.duration
+    } catch (e: IOException) {
+        Timber.e(e, "Failed to load recording")
+        null
+    }
+
+    override fun play() = player.start()
+
+    override fun pause() = player.pause()
+
+    override fun seekTo(position: Int) = player.seekTo(position)
+
+    override fun release() = player.release()
 }
 
 data class Playback(
     val playing: Boolean = false,
     val position: Int = 0,
     val duration: Int = 0,
-    val time: String = START_TIME,
 )
 
-private const val START_TIME = "0:00"
-
-
 /** The playback of one recording at a time; [state] is null while none is loaded. */
-class RecordingPlayback(private val newPlayer: () -> RecordingPlayer) : MediaPlayerCallback {
+class RecordingPlayback(private val scope: CoroutineScope, private val newPlayer: () -> RecordingPlayer) {
 
     private val _state = MutableStateFlow<Playback?>(null)
     val state: StateFlow<Playback?> = _state.asStateFlow()
 
     private var player: RecordingPlayer? = null
-    private var restarting = true
+    private var positionUpdates: Job? = null
 
+    /** Loads the file at [path]; one that can't be played shows an empty playback. */
     fun load(path: String) {
         release()
-        restarting = true
-        _state.value = Playback()
-        player = newPlayer().also {
-            it.setMediaPlayerCallback(this)
-            it.setAudioPath(path)
-        }
+        val player = newPlayer()
+        val duration = player.load(path, ::onCompletion)
+        if (duration == null) player.release() else this.player = player
+        _state.value = Playback(duration = duration ?: 0)
     }
 
     fun togglePlay() {
         val player = player ?: return
-        if (_state.value?.playing == true) {
-            player.pause()
-            _state.update { it?.copy(playing = false) }
-        } else {
+        val playing = _state.value?.playing != true
+        if (playing) {
             player.play()
-            player.startUpdatingAudioTime()
-            _state.update { it?.copy(playing = true, time = if (restarting) START_TIME else it.time) }
-            restarting = false
+            positionUpdates = scope.launch {
+                while (true) {
+                    _state.update { it?.copy(position = player.position) }
+                    delay(POSITION_REFRESH_INTERVAL_MS)
+                }
+            }
+        } else {
+            positionUpdates?.cancel()
+            player.pause()
         }
+        _state.update { it?.copy(playing = playing) }
     }
 
     fun seekTo(position: Int) {
-        player?.seekTo(position)
+        val player = player ?: return
+        player.seekTo(position)
         _state.update { it?.copy(position = position) }
     }
 
     fun release() {
-        player?.setMediaPlayerCallback(null)
+        positionUpdates?.cancel()
         player?.release()
         player = null
         _state.value = null
     }
 
-    // The callbacks arrive on the player's threads; StateFlow updates are thread-safe.
-    override fun onStateChanged(state: PlaybackState) {
-        if (state != PlaybackState.COMPLETED) return
-        restarting = true
+    private fun onCompletion() {
+        positionUpdates?.cancel()
         _state.update { it?.copy(playing = false, position = 0) }
     }
 
-    override fun onGetMaxDuration(duration: Int) {
-        _state.update { it?.copy(duration = duration) }
-    }
-
-    override fun onPositionChanged(position: Int) {
-        _state.update { it?.copy(position = position) }
-    }
-
-    override fun onUpdatedTime(time: String?) {
-        if (time != null) _state.update { it?.copy(time = time) }
+    private companion object {
+        const val POSITION_REFRESH_INTERVAL_MS = 150L
     }
 }
