@@ -40,6 +40,8 @@ android {
 
             manifestPlaceholders["enableCrashlytics"] = true
             manifestPlaceholders["enablePerfLogcat"] = false
+            manifestPlaceholders["appLabel"] = "@string/quranhub"
+            manifestPlaceholders["launcherLabel"] = "@string/app_name"
         }
         debug {
             isMinifyEnabled = false
@@ -48,6 +50,8 @@ android {
 
             manifestPlaceholders["enableCrashlytics"] = false
             manifestPlaceholders["enablePerfLogcat"] = true
+            manifestPlaceholders["appLabel"] = "Quran Debug"
+            manifestPlaceholders["launcherLabel"] = "Quran Debug"
         }
     }
 
