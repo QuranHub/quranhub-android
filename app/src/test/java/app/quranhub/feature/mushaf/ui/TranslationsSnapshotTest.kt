@@ -1,21 +1,12 @@
 package app.quranhub.feature.mushaf.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import app.cash.paparazzi.Paparazzi
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.util.NetworkUtil
-import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsUiState
 import app.quranhub.testutil.ArabicRtl
-import app.quranhub.testutil.RightToLeft
+import app.quranhub.testutil.dialog
+import app.quranhub.testutil.screen
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
 import org.junit.Test
@@ -50,7 +41,7 @@ private fun TranslationsUiState.waiting() = copy(
     }
 )
 
-class MushafTranslationsSnapshotTest {
+class TranslationsSnapshotTest {
     @get:Rule
     val paparazzi = snapshotPaparazzi()
 
@@ -73,7 +64,7 @@ class MushafTranslationsSnapshotTest {
     fun `translations dialog loading`() = paparazzi.dialog(TranslationsUiState())
 }
 
-class MushafTranslationsArabicSnapshotTest {
+class TranslationsArabicSnapshotTest {
     @get:Rule
     val paparazzi = snapshotPaparazzi(ArabicRtl)
 
@@ -87,18 +78,11 @@ class MushafTranslationsArabicSnapshotTest {
     fun `translations dialog in Arabic`() = paparazzi.dialog(ArabicBooks, rtl = true)
 }
 
-private fun Paparazzi.library(state: TranslationsUiState, rtl: Boolean = false) = themed(rtl) {
+private fun Paparazzi.library(state: TranslationsUiState, rtl: Boolean = false) = screen(rtl) {
     TranslationsLibraryScreen(state, {}, {}, {}, {})
 }
 
 /** The 80% x 60% window StandardDialogSize gives the dialog. */
-private fun Paparazzi.dialog(state: TranslationsUiState, rtl: Boolean = false) = themed(rtl) {
-    Box(Modifier.fillMaxSize().background(Color.Gray), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth(0.8f).fillMaxHeight(0.6f)) { TranslationsDialogContent(state, {}, {}) }
-    }
-}
-
-private fun Paparazzi.themed(rtl: Boolean, content: @Composable () -> Unit) = snapshot {
-    val themed = @Composable { QuranhubTheme(content = content) }
-    if (rtl) RightToLeft(themed) else themed()
+private fun Paparazzi.dialog(state: TranslationsUiState, rtl: Boolean = false) = dialog(heightRatio = 0.6f, rtl = rtl) {
+    TranslationsDialogContent(state, {}, {})
 }

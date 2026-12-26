@@ -4,7 +4,6 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -13,14 +12,13 @@ import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.Paparazzi
 import app.quranhub.core.data.Constants.Recitation
 import app.quranhub.core.data.model.QuranPageInfo
-import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.AudioPopup
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafUiState
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.ShowcaseStep
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.TranslationPanel
 import app.quranhub.testutil.ArabicRtl
-import app.quranhub.testutil.RightToLeft
+import app.quranhub.testutil.screen
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
 import org.junit.Test
@@ -106,7 +104,7 @@ class MushafReaderArabicSnapshotTest {
     fun `aya audio popup in Arabic`() = paparazzi.audioPopup(AudioPopup(open = true), rtl = true)
 }
 
-private fun Paparazzi.reader(state: MushafUiState, rtl: Boolean = false) = themed(rtl) {
+private fun Paparazzi.reader(state: MushafUiState, rtl: Boolean = false) = screen(rtl) {
     val bitmap = javaClass.getResourceAsStream("/mushaf/hafs-224.jpg")!!.use(BitmapFactory::decodeStream)
     MushafReaderScreen(state, showAudioPopup = false, showSeekbar = true, onAction = {}) {
         QuranPage(
@@ -125,11 +123,6 @@ private fun Paparazzi.reader(state: MushafUiState, rtl: Boolean = false) = theme
 }
 
 /** The popup's content; Paparazzi doesn't render a `Popup` window. */
-private fun Paparazzi.audioPopup(popup: AudioPopup, rtl: Boolean = false) = themed(rtl) {
+private fun Paparazzi.audioPopup(popup: AudioPopup, rtl: Boolean = false) = screen(rtl) {
     Box(Modifier.background(Color.White).padding(16.dp)) { AyaAudioBar(popup) {} }
-}
-
-private fun Paparazzi.themed(rtl: Boolean, content: @Composable () -> Unit) = snapshot {
-    val themed = @Composable { QuranhubTheme(content = content) }
-    if (rtl) RightToLeft(themed) else themed()
 }

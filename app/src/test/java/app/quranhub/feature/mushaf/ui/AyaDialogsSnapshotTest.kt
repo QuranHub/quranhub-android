@@ -1,25 +1,13 @@
 package app.quranhub.feature.mushaf.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import app.cash.paparazzi.Paparazzi
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.model.BookmarkModel
-import app.quranhub.core.ui.theme.QuranhubTheme
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.util.Playback
-import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteAudio
-import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteEditor
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
 import app.quranhub.testutil.ArabicRtl
-import app.quranhub.testutil.RightToLeft
+import app.quranhub.testutil.dialog
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
 import org.junit.Test
@@ -36,15 +24,9 @@ private val Repeat = AyaRepeatForm.startingAt(List(114) { 286 }, sura = 2, suraA
 
 private val Playing = Playback(playing = true, position = 2000, duration = 5000)
 
-private val Suras = listOf("All suras", "Al-Fatiha", "Al-Baqara", "Al-Imran", "An-Nisa")
-private val ArabicSuras = listOf("كل السور", "الفاتحة", "البقرة", "آل عمران", "النساء")
-
-class MushafDialogsSnapshotTest {
+class AyaDialogsSnapshotTest {
     @get:Rule
     val paparazzi = snapshotPaparazzi()
-
-    @Test
-    fun `option picker`() = paparazzi.dialog(heightRatio = 0.7f) { OptionPicker(Suras, "Suras") }
 
     @Test
     fun `aya actions menu`() = paparazzi.dialog(widthRatio = null) { AyaActionsMenuContent(null, hasNote = false) {} }
@@ -79,31 +61,11 @@ class MushafDialogsSnapshotTest {
     fun `aya recorder player playing`() = paparazzi.dialog(widthRatio = null) {
         AyaRecorderPlayerContent(Playing, {}, {}, {})
     }
-
-    @Test
-    fun `add note`() = paparazzi.dialog { NoteEditor(NoteEditor(ayaId = 7, editing = false)) }
-
-    @Test
-    fun `add note while recording`() = paparazzi.dialog {
-        NoteEditor(NoteEditor(ayaId = 7, editing = false, audio = NoteAudio.Recording), recordedSeconds = 12)
-    }
-
-    @Test
-    fun `edit note with a recording`() = paparazzi.dialog {
-        NoteEditor(
-            NoteEditor(ayaId = 7, editing = true, type = 2, text = "Lengthen the madd", audio = NoteAudio.Attached),
-            Playing,
-        )
-    }
 }
 
-class MushafDialogsArabicSnapshotTest {
+class AyaDialogsArabicSnapshotTest {
     @get:Rule
     val paparazzi = snapshotPaparazzi(ArabicRtl)
-
-    @Test
-    fun `option picker in Arabic`() =
-        paparazzi.dialog(heightRatio = 0.7f, rtl = true) { OptionPicker(ArabicSuras, "السور") }
 
     @Test
     fun `aya actions menu in Arabic`() =
@@ -125,19 +87,6 @@ class MushafDialogsArabicSnapshotTest {
     fun `aya recorder player playing in Arabic`() = paparazzi.dialog(widthRatio = null, rtl = true) {
         AyaRecorderPlayerContent(Playing, {}, {}, {})
     }
-
-    @Test
-    fun `edit note with a recording in Arabic`() = paparazzi.dialog(rtl = true) {
-        NoteEditor(
-            NoteEditor(ayaId = 7, editing = true, type = 2, text = "مد لازم", audio = NoteAudio.Attached),
-            Playing,
-        )
-    }
-}
-
-@Composable
-private fun NoteEditor(editor: NoteEditor, playback: Playback? = null, recordedSeconds: Int = 0) {
-    NoteEditorContent(editor, playback, recordedSeconds, {}, {}, {}, {}, {}, {}, {}, {})
 }
 
 @Composable
@@ -148,29 +97,4 @@ private fun AyaRepeat(form: AyaRepeatForm) {
 @Composable
 private fun AddBookmark(picker: BookmarkPicker) {
     AddBookmarkContent(Types, picker, {}, {}, {}, {}, {}, {})
-}
-
-@Composable
-private fun OptionPicker(options: List<String>, title: String) {
-    OptionPickerContent(title, filterOptions(options, ""), options[2], "", {}, {})
-}
-
-/** A dialog's content over a grey backdrop, sized as its window; null ratios wrap the content. */
-private fun Paparazzi.dialog(
-    widthRatio: Float? = 0.8f,
-    heightRatio: Float? = null,
-    rtl: Boolean = false,
-    content: @Composable () -> Unit,
-) = snapshot {
-    val themed = @Composable {
-        QuranhubTheme {
-            Box(Modifier.fillMaxSize().background(Color.Gray), contentAlignment = Alignment.Center) {
-                var modifier: Modifier = Modifier
-                if (widthRatio != null) modifier = modifier.fillMaxWidth(widthRatio)
-                if (heightRatio != null) modifier = modifier.fillMaxHeight(heightRatio)
-                Box(modifier) { content() }
-            }
-        }
-    }
-    if (rtl) RightToLeft(themed) else themed()
 }
