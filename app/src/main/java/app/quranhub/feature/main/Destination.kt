@@ -2,7 +2,7 @@ package app.quranhub.feature.main
 
 import android.os.Parcelable
 import app.quranhub.core.data.model.TopicCategory
-import app.quranhub.feature.mushaf.ui.TafseerArgs
+import app.quranhub.feature.mushaf.tafsir.TafseerArgs
 import kotlinx.parcelize.Parcelize
 
 /** A screen on the app's back stack. */

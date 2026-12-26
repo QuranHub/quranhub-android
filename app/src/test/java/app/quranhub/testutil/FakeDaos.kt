@@ -112,20 +112,20 @@ class FakeAyaDao(ayas: List<Aya> = emptyList()) : AyaDao by unsupported() {
     override suspend fun getSuraJuzSearchResult(inputSearch: String?, selectedSura: Int, selectedJuz: Int) =
         search("suraJuz", inputSearch, selectedSura, selectedJuz)
 
-    override suspend fun getJuzHezbSearchResult(
+    override suspend fun getJuzHizbSearchResult(
         inputSearch: String?,
         selectedJuz: Int,
-        startHezbInterval: Int,
-        endHezbInterval: Int
-    ) = search("juzHezb", inputSearch, selectedJuz, startHezbInterval, endHezbInterval)
+        startHizbInterval: Int,
+        endHizbInterval: Int
+    ) = search("juzHizb", inputSearch, selectedJuz, startHizbInterval, endHizbInterval)
 
-    override suspend fun getSuraJuzHezbSearchResult(
+    override suspend fun getSuraJuzHizbSearchResult(
         inputSearch: String?,
         selectedSura: Int,
         selectedJuz: Int,
-        startHezbInterval: Int,
-        endHezbInterval: Int
-    ) = search("suraJuzHezb", inputSearch, selectedSura, selectedJuz, startHezbInterval, endHezbInterval)
+        startHizbInterval: Int,
+        endHizbInterval: Int
+    ) = search("suraJuzHizb", inputSearch, selectedSura, selectedJuz, startHizbInterval, endHizbInterval)
 
     private fun search(vararg call: Any?): List<SearchModel> {
         searchCalls += call.toList()

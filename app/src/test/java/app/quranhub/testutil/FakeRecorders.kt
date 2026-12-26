@@ -1,7 +1,7 @@
 package app.quranhub.testutil
 
-import app.quranhub.feature.mushaf.util.RecordingPlayer
-import app.quranhub.feature.mushaf.util.VoiceRecorder
+import app.quranhub.feature.mushaf.recording.RecordingPlayer
+import app.quranhub.feature.mushaf.recording.VoiceRecorder
 import java.io.File
 
 /** [VoiceRecorder] writing [audio] to the files it starts, and keeping whether it was stopped or released. */

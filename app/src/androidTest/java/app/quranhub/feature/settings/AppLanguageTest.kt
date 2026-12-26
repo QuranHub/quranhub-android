@@ -10,7 +10,7 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.quranhub.R
 import app.quranhub.feature.main.MainActivity
-import app.quranhub.feature.mushaf.ReaderRobot
+import app.quranhub.feature.mushaf.reader.ReaderRobot
 import app.quranhub.testutil.SeedRule
 import app.quranhub.testutil.TIMEOUT_MS
 import app.quranhub.testutil.assertScreen

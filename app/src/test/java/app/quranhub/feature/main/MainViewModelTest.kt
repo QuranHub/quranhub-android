@@ -11,8 +11,8 @@ import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.local.prefs.SharedPrefsUtils
 import app.quranhub.core.data.model.TopicCategory
 import app.quranhub.feature.main.Destination.Reader
-import app.quranhub.feature.mushaf.ui.JUZ_INDEX_TAB
-import app.quranhub.feature.mushaf.ui.SURA_INDEX_TAB
+import app.quranhub.feature.mushaf.index.JUZ_INDEX_TAB
+import app.quranhub.feature.mushaf.index.SURA_INDEX_TAB
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
 import kotlinx.coroutines.test.runTest

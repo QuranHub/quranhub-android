@@ -46,26 +46,26 @@ interface AyaDao {
     @Query(
         "SELECT id, sura, pure_text, text, page, sura_aya, juz FROM Aya WHERE pure_text like '%' || :inputSearch || '%' " +
                 "and juz=:selectedJuz and " +
-                "id between (select aya_from from hizbquarter where id=:startHezbInterval) AND (select aya_to from hizbquarter where id=:endHezbInterval)"
+                "id between (select aya_from from hizbquarter where id=:startHizbInterval) AND (select aya_to from hizbquarter where id=:endHizbInterval)"
     )
-    suspend fun getJuzHezbSearchResult(
+    suspend fun getJuzHizbSearchResult(
         inputSearch: String?,
         selectedJuz: Int,
-        startHezbInterval: Int,
-        endHezbInterval: Int
+        startHizbInterval: Int,
+        endHizbInterval: Int
     ): List<SearchModel>
 
     @Query(
         "SELECT id, sura, pure_text, text, page, sura_aya, juz FROM Aya WHERE pure_text like '%' || :inputSearch || '%' " +
                 "and juz=:selectedJuz and sura=:selectedSura and " +
-                "id between (select aya_from from hizbquarter where id=:startHezbInterval) AND (select aya_to from hizbquarter where id=:endHezbInterval)"
+                "id between (select aya_from from hizbquarter where id=:startHizbInterval) AND (select aya_to from hizbquarter where id=:endHizbInterval)"
     )
-    suspend fun getSuraJuzHezbSearchResult(
+    suspend fun getSuraJuzHizbSearchResult(
         inputSearch: String?,
         selectedSura: Int,
         selectedJuz: Int,
-        startHezbInterval: Int,
-        endHezbInterval: Int
+        startHizbInterval: Int,
+        endHizbInterval: Int
     ): List<SearchModel>
 
     @Query("select id, sura, sura_aya, pure_text,text, page from aya where id IN(:ayaIds)")

@@ -9,8 +9,8 @@ import androidx.lifecycle.viewModelScope
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.feature.main.Destination.Reader
-import app.quranhub.feature.mushaf.ui.JUZ_INDEX_TAB
-import app.quranhub.feature.mushaf.ui.SURA_INDEX_TAB
+import app.quranhub.feature.mushaf.index.JUZ_INDEX_TAB
+import app.quranhub.feature.mushaf.index.SURA_INDEX_TAB
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted

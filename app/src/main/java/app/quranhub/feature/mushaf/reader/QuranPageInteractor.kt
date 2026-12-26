@@ -1,0 +1,17 @@
+package app.quranhub.feature.mushaf.reader
+
+import app.quranhub.core.data.local.entity.Aya
+import app.quranhub.core.data.local.entity.AyaBookmark
+import app.quranhub.core.data.local.entity.BookmarkType
+import app.quranhub.core.data.local.entity.Note
+import app.quranhub.core.data.model.BookmarkModel
+
+interface QuranPageInteractor {
+    suspend fun getPageAyas(page: Int): List<Aya>
+    suspend fun getBookmarkType(ayaId: Int): BookmarkModel?
+    suspend fun insertAyaBookmark(ayaBookmark: AyaBookmark)
+    suspend fun removeBookmark(ayaId: Int)
+    suspend fun checkAyaNote(ayaId: Int): Note?
+    suspend fun getBookmarkTypes(): List<BookmarkType>
+    suspend fun insertCustomBookmark(currentAya: Aya, typeName: String, colorIndex: Int)
+}
