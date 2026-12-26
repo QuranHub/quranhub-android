@@ -44,6 +44,12 @@ private val ArabicBooks = TranslationsUiState(
     ),
 )
 
+private fun TranslationsUiState.waiting() = copy(
+    translations = translations.map {
+        if (it.downloadStatus == NetworkUtil.STATUS_DOWNLOADING) it.copy(downloadStatus = NetworkUtil.STATUS_WAITING) else it
+    }
+)
+
 class MushafTranslationsSnapshotTest {
     @get:Rule
     val paparazzi = snapshotPaparazzi()
@@ -58,6 +64,9 @@ class MushafTranslationsSnapshotTest {
     fun `translations library filtered`() = paparazzi.library(Books.copy(query = "ali"))
 
     @Test
+    fun `translations library waiting for a connection`() = paparazzi.library(Books.waiting())
+
+    @Test
     fun `translations dialog`() = paparazzi.dialog(Books)
 
     @Test
@@ -70,6 +79,9 @@ class MushafTranslationsArabicSnapshotTest {
 
     @Test
     fun `translations library in Arabic`() = paparazzi.library(ArabicBooks, rtl = true)
+
+    @Test
+    fun `translations library waiting for a connection in Arabic`() = paparazzi.library(ArabicBooks.waiting(), rtl = true)
 
     @Test
     fun `translations dialog in Arabic`() = paparazzi.dialog(ArabicBooks, rtl = true)

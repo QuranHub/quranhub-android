@@ -286,7 +286,7 @@ class TranslationsViewModelTest {
         }
 
     @Test
-    fun `starting a download offline reports DownloadFailed instead`() =
+    fun `starting a download offline reports NoInternet instead`() =
         runTest(mainDispatcherRule.dispatcher) {
             online = false
             val viewModel = createWith(remoteBooks = listOf(book("a")))
@@ -294,7 +294,7 @@ class TranslationsViewModelTest {
             viewModel.events.test {
                 viewModel.clickAction("a")
 
-                assertEquals(TranslationsEvent.DownloadFailed, awaitItem())
+                assertEquals(TranslationsEvent.NoInternet, awaitItem())
             }
             assertTrue(downloads.calls.isEmpty())
         }
@@ -307,6 +307,18 @@ class TranslationsViewModelTest {
             showDownloads(running("a", 42))
 
             assertEquals(listOf(downloading("a", 42), notDownloaded("b")), viewModel.rows())
+        }
+
+    @Test
+    fun `a download without a connection shows as waiting and can be cancelled`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createWith(remoteBooks = listOf(book("a")))
+            showDownloads(TranslationDownload("a", percent = -1, waiting = true))
+
+            viewModel.clickAction("a")
+
+            assertEquals(listOf(Row("a", NetworkUtil.STATUS_WAITING, -1)), viewModel.rows())
+            assertEquals(listOf("cancel a"), downloads.calls)
         }
 
     @Test
