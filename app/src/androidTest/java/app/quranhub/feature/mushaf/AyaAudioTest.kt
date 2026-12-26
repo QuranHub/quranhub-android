@@ -1,6 +1,7 @@
 package app.quranhub.feature.mushaf
 
 import android.app.ActivityManager
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.SystemClock
@@ -12,9 +13,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import app.quranhub.R
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.flowholder.AyaPlayback
@@ -23,6 +27,7 @@ import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.feature.mushaf.model.RepeatModel
 import app.quranhub.testutil.SeedRule
 import app.quranhub.testutil.TIMEOUT_MS
+import app.quranhub.testutil.assertScreen
 import app.quranhub.testutil.ayaAudio
 import app.quranhub.testutil.onboarded
 import app.quranhub.testutil.string
@@ -81,6 +86,42 @@ class AyaAudioTest {
         app.onNodeWithContentDescription(app.string(R.string.stop)).performClick()
 
         awaitPlayback("stopped") { it == null }
+    }
+
+    @Test
+    fun tapping_the_notification_opens_the_playing_aya_from_settings() {
+        reader.assertPage(1)
+        val firstAyaOfPage2 = RepeatModel(fromAyaId = 8, toAyaId = 8, ayaRepeatNum = 20, groupRepeatNum = 1, delayTime = 0)
+        app.activity.startService(AyaAudioService.playIntent(app.activity, 8, firstAyaOfPage2))
+        reader.openDrawer().open(R.string.settings_menu)
+        app.assertScreen("Settings")
+        val notifications = checkNotNull(app.activity.getSystemService<NotificationManager>())
+        app.waitUntil(TIMEOUT_MS) { notifications.activeNotifications.isNotEmpty() }
+
+        notifications.activeNotifications.single().notification.contentIntent.send()
+
+        reader.assertPage(2)
+        app.waitUntilExactlyOneExists(hasContentDescription(app.string(R.string.pause)), TIMEOUT_MS)
+    }
+
+    @Test
+    fun tapping_the_notification_opens_the_app_over_another_app_opened_from_it() {
+        listen()
+        val notifications = checkNotNull(app.activity.getSystemService<NotificationManager>())
+        app.waitUntil(TIMEOUT_MS) { notifications.activeNotifications.isNotEmpty() }
+        val otherApp = InstrumentationRegistry.getInstrumentation().context.packageName
+        app.activity.startActivity(
+            Intent().setClassName(otherApp, "androidx.test.core.app.InstrumentationActivityInvoker\$EmptyActivity")
+        )
+        app.waitUntil("app left", TIMEOUT_MS) { !appIsResumed() }
+
+        notifications.activeNotifications.single().notification.contentIntent.send()
+
+        app.waitUntil("app back", TIMEOUT_MS) { appIsResumed() }
+    }
+
+    private fun appIsResumed() = app.runOnUiThread {
+        ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).any { it is MainActivity }
     }
 
     @Test

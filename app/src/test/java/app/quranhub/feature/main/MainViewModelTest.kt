@@ -8,8 +8,8 @@ import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.flowholder.AyaPlayback
 import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils
 import app.quranhub.core.data.model.TopicCategory
-import app.quranhub.core.data.util.SharedPrefsUtils
 import app.quranhub.feature.main.Destination.Reader
 import app.quranhub.feature.mushaf.ui.JUZ_INDEX_TAB
 import app.quranhub.feature.mushaf.ui.SURA_INDEX_TAB

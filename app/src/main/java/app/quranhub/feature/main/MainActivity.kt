@@ -11,8 +11,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import app.quranhub.core.common.base.BaseActivity
-import app.quranhub.core.common.util.addCrashlyticsCustomKeys
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.ui.theme.QuranhubTheme
 

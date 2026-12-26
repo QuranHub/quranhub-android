@@ -8,6 +8,7 @@ import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel.MushafUiState
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.QuranPageUiState
+import app.quranhub.feature.mushaf.viewmodel.RecordingPrompt
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,13 +38,6 @@ interface AyaAudioPlayer {
     fun stop()
 }
 
-/** Opens an aya's recording, or asks to record one. */
-interface AyaRecorder {
-    fun openPlayer(ayaId: Int)
-
-    fun requestRecording(ayaId: Int)
-}
-
 /** Asks the user what to download when an aya's audio is missing. */
 interface AudioDownloadPrompt {
     fun askReciter()
@@ -59,7 +53,7 @@ class ReaderAudio(
     private val mushaf: MushafViewModel,
     private val pages: QuranPageViewModel,
     private val player: AyaAudioPlayer,
-    private val recorder: AyaRecorder,
+    private val recorder: RecordingPrompt,
     private val downloadPrompt: AudioDownloadPrompt,
     private val chosenReciterId: () -> String?,
 ) {

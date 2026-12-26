@@ -2,21 +2,21 @@ package app.quranhub.core.data.local.prefs
 
 import android.content.Context
 import androidx.core.content.edit
-import app.quranhub.core.data.Constants
 import app.quranhub.core.common.util.LocaleUtils.appLanguage
 import app.quranhub.core.common.util.QuranPageZoom
-import app.quranhub.core.data.util.SharedPrefsUtils.clearPreference
-import app.quranhub.core.data.util.SharedPrefsUtils.contains
-import app.quranhub.core.data.util.SharedPrefsUtils.getBoolean
-import app.quranhub.core.data.util.SharedPrefsUtils.getFloat
-import app.quranhub.core.data.util.SharedPrefsUtils.getInteger
-import app.quranhub.core.data.util.SharedPrefsUtils.getString
-import app.quranhub.core.data.util.SharedPrefsUtils.getStringSet
-import app.quranhub.core.data.util.SharedPrefsUtils.saveBoolean
-import app.quranhub.core.data.util.SharedPrefsUtils.saveFloat
-import app.quranhub.core.data.util.SharedPrefsUtils.saveInteger
-import app.quranhub.core.data.util.SharedPrefsUtils.saveString
-import app.quranhub.core.data.util.SharedPrefsUtils.saveStringSet
+import app.quranhub.core.data.Constants
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.clearPreference
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.contains
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.getBoolean
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.getFloat
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.getInteger
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.getString
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.getStringSet
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.saveBoolean
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.saveFloat
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.saveInteger
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.saveString
+import app.quranhub.core.data.local.prefs.SharedPrefsUtils.saveStringSet
 
 object AppPreferencesManager {
 

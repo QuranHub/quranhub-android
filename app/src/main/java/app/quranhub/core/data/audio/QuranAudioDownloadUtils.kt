@@ -1,4 +1,4 @@
-package app.quranhub.core.data.util
+package app.quranhub.core.data.audio
 
 import app.quranhub.core.data.Constants
 

@@ -1,6 +1,7 @@
 package app.quranhub.testutil
 
 import android.content.Context
+import app.quranhub.core.data.audio.QuranAudioFileUtils
 import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Aya
@@ -10,7 +11,6 @@ import app.quranhub.core.data.local.entity.QuranAudio
 import app.quranhub.core.data.local.entity.Reciter
 import app.quranhub.core.data.local.entity.ReciterRecitation
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
-import app.quranhub.core.data.util.QuranAudioFileUtils
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.ByteBuffer

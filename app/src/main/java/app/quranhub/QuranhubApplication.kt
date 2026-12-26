@@ -6,7 +6,7 @@ import android.content.res.Resources
 import android.app.Application
 import android.os.StrictMode
 import app.quranhub.core.common.image.GlideCacheFetcher
-import app.quranhub.core.common.util.LocaleUtils
+import app.quranhub.core.data.local.prefs.initAppLanguage
 import app.quranhub.core.data.service.createMessagesChannel
 import app.quranhub.core.data.service.updateLanguageTopic
 import coil3.ImageLoader
@@ -36,7 +36,7 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
             StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder(StrictMode.getThreadPolicy()).detectAll().penaltyLog().build())
             StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder(StrictMode.getVmPolicy()).detectAll().penaltyLog().build())
         }
-        LocaleUtils.initAppLanguage(this)
+        initAppLanguage(this)
 
         // Initialize App Check with the Play Integrity provider.
         // Must run before any other Firebase SDK is used.
@@ -66,7 +66,7 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
 
         // Android resets the locale for the top level resources back to the device default
         // on every application restart and configuration change.
-        LocaleUtils.initAppLanguage(this)
+        initAppLanguage(this)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
@@ -82,7 +82,7 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
             .build()
 
     override fun attachBaseContext(base: Context) {
-        super.attachBaseContext(LocaleUtils.initAppLanguage(base))
+        super.attachBaseContext(initAppLanguage(base))
     }
 
     @Volatile
@@ -92,6 +92,6 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
     override fun getResources(): Resources {
         val current = localized ?: super.getResources()
         if (current.configuration.locales[0] == Locale.getDefault()) return current
-        return LocaleUtils.initAppLanguage(baseContext).resources.also { localized = it }
+        return initAppLanguage(baseContext).resources.also { localized = it }
     }
 }

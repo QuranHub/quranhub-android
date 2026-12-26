@@ -13,6 +13,7 @@ import app.quranhub.feature.mushaf.viewmodel.FakeQuranPageInteractor
 import app.quranhub.feature.mushaf.viewmodel.MushafViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.QuranPageEvent
+import app.quranhub.feature.mushaf.viewmodel.RecordingPrompt
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
 import app.quranhub.testutil.fakeApplication
@@ -806,7 +807,7 @@ private class FakePlayer : AyaAudioPlayer {
     }
 }
 
-private class FakeRecorder : AyaRecorder {
+private class FakeRecorder : RecordingPrompt {
     val calls = mutableListOf<String>()
 
     override fun openPlayer(ayaId: Int) {

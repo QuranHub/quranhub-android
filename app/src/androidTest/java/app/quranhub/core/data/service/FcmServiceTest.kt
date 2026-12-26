@@ -10,11 +10,14 @@ import androidx.core.content.getSystemService
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.quranhub.R
+import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.feature.main.MainActivity
 import app.quranhub.feature.mushaf.ReaderRobot
+import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 import app.quranhub.testutil.SeedRule
 import app.quranhub.testutil.TIMEOUT_MS
 import app.quranhub.testutil.assertScreen
+import app.quranhub.testutil.ayaAudio
 import app.quranhub.testutil.onboarded
 import com.google.firebase.iid.FirebaseInstanceIdReceiver
 import org.junit.Assert.assertEquals
@@ -30,7 +33,10 @@ class FcmServiceTest {
     private val app = createAndroidComposeRule<MainActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(SeedRule(::onboarded)).around(app)
+    val rules: RuleChain = RuleChain.outerRule(SeedRule { context ->
+        onboarded(context)
+        ayaAudio(context, ayaIds = 1..1, seconds = 1.0)
+    }).around(app)
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val notifications = checkNotNull(context.getSystemService<NotificationManager>())
@@ -61,6 +67,24 @@ class FcmServiceTest {
     @Test
     fun tapping_a_message_closes_settings() {
         val reader = ReaderRobot(app).assertPage(1)
+        reader.openDrawer().open(R.string.settings_menu)
+        app.assertScreen("Settings")
+        receive(id = "1", title = "New recitation", body = "Listen to it now")
+        app.waitUntil(TIMEOUT_MS) { notifications.activeNotifications.isNotEmpty() }
+
+        notifications.activeNotifications.single().notification.contentIntent.send()
+
+        reader.assertPage(1)
+    }
+
+    @Test
+    fun tapping_a_message_closes_settings_after_an_aya_played() {
+        val reader = ReaderRobot(app).assertPage(1)
+        app.activity.startService(AyaAudioService.playIntent(app.activity, ayaId = 1, repeat = null))
+        app.waitUntil("playing", TIMEOUT_MS) { AudioPlaybackStateHolder.playback.value?.playing == true }
+        app.activity.stopService(Intent(app.activity, AyaAudioService::class.java))
+        app.waitUntil("stopped", TIMEOUT_MS) { AudioPlaybackStateHolder.playback.value == null }
+        app.waitUntil(TIMEOUT_MS) { notifications.activeNotifications.isEmpty() }
         reader.openDrawer().open(R.string.settings_menu)
         app.assertScreen("Settings")
         receive(id = "1", title = "New recitation", body = "Listen to it now")

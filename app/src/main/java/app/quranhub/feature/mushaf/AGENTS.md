@@ -1,6 +1,6 @@
 # Mushaf UI
 
-Quran page reader — the app's core feature. Owned by this area: page rendering, page/sura/guz2 navigation indexes, search, tafsir, bookmarks & notes, per-aya audio (playback, recording, repeat). Not owned: downloads of tafsir/translation content (see `feature/downloads`), app-wide settings, DB creation/migration (see `core/data/local/db`). Shared UI models consumed by DAOs live in `core/data/model`; playback/download signals live in `core/common/flowholder`; shared picker dialogs live in `core/ui`.
+Quran page reader — the app's core feature. Owned by this area: page rendering, page/sura/guz2 navigation indexes, search, tafsir and the translation library, bookmarks & notes, per-aya audio (playback, recording, repeat). Not owned: running the downloads of tafsir/translation books (`core/data/download`), app-wide settings, DB creation/migration (see `core/data/local/db`). Shared UI models consumed by DAOs live in `core/data/model`; playback/download signals live in `core/common/flowholder`; shared picker dialogs live in `core/ui`.
 
 ## Entry Points
 

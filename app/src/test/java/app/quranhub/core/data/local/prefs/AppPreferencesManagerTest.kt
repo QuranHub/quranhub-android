@@ -2,7 +2,6 @@ package app.quranhub.core.data.local.prefs
 
 import app.quranhub.core.common.util.QuranPageZoom
 import app.quranhub.core.data.Constants
-import app.quranhub.core.data.util.SharedPrefsUtils
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import org.junit.After
 import org.junit.Assert.assertEquals

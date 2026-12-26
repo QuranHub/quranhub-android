@@ -1,4 +1,4 @@
-package app.quranhub.core.data.util
+package app.quranhub.core.data.local.prefs
 
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import org.junit.Assert.assertEquals

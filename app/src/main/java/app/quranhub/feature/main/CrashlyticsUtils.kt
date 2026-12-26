@@ -1,4 +1,4 @@
-package app.quranhub.core.common.util
+package app.quranhub.feature.main
 
 import android.content.Context
 import android.os.Build
