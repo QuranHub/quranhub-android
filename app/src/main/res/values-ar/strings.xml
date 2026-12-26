@@ -62,7 +62,7 @@
     <string name="note_not_saved">تعذّر حفظ الملاحظة. حاول مرة أخرى.</string>
     <string name="file_not_exist">لم يتم الحصول على الملف</string>
     <string name="prev">السابق</string>
-    <string name="pause">وقف</string>
+    <string name="pause">إيقاف مؤقت</string>
 
     <string-array name="subject_name">
         <item>قصاص و حدود</item>
@@ -539,7 +539,6 @@
     <string name="downloaded_reciters_num">%d قارئ</string>
     <string name="downloaded_amount_suras">%d سور</string>
     <string name="audio_playing">تشغيل الصوتيات</string>
-    <string name="audio_playing_desc">تشغيل صوت الايه</string>
     <string name="resume">استمرار</string>
     <string name="stop">وقف</string>
 
@@ -557,6 +556,5 @@
     <string name="download_complete">تم التحميل!</string>
     <string name="wait_download">يرجى الانتظار وعدم إغلاق هذه الشاشة حتى يتم الانتهاء من التحميل</string>
     <string name="share_app_title">مشاركة رابط تحميل التطبيق</string>
-    <string name="msg_quran_audio_service_failed_to_start">حدث فشل في بدء تشغيل صوتيات القرآن</string>
     <string name="msg_notification_permission_denied">لا يمكن لتطبيق %1$s عرض الإشعارات بدون إذنك</string>
 </resources>

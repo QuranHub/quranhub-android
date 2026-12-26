@@ -530,7 +530,6 @@
     <string name="prev">Précédent</string>
     <string name="pause">Pause</string>
     <string name="audio_playing">L\'audio est en train de jouer</string>
-    <string name="audio_playing_desc">Lecture audio de l\'ayah</string>
     <string name="resume">Reprendre</string>
     <string name="stop">Arrêter</string>
     <string name="confirm_delete_title">Supprimer les fichiers audio</string>

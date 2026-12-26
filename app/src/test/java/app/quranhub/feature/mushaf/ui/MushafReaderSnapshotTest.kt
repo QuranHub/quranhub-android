@@ -108,7 +108,7 @@ class MushafReaderArabicSnapshotTest {
 
 private fun Paparazzi.reader(state: MushafUiState, rtl: Boolean = false) = themed(rtl) {
     val bitmap = javaClass.getResourceAsStream("/mushaf/hafs-224.jpg")!!.use(BitmapFactory::decodeStream)
-    MushafReaderScreen(state, showSeekbar = true, onAction = {}) {
+    MushafReaderScreen(state, showAudioPopup = false, showSeekbar = true, onAction = {}) {
         QuranPage(
             geometry = MushafPageGeometry(224, Recitation.HAFS_ID),
             painter = BitmapPainter(bitmap.asImageBitmap()),

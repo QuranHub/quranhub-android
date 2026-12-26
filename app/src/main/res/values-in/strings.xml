@@ -531,7 +531,6 @@
     <string name="prev">Sebelumnya</string>
     <string name="pause">Jeda</string>
     <string name="audio_playing">Audio sedang diputar</string>
-    <string name="audio_playing_desc">Memutar audio ayat</string>
     <string name="resume">Lanjutkan</string>
     <string name="stop">Berhenti</string>
     <string name="confirm_delete_title">Hapus file audio</string>

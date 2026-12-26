@@ -22,7 +22,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
   - `feature/main` — app shell/host: the single `MainActivity`, the Navigation 3 host + drawer, and `MainViewModel` (back stack, launch destination). It is the only package allowed to reference other features (it maps destination keys to their screens).
 - `core/` — shared code, must never import from `feature/`:
   - `core/data` — Room DBs/DAOs/entities, prefs, repositories, downloaders, audio-download + messaging services, shared Quran metadata models.
-  - `core/common` — app-wide utils, `base/` activities/services, typed flow holders (`flowholder/`: audio playback state, download-finished).
+  - `core/common` — app-wide utils, the `base/` activity, typed flow holders (`flowholder/`: audio playback state, download-finished).
   - `core/ui` — shared Compose dialogs (`dialogs/`: options list, reciter/audio-amount pickers with their ViewModels in `viewmodel/`, delete confirmation, `ScreenFractionDialog` sizing), the search field (`widget/`), the theme (`theme/`) and `util/appViewModel`.
 - Single Activity on Navigation 3: `MainViewModel` owns the back stack (Parcelable `Destination` keys in `SavedStateHandle`), `MainNavHost` shows it in a `NavDisplay` inside a Material3 `ModalNavigationDrawer`, and each feature exposes an `XxxDestination` composable taking navigation lambdas. No Fragments, no other Activities. `res/` stays flat (Android constraint).
 
@@ -116,7 +116,7 @@ JVM unit tests in `app/src/test` (CI runs them in its `unit-and-snapshot-tests` 
 - Compose UI Test (`createAndroidComposeRule<MainActivity>`) for app UI; UiAutomator only for system UI. No Espresso, no `Thread.sleep`: wait with `waitUntil…` (5 s timeout).
 - Find UI elements by text, content description or state description, as TalkBack would. Check which screen is on top with `assertScreen("Settings")`, which matches the test tag `MainNavHost` puts on each back stack entry (its destination's class name). The reader pager's `stateDescription` is the localized "Page N" (`ReaderRobot.assertPage`). Robots live in the package of the screen they drive (`feature/mushaf/ReaderRobot`, `feature/main/DrawerRobot`).
 - Test method names use snake_case: backtick names with spaces don't compile for Android below API 30.
-- Seed bookmarks and notes with `testutil/UserData.kt` (DAO calls in `runBlocking`, fine on the instrumentation thread) and read the result back from the database. What the UI draws without semantics (the aya highlight) is checked by counting pixels in `captureToImage()` (`testutil/Pixels.kt`); the fake page is `0xFFFFFFF0`.
+- Seed bookmarks, notes and downloaded aya audio (silence) with `testutil/UserData.kt` (DAO calls in `runBlocking`, fine on the instrumentation thread) and read the result back from the database. What the UI draws without semantics (the aya highlight) is checked by counting pixels in `captureToImage()` (`testutil/Pixels.kt`); the fake page is `0xFFFFFFF0`.
 - Process death: clear the activity's `viewModelStore` and then `scenario.recreate()` (`ProcessDeathTest`). A plain `recreate()` keeps the ViewModels and proves nothing about saved state. Never change device-wide settings such as "Don't keep activities" from a test.
 - Rotate with `activity.requestedOrientation`; the reader's seek bar exists only in portrait, so wait on it to know the new layout is up.
 

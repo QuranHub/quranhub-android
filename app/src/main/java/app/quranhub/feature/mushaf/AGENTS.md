@@ -4,11 +4,12 @@ Quran page reader — the app's core feature. Owned by this area: page rendering
 
 ## Entry Points
 
-- `ui/MushafReaderDestination.kt` — the reader's Nav3 destination (`ui/MushafReader.kt` route, `ui/MushafReaderScreen.kt` chrome: bars, page seekbar, tafsir panel, aya audio popup); builds `MushafViewModel` (page, zoom, night mode, bars, seekbar, tafsir panel, audio popup, repeat dialog state, first-run coach mark step, saved repeat/recorder bookkeeping), `QuranPageViewModel` (page ayas, selection, audio steps, aya actions menu and add-bookmark dialog state), `VoiceRecorderViewModel` (aya recorder and recording player) and `NoteEditorViewModel` (add/edit note dialog, shared with the notes screen), and `audio_manager/ReaderAudio` over them, and forwards user actions and ViewModel events to them. The destination itself only sends the audio service intents and shows toasts and the translations/reciter/download-amount pickers. Start here when tracing anything.
-- `audio_manager/ReaderAudio.kt` — the reader's audio decisions (play/pause, skip, stop, group repeat, missing audio, turning the page with the audio), a plain JVM-tested class talking to the service, settings, recorder and download prompts through small interfaces.
+- `ui/MushafReaderDestination.kt` — the reader's Nav3 destination (`ui/MushafReader.kt` route, `ui/MushafReaderScreen.kt` chrome: bars, page seekbar, tafsir panel, aya audio popup); builds `MushafViewModel` (page, zoom, night mode, bars, seekbar, tafsir panel, audio popup, repeat dialog state, first-run coach mark step), `QuranPageViewModel` (page ayas, selection, the first aya waiting to play, aya actions menu and add-bookmark dialog state), `VoiceRecorderViewModel` (aya recorder and recording player) and `NoteEditorViewModel` (add/edit note dialog, shared with the notes screen), and `audio_manager/ReaderAudio` over them, and forwards user actions and ViewModel events to them. The destination itself only sends the audio service intents and shows toasts and the translations/reciter/download-amount pickers. Start here when tracing anything.
+- `audio_manager/AyaAudioService.kt` — thin Media3 `MediaSessionService` around an ExoPlayer that holds one aya at a time. The reader's intents, the media notification and headset buttons all end up in `AyaPlaylist`; `SessionPlayer` routes the session's play, pause, next and previous there.
+- `audio_manager/AyaPlaylist.kt` — decides which aya plays (JVM-tested; `AyaRepeatPolicy` holds the repeat rules) and publishes it to `core/common/flowholder/AudioPlaybackStateHolder`. It goes from aya to aya by itself, so playback and repeats go on without the reader.
+- `audio_manager/ReaderAudio.kt` — the reader's side of the audio, a plain JVM-tested class: sends the user's commands to the service, and follows what plays (`follow()`: popup, highlight, page) while the audio popup is open. It never decides what plays next.
 - `ui/QuranPage.kt` — one mushaf page (image via Coil, drawn aya highlight, night inversion, zoom) and `MushafPager`, a right-to-left `HorizontalPager` where index = page - 1.
 - `geometry/MushafPageGeometry.kt` — page metrics, image scaling, aya hit-testing and highlight lines for the reader (no Android types, JVM-tested). Keep all page geometry math here.
-- `audio_manager/AyaAudioService.kt` — per-aya audio playback service; publishes playback state through `core/common/flowholder/AudioPlaybackStateHolder`.
 
 ## Architecture: MVVM (migration complete)
 
@@ -26,13 +27,13 @@ The MVP layer (presenters, view interfaces, RxJava2, EventBus) has been fully re
 | `viewmodel/` | MVVM layer (StateFlow-based ViewModels) |
 | `interactor/` | Shared data-access interfaces + `*Imp` implementations |
 | `model/` | UI models (mappers from Room entities live near their consumer) and form rules such as `AyaRepeatForm` |
-| `audio_manager/` | `AyaAudioService`, `ReaderAudio`, repeat config |
+| `audio_manager/` | `AyaAudioService`, `AyaPlaylist`, `AyaRepeatPolicy`, `ReaderAudio` |
 | `util/` | Mushaf-only helpers (`VoiceRecorder`, `RecordingPlayer`, `RecordingPlayback`, `IntentUtils`) |
 
 ## Contracts & Invariants
 
 - Data access always goes through `interactor/*` interfaces; never import `core.data.local.db` DAOs into composables.
-- Cross-component/service communication: cross-component signaling flows through typed flow holders — `core/common/flowholder/AudioPlaybackStateHolder` (playback state, and whether the audio service is alive in this process), and `core/common/flowholder/DownloadFinishedHolder` (downloader-service completion; collected with repeatOnLifecycle, no register/unregister pairs). There is no greenrobot EventBus usage in this area.
+- Cross-component/service communication: cross-component signaling flows through typed flow holders — `core/common/flowholder/AudioPlaybackStateHolder` (the aya that plays, `null` while the audio service is not running; and ayas whose audio is missing), and `core/common/flowholder/DownloadFinishedHolder` (downloader-service completion; collected with repeatOnLifecycle, no register/unregister pairs). There is no greenrobot EventBus usage in this area.
 - Async: coroutines + Flow only. RxJava and EventBus are removed from the codebase — do not reintroduce them.
 - Search/navigation depends on mushaf topology constants in `core/data/Constants` (aya counts, page mapping) — don't duplicate these.
 - Aya dialogs are Compose and render from ViewModel state (a nullable "open dialog" value); destinations only open them and handle their events. Picker dialogs (`core/ui/dialogs`, `TranslationsDialog`) open from saveable destination state and key their ViewModel per opening. The aya actions menu is a `Popup` placed at `MushafPageGeometry.actionsMenuY` in window coordinates. Recording and playback go through the `VoiceRecorder`/`RecordingPlayer` interfaces so the ViewModels stay JVM-testable.

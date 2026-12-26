@@ -164,7 +164,7 @@ private fun Screen(
         is Reader -> MushafReaderDestination(
             initPage = destination.page,
             initAyaId = destination.ayaId,
-            fromNotification = destination.fromNotification,
+            playingAya = destination.playingAya,
             drawerOpen = drawerOpen,
             navigation = ReaderNavigation(
                 onMenuClick = openDrawer,

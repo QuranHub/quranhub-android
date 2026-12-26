@@ -545,7 +545,6 @@
     <string name="prev">Previous</string>
     <string name="pause">Pause</string>
     <string name="audio_playing">Audio is playing</string>
-    <string name="audio_playing_desc">Playing aya audio</string>
     <string name="resume">Resume</string>
     <string name="stop">Stop</string>
 
@@ -568,6 +567,5 @@
 
     <string name="share_app_title">Share app download link</string>
 
-    <string name="msg_quran_audio_service_failed_to_start">Failed to start the Quran audio</string>
     <string name="msg_notification_permission_denied">%1$s can\'t show notifications without your permission</string>
 </resources>

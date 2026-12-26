@@ -8,12 +8,15 @@ import kotlinx.parcelize.Parcelize
 /** A screen on the app's back stack. */
 sealed interface Destination : Parcelable {
 
-    /** [visit] is unique per opening, so reopening the same page or aya gets a fresh reader. */
+    /**
+     * [playingAya] opens the aya the audio service plays instead.
+     * [visit] is unique per opening, so reopening the same page or aya gets a fresh reader.
+     */
     @Parcelize
     data class Reader(
         val page: Int? = null,
         val ayaId: Int? = null,
-        val fromNotification: Boolean = false,
+        val playingAya: Boolean = false,
         val visit: Int = 0,
     ) : Destination
 

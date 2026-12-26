@@ -1,71 +1,40 @@
 package app.quranhub.core.common.flowholder
 
 import androidx.annotation.VisibleForTesting
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 
-/**
- * The mushaf audio playback states, previously carried by the greenrobot
- * `AudioStateEvent` posted from [app.quranhub.feature.mushaf.audio_manager.AyaAudioService].
- */
-enum class AudioPlaybackState {
-    PLAYING,
-    PAUSED,
-    RESUMED,
-    STOPPED,
-    COMPLETED,
-    PLAY_NEXT,
-    PLAY_PREV,
-    NOT_DOWNLOADED,
-    GROUP_REPEAT_COMPLETED
-}
+/** The aya the audio service holds; [playing] also while it loads or waits to repeat. */
+data class AyaPlayback(val ayaId: Int, val playing: Boolean)
 
-/**
- * One playback-state update emitted by the audio service.
- *
- * [seq] monotonically increases per update so that repeating the same
- * [state] (e.g. a second NOT_DOWNLOADED for a missing audio file) still
- * reaches collectors, which StateFlow's conflation of equal values would
- * otherwise drop.
- */
-data class AudioPlaybackUpdate(
-    val state: AudioPlaybackState,
-    val seq: Long
-)
-
-/**
- * Typed flow holder for audio playback state — the single source of truth
- * between [app.quranhub.feature.mushaf.audio_manager.AyaAudioService] and its
- * UI consumers, replacing the former greenrobot EventBus audio stream.
- *
- * [update] is written only from the audio service's main thread; consumers
- * collect on their own lifecycle scopes.
- */
+/** What the aya audio service does, for the reader and the app shell. Only the service writes it. */
 object AudioPlaybackStateHolder {
 
-    private var seq = 0L
+    private val _playback = MutableStateFlow<AyaPlayback?>(null)
 
-    private val _state = MutableStateFlow(AudioPlaybackUpdate(AudioPlaybackState.STOPPED, seq))
-    val state: StateFlow<AudioPlaybackUpdate> = _state.asStateFlow()
+    /** Null while the service isn't running. */
+    val playback: StateFlow<AyaPlayback?> = _playback.asStateFlow()
 
-    /** True only while [app.quranhub.feature.mushaf.audio_manager.AyaAudioService] lives in this process. */
-    @Volatile
-    var serviceRunning: Boolean = false
+    private val _missingAudio = Channel<Int>(Channel.CONFLATED)
 
-    /** True only while the service in this process is playing, not paused. */
-    @Volatile
-    var audioPlaying: Boolean = false
+    /** Ids of ayas that didn't play because their audio isn't downloaded. */
+    val missingAudio: Flow<Int> = _missingAudio.receiveAsFlow()
 
-    fun update(state: AudioPlaybackState) {
-        _state.value = AudioPlaybackUpdate(state, ++seq)
+    fun update(playback: AyaPlayback?) {
+        _playback.value = playback
+    }
+
+    fun reportMissingAudio(ayaId: Int) {
+        _missingAudio.trySend(ayaId)
     }
 
     @VisibleForTesting
     fun reset() {
-        seq = 0
-        serviceRunning = false
-        audioPlaying = false
-        _state.value = AudioPlaybackUpdate(AudioPlaybackState.STOPPED, seq)
+        _playback.value = null
+        _missingAudio.tryReceive()
     }
 }

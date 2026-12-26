@@ -15,7 +15,6 @@ import app.quranhub.core.common.base.BaseActivity
 import app.quranhub.core.common.util.addCrashlyticsCustomKeys
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.ui.theme.QuranhubTheme
-import app.quranhub.feature.mushaf.audio_manager.AyaAudioService
 
 /** The app's only activity: it hosts [MainNavHost] and handles launch intents. */
 class MainActivity : BaseActivity() {
@@ -32,7 +31,6 @@ class MainActivity : BaseActivity() {
         addCrashlyticsCustomKeys(this)
         notificationPermissionDelegate = NotificationPermissionDelegate(this, viewModel)
         viewModel.start(
-            fromNotification = intent.fromNotification(),
             reopenSettings = intent.getBooleanExtra(EXTRA_REOPEN_SETTINGS, false),
             intentFlags = intent.flags,
         )
@@ -62,10 +60,8 @@ class MainActivity : BaseActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        viewModel.onNewIntent(intent.fromNotification(), intent.flags)
+        viewModel.onNewIntent(intent.flags)
     }
-
-    private fun Intent.fromNotification() = getBooleanExtra(AyaAudioService.FROM_NOTIFICATION, false)
 
     private fun applySystemBarStyle(lightTopBar: Boolean) {
         enableEdgeToEdge(

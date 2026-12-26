@@ -73,9 +73,6 @@ interface AyaDao {
     @Query("select DISTINCT (page), sura from aya ")
     suspend fun getSuraPage(): List<PageSuras>
 
-    @Query("select page from aya where id=:ayaId")
-    suspend fun getAyaPage(ayaId: Int): Int?
-
     @Query("SELECT * FROM Aya where id=(SELECT MIN(id) FROM Aya WHERE sura=:sura)")
     suspend fun getFirstAyaInSura(sura: Int): Aya?
 
