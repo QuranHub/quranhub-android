@@ -30,7 +30,7 @@ class RetryDownloadTest {
     fun `a complete download isn't tried again`() = runTest {
         val ended = retry(COMPLETE)
 
-        assertEquals(true to listOf(0L), ended to attempts)
+        assertEquals(DownloadEnd.COMPLETE to listOf(0L), ended to attempts)
     }
 
     @Test
@@ -44,7 +44,7 @@ class RetryDownloadTest {
     fun `it gives up after six attempts in a row that got nothing, waiting longer each time`() = runTest {
         val ended = retry()
 
-        assertEquals(true to listOf(0L, 10L, 30L, 60L, 100L, 150L), ended to attempts)
+        assertEquals(DownloadEnd.GAVE_UP to listOf(0L, 10L, 30L, 60L, 100L, 150L), ended to attempts)
     }
 
     @Test
@@ -58,12 +58,12 @@ class RetryDownloadTest {
     fun `without a network it stops at once, to go on later`() = runTest {
         val ended = retry(GOT_SOME, GOT_SOME, isOnline = { attempts.size < 2 })
 
-        assertEquals(false to 2, ended to attempts.size)
+        assertEquals(DownloadEnd.OFFLINE to 2, ended to attempts.size)
     }
 
     @Test
     fun `a download that completes just before the network goes is done`() = runTest {
-        assertTrue(retry(COMPLETE, isOnline = { false }))
+        assertEquals(DownloadEnd.COMPLETE, retry(COMPLETE, isOnline = { false }))
     }
 
     @Test

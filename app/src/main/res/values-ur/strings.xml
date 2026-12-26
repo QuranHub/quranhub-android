@@ -94,6 +94,7 @@
     <string name="translations_dialog_title">ترجمہ/تفسیر کی کتاب کا انتخاب کریں</string>
     <string name="error_translations_web_service">ڈاؤنلوڈ کیلئے میسر ترجمہ حاصل نہیں ہو سکا</string>
     <string name="error_download_translation">ڈاؤنلوڈ ناکام رہا</string>
+    <string name="download_notification_waiting">انٹرنیٹ کنکشن کا انتظار ہے</string>
     <string name="setting_quran_translation_lang">قرآنی ترجمے کی زبان</string>
     <string name="translation_lang_setting_dialog_title">قرآنی ترجمے کی زبان کا انتخاب کریں</string>
     <string name="translation_muyassar">المیسر</string>

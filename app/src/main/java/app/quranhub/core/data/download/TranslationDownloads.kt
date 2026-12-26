@@ -13,13 +13,18 @@ import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.util.NetworkUtil
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import java.io.IOException
 
-/** A translation book that downloads, or that [failed] to. */
-data class TranslationDownload(val bookId: String, val percent: Int, val failed: Boolean) {
+/** A translation book that downloads, is [waiting] for a connection, or [failed] to download. */
+data class TranslationDownload(
+    val bookId: String,
+    val percent: Int,
+    val failed: Boolean = false,
+    val waiting: Boolean = false,
+) {
     companion object {
         const val UNKNOWN_PERCENT = -1
     }
@@ -39,7 +44,7 @@ class TranslationDownloadJobs(private val context: Context) : TranslationDownloa
     private val workManager get() = WorkManager.getInstance(context)
 
     override val downloads: Flow<List<TranslationDownload>>
-        get() = workManager.getWorkInfosByTagFlow(TAG).map { it.mapNotNull(WorkInfo::toTranslationDownload) }.distinctUntilChanged()
+        get() = translationDownloads(workManager.getWorkInfosByTagFlow(TAG), NetworkUtil.networkAvailability(context))
 
     override fun start(book: TranslationBook) {
         val request = OneTimeWorkRequestBuilder<TranslationDownloadWorker>()
@@ -64,12 +69,17 @@ private const val NAME_PREFIX = "translation:"
 
 internal fun workName(bookId: String) = NAME_PREFIX + bookId
 
+internal fun translationDownloads(works: Flow<List<WorkInfo>>, online: Flow<Boolean>): Flow<List<TranslationDownload>> =
+    combine(works, online) { infos, isOnline -> infos.mapNotNull { it.toTranslationDownload(isOnline) } }.distinctUntilChanged()
+
 /** Null once the book is stored or its download was cancelled. */
-internal fun WorkInfo.toTranslationDownload(): TranslationDownload? {
+internal fun WorkInfo.toTranslationDownload(online: Boolean): TranslationDownload? {
     val failed = state == WorkInfo.State.FAILED
     if (state.isFinished && !failed) return null
     val bookId = tags.first { it.startsWith(NAME_PREFIX) }.removePrefix(NAME_PREFIX)
-    return TranslationDownload(bookId, TranslationDownloadWorker.percent(progress), failed)
+    // Work is also enqueued just before it starts and between two attempts.
+    val waiting = state == WorkInfo.State.ENQUEUED && !online
+    return TranslationDownload(bookId, TranslationDownloadWorker.percent(progress), failed, waiting)
 }
 
 class TranslationDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

@@ -449,7 +449,7 @@
     <string name="suras">السُور</string>
     <string name="translations_dialog_title">اختر كتاب التفسير/الترجمة</string>
     <string name="error_translations_web_service">حدث فشل في تحميل التراجم المتاحة للتنزيل!</string>
-    <string name="error_download_translation">فشل تحميل الترجمة/التفسير!</string>
+    <string name="error_download_translation">فشل التحميل!</string>
     <string name="setting_quran_translation_lang">لغة ترجمة/تفسير القرآن.</string>
     <string name="translation_lang_setting_dialog_title">اختر لغة ترجمة/تفسير القرآن</string>
     <string name="translation_muyassar">المُيسّر</string>

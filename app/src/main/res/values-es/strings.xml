@@ -94,6 +94,7 @@
     <string name="translations_dialog_title">Elegir traducción /libro de tafseer </string>
     <string name="error_translations_web_service">Error al obtener las traducciones disponibles para descargar!</string>
     <string name="error_download_translation">¡Descarga fallida!</string>
+    <string name="download_notification_waiting">Esperando conexión a internet</string>
     <string name="setting_quran_translation_lang">Idioma de traducción del Corán</string>
     <string name="translation_lang_setting_dialog_title">Elegir el idioma de la traducción del Corán</string>
     <string name="translation_muyassar">Al-Muyassar</string>
