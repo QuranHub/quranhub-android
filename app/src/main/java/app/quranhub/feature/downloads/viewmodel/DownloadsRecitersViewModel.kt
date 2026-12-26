@@ -17,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import app.quranhub.feature.downloads.model.DisplayableDownload
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 class DownloadsRecitersViewModel @JvmOverloads constructor(
@@ -75,7 +74,7 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
         return displayableDownloadsList
     }
 
-    private fun retrieveLocalReciters(): List<Reciter> {
+    private suspend fun retrieveLocalReciters(): List<Reciter> {
         return store.recitersForRecitation(recitationId)
     }
 
@@ -98,11 +97,8 @@ class DownloadsRecitersViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             try {
                 val reciter = reciters[position]
-                // Room's blocking DAO calls throw on the main thread.
-                withContext(workDispatcher) {
-                    if (store.reciterById(reciter.id) == null) {
-                        store.insertReciter(reciter)
-                    }
+                if (store.reciterById(reciter.id) == null) {
+                    store.insertReciter(reciter)
                 }
                 audioDownloads.registerReciterRecitation(recitationId, reciter.id)
                 emitEvent(

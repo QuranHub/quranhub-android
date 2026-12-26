@@ -19,8 +19,8 @@ import org.junit.Test
 class QuranPageInteractorImpTest {
 
     private val bookmarkDao = FakeBookmarkDao().apply {
-        insertBookmarkType(BookmarkType(Constants.BookmarkType.FAVORITE, "Favorite", colorIndex = 0))
-        insertBookmarkType(BookmarkType(Constants.BookmarkType.MEMORIZE, "Memorize", colorIndex = 3))
+        types[Constants.BookmarkType.FAVORITE] = BookmarkType(Constants.BookmarkType.FAVORITE, "Favorite", colorIndex = 0)
+        types[Constants.BookmarkType.MEMORIZE] = BookmarkType(Constants.BookmarkType.MEMORIZE, "Memorize", colorIndex = 3)
     }
     private val interactor = QuranPageInteractorImp(
         fakeApplication(),

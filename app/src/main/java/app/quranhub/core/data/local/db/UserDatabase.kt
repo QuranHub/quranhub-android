@@ -12,7 +12,6 @@ import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.dao.BookmarkDao
 import app.quranhub.core.data.local.dao.NoteDao
 import app.quranhub.core.data.local.dao.QuranAudioDao
-import app.quranhub.core.data.local.dao.RecitationDao
 import app.quranhub.core.data.local.dao.ReciterDao
 import app.quranhub.core.data.local.dao.ReciterRecitationDao
 import app.quranhub.core.data.local.dao.TranslationBookDao
@@ -41,12 +40,9 @@ abstract class UserDatabase : RoomDatabase() {
 
     abstract val bookmarkDao: BookmarkDao
 
-
     abstract val translationBookDao: TranslationBookDao
 
     abstract val noteDao: NoteDao
-
-    abstract val recitationDao: RecitationDao
 
     abstract val reciterDao: ReciterDao
 
@@ -55,8 +51,6 @@ abstract class UserDatabase : RoomDatabase() {
     abstract val quranAudioDao: QuranAudioDao
 
     companion object {
-        private val TAG = UserDatabase::class.java.simpleName
-
         private const val DATABASE_NAME = "user.db"
 
         @Volatile

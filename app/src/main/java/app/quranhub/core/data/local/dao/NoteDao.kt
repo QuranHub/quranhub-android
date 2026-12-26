@@ -12,11 +12,11 @@ interface NoteDao {
     suspend fun getAllNotes(): List<Note>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertNote(note: Note)
+    suspend fun insertNote(note: Note)
 
     @Query("select * from note where ayaId=:ayaId")
     suspend fun getAyaNote(ayaId: Int): Note?
 
     @Query("delete from note where ayaId=:ayaId")
-    fun deleteNote(ayaId: Int)
+    suspend fun deleteNote(ayaId: Int)
 }

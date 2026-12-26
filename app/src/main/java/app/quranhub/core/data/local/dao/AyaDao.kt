@@ -11,15 +11,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AyaDao {
-
-    @Query("SELECT * FROM Aya")
-    fun getAll(): List<Aya?>?
-
-    @Query("SELECT * FROM Aya WHERE id IN (:ayaIds)")
-    fun getAllByIds(vararg ayaIds: Int): List<Aya?>?
-
     @Query("SELECT * FROM Aya WHERE id=:ayaId")
-    fun findAyaById(ayaId: Int): Aya?
+    suspend fun findAyaById(ayaId: Int): Aya?
 
     @Query("SELECT * FROM Aya WHERE page=:pageNum")
     suspend fun getAllInPage(pageNum: Int): List<Aya>
@@ -27,19 +20,16 @@ interface AyaDao {
     @Query("select text, tafseer, pure_text from aya WHERE sura=:suraNumber")
     fun getPageTafseers(suraNumber: Int): Flow<List<TafseerModel>>
 
-    @Query("SELECT * FROM Aya WHERE page=:pageNum LIMIT 1")
-    fun getFirstAyaInPage(pageNum: Int): Aya?
-
     @Query("SELECT id, sura, pure_text, text, page, sura_aya, juz FROM Aya WHERE id IN (select aya from AyaQuranSubject where subject=:categoryId)")
     suspend fun getCategoryAyas(categoryId: Int): List<SearchModel>
 
-    @Query("SELECT id, sura, pure_text, page, sura_aya, juz FROM Aya WHERE pure_text like '%' || :input || '%'")
+    @Query("SELECT id, sura, pure_text, text, page, sura_aya, juz FROM Aya WHERE pure_text like '%' || :input || '%'")
     suspend fun getSimpleSearchResult(input: String?): List<SearchModel>
 
-    @Query("SELECT id, sura, pure_text, page, sura_aya, juz FROM Aya WHERE pure_text like '%' || :input || '%' and sura=:suraNumber")
+    @Query("SELECT id, sura, pure_text, text, page, sura_aya, juz FROM Aya WHERE pure_text like '%' || :input || '%' and sura=:suraNumber")
     suspend fun getSuraSearchResult(input: String?, suraNumber: Int): List<SearchModel>
 
-    @Query("SELECT id, sura, pure_text, page, sura_aya, juz FROM Aya WHERE pure_text like '%' || :input || '%' and juz=:juzNumber")
+    @Query("SELECT id, sura, pure_text, text, page, sura_aya, juz FROM Aya WHERE pure_text like '%' || :input || '%' and juz=:juzNumber")
     suspend fun getJuzSearchResult(input: String?, juzNumber: Int): List<SearchModel>
 
     @Query("SELECT distinct sura FROM Aya where juz=:juz ")
@@ -87,8 +77,8 @@ interface AyaDao {
     suspend fun getAyaPage(ayaId: Int): Int?
 
     @Query("SELECT * FROM Aya where id=(SELECT MIN(id) FROM Aya WHERE sura=:sura)")
-    fun getFirstAyaInSura(sura: Int): Aya?
+    suspend fun getFirstAyaInSura(sura: Int): Aya?
 
     @Query("SELECT * FROM Aya where id=(SELECT MAX(id) FROM Aya WHERE sura=:sura)")
-    fun getLastAyaInSura(sura: Int): Aya?
+    suspend fun getLastAyaInSura(sura: Int): Aya?
 }

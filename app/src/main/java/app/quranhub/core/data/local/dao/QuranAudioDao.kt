@@ -1,7 +1,6 @@
 package app.quranhub.core.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -10,38 +9,21 @@ import app.quranhub.core.data.local.entity.QuranAudio
 
 @Dao
 interface QuranAudioDao {
-    @Query("SELECT * FROM QuranAudio where id IN (:quranAudioIds) ORDER BY aya_id")
-    fun getAllByIds(quranAudioIds: IntArray?): List<QuranAudio?>?
-
-    @Query("SELECT * FROM QuranAudio Where id=:quranAudioId")
-    fun getById(quranAudioId: Int): QuranAudio?
-
     @Query(
-        "SELECT * FROM QuranAudio as q JOIN ReciterRecitation as sr " +
+        "SELECT q.* FROM QuranAudio as q JOIN ReciterRecitation as sr " +
                 "ON q.sheikh_recitation_id=sr.id WHERE recitation_id=:recitationId " +
                 "AND reciter_id=:reciterId AND sura=:suraId"
     )
-    fun getForSura(recitationId: Int, reciterId: String?, suraId: Int): List<QuranAudio?>
+    suspend fun getForSura(recitationId: Int, reciterId: String?, suraId: Int): List<QuranAudio>
 
     @Insert
-    fun insert(quranAudio: QuranAudio)
-
-    @Insert
-    fun insertAll(quranAudios: Array<QuranAudio>)
-
-    @Delete
-    fun delete(quranAudio: QuranAudio)
-
-    @Delete
-    fun deleteAll(quranAudios: Array<QuranAudio>)
+    suspend fun insert(vararg quranAudios: QuranAudio)
 
     @Query(
-        "DELETE FROM QuranAudio WHERE (sheikh_recitation_id = " +
-                "(SELECT sheikh_recitation_id FROM QuranAudio as q JOIN ReciterRecitation as sr " +
-                "ON q.sheikh_recitation_id=sr.id WHERE recitation_id=:recitationId AND " +
-                "reciter_id=:reciterId) AND sura=:suraId)"
+        "DELETE FROM QuranAudio WHERE sura=:suraId AND sheikh_recitation_id=" +
+                "(SELECT id FROM ReciterRecitation WHERE recitation_id=:recitationId AND reciter_id=:reciterId)"
     )
-    fun deleteForSura(recitationId: Int, reciterId: String?, suraId: Int)
+    suspend fun deleteForSura(recitationId: Int, reciterId: String?, suraId: Int)
 
     @Query(
         "SELECT QuranAudio.file_path from QuranAudio join ReciterRecitation " +
@@ -56,8 +38,8 @@ interface QuranAudioDao {
     suspend fun getAyaRecorderPath(ayaId: Int, recitation: Int): String?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertAyaRecorder(recorder: AyaRecorder)
+    suspend fun insertAyaRecorder(recorder: AyaRecorder)
 
     @Query("delete from AyaRecorder where ayaId=:ayaId and recitation=:recitation")
-    fun deleteAyaVoiceRecorder(ayaId: Int, recitation: Int)
+    suspend fun deleteAyaVoiceRecorder(ayaId: Int, recitation: Int)
 }

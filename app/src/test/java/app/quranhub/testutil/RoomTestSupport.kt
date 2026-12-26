@@ -1,6 +1,8 @@
 package app.quranhub.testutil
 
 import androidx.room.Room
+import androidx.room.execSQL
+import androidx.room.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Aya
@@ -26,6 +28,11 @@ class InMemoryUserDatabaseRule : ExternalResource() {
 
     override fun after() {
         db.close()
+    }
+
+    /** Production seeds these rows in raw SQL, so no DAO inserts them. */
+    suspend fun insertRecitations() = db.useWriterConnection {
+        it.execSQL("INSERT INTO Recitation VALUES (1, 'Hafs'), (2, 'Warsh')")
     }
 }
 

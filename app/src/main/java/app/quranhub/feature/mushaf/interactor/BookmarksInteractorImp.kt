@@ -8,8 +8,6 @@ import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.AyaBookmark
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.model.HizbQuarterDataModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 class BookmarksInteractorImp @JvmOverloads constructor(
     context: Context,
@@ -32,14 +30,10 @@ class BookmarksInteractorImp @JvmOverloads constructor(
     }
 
     override suspend fun deleteBookmark(bookmarkId: Int) {
-        withContext(Dispatchers.IO) {
-            bookmarkDao.deleteAyaBookmark(bookmarkId)
-        }
+        bookmarkDao.deleteAyaBookmark(bookmarkId)
     }
 
     override suspend fun changeBookmarkType(bookmarkId: Int, bookmarkTypeId: Int) {
-        withContext(Dispatchers.IO) {
-            bookmarkDao.changeAyaBookmarkType(bookmarkId, bookmarkTypeId)
-        }
+        bookmarkDao.changeAyaBookmarkType(bookmarkId, bookmarkTypeId)
     }
 }

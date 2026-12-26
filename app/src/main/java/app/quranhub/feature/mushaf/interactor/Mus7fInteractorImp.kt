@@ -32,18 +32,13 @@ class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
     }
 
     override suspend fun getPageInfo(currentPage: Int): QuranPageInfo? =
-        withContext(Dispatchers.IO) {
-            mushafDatabase.suraDao.getQuranPageInfo(currentPage)
-        }
+        mushafDatabase.suraDao.getQuranPageInfo(currentPage)
 
-    override suspend fun getAyaTafseer(ayaId: Int): String? = withContext(Dispatchers.IO) {
+    override suspend fun getAyaTafseer(ayaId: Int): String? =
         translationDatabase?.translationDao?.findByIndex(ayaId)
-    }
 
     override suspend fun getTafseerBook(currentTafsserId: String): TranslationBook? =
-        withContext(Dispatchers.IO) {
-            userDatabase.translationBookDao.findById(currentTafsserId)
-        }
+        userDatabase.translationBookDao.findById(currentTafsserId)
 
     override suspend fun getPageSuras(): ArrayList<ArrayList<Int>> =
         withContext(Dispatchers.IO) {
@@ -72,25 +67,19 @@ class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
         }
 
     override suspend fun getSuraNumofVerses(): ArrayList<SuraVersesNumber> =
-        withContext(Dispatchers.IO) {
-            ArrayList(mushafDatabase.suraDao.getSuraVersesNumber())
-        }
+        ArrayList(mushafDatabase.suraDao.getSuraVersesNumber())
 
-    override suspend fun getFromAyaPage(fromAya: Int): Int? = withContext(Dispatchers.IO) {
+    override suspend fun getFromAyaPage(fromAya: Int): Int? =
         mushafDatabase.ayaDao.getAyaPage(fromAya)
-    }
 
-    override suspend fun checkAyaHasRecorder(id: Int): String? = withContext(Dispatchers.IO) {
+    override suspend fun checkAyaHasRecorder(id: Int): String? {
         val recitation = AppPreferencesManager.getRecitationSetting(context)
-        userDatabase.quranAudioDao.getAyaRecorderPath(id, recitation)
+        return userDatabase.quranAudioDao.getAyaRecorderPath(id, recitation)
     }
 
     override suspend fun saveRecorderPath(ayaId: Int, recorderPath: String) {
-        withContext(Dispatchers.IO) {
-            val recitation = AppPreferencesManager.getRecitationSetting(context)
-            val ayaRecorder = AyaRecorder(ayaId, recitation, recorderPath)
-            userDatabase.quranAudioDao.insertAyaRecorder(ayaRecorder)
-        }
+        val recitation = AppPreferencesManager.getRecitationSetting(context)
+        userDatabase.quranAudioDao.insertAyaRecorder(AyaRecorder(ayaId, recitation, recorderPath))
     }
 
     override suspend fun deleteAyaVoiceRecorder(ayaId: Int) {
@@ -101,9 +90,8 @@ class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
         }
     }
 
-    override suspend fun getAya(currentAyaId: Int): Aya? = withContext(Dispatchers.IO) {
+    override suspend fun getAya(currentAyaId: Int): Aya? =
         mushafDatabase.ayaDao.findAyaById(currentAyaId)
-    }
 
     private fun deleteRecorderLocally(ayaId: Int, recitation: Int) {
         val file = File(
@@ -113,9 +101,5 @@ class Mus7fInteractorImp(context: Context) : Mus7fInteractor {
         if (file.exists()) {
             file.delete()
         }
-    }
-
-    companion object {
-        private const val TAG = "Mus7fInteractorImp"
     }
 }

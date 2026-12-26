@@ -11,7 +11,7 @@ import app.quranhub.core.data.local.entity.AyaBookmark
 import app.quranhub.core.data.local.entity.BookmarkType
 import app.quranhub.core.data.local.entity.Note
 import app.quranhub.core.data.model.BookmarkModel
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 class QuranPageInteractorImp @JvmOverloads constructor(
@@ -30,21 +30,15 @@ class QuranPageInteractorImp @JvmOverloads constructor(
     }
 
     override suspend fun insertAyaBookmark(ayaBookmark: AyaBookmark) {
-        withContext(Dispatchers.IO) {
-            bookmarkDao.insertAyaBookmark(ayaBookmark)
-        }
+        bookmarkDao.insertAyaBookmark(ayaBookmark)
     }
 
     override suspend fun removeBookmark(ayaId: Int) {
-        withContext(Dispatchers.IO) {
-            bookmarkDao.deleteAyaBookmark(ayaId)
-        }
+        bookmarkDao.deleteAyaBookmark(ayaId)
     }
 
     override suspend fun addNote(note: Note) {
-        withContext(Dispatchers.IO) {
-            noteDao.insertNote(note)
-        }
+        noteDao.insertNote(note)
     }
 
     override suspend fun checkAyaNote(ayaId: Int): Note? {
@@ -55,12 +49,11 @@ class QuranPageInteractorImp @JvmOverloads constructor(
         return bookmarkDao.getAllBookmarkTypes()
     }
 
-    override suspend fun insertCustomBookmark(currentAya: Aya, type: BookmarkType) {
-        withContext(Dispatchers.IO) {
-            bookmarkDao.insertBookmarkType(type)
-            bookmarkDao.insertAyaBookmark(
-                AyaBookmark(currentAya.id, type.typeId, currentAya)
-            )
-        }
+    // Leaving the reader must not save the type without its bookmark.
+    override suspend fun insertCustomBookmark(currentAya: Aya, type: BookmarkType) = withContext(NonCancellable) {
+        bookmarkDao.insertBookmarkType(type)
+        bookmarkDao.insertAyaBookmark(
+            AyaBookmark(currentAya.id, type.typeId, currentAya)
+        )
     }
 }

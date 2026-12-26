@@ -23,7 +23,7 @@ import timber.log.Timber
 class SettingsViewModel @JvmOverloads constructor(
     application: Application,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val reciterNameLookup: (reciterId: String) -> String? = { reciterId ->
+    private val reciterNameLookup: suspend (reciterId: String) -> String? = { reciterId ->
         UserDatabase.getInstance(application).reciterDao.getById(reciterId)?.name
     }
 ) : AndroidViewModel(application) {

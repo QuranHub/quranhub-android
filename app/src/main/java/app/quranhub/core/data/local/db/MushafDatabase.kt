@@ -6,10 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.quranhub.core.data.local.dao.AyaDao
-import app.quranhub.core.data.local.dao.AyaQuranSubjectDao
 import app.quranhub.core.data.local.dao.HizbQuarterDao
-import app.quranhub.core.data.local.dao.JuzDao
-import app.quranhub.core.data.local.dao.QuranSubjectCategoryDao
 import app.quranhub.core.data.local.dao.QuranSubjectDao
 import app.quranhub.core.data.local.dao.SuraDao
 import app.quranhub.core.data.local.entity.Aya
@@ -35,15 +32,9 @@ abstract class MushafDatabase : RoomDatabase() {
 
     abstract val hizbQuarterDao: HizbQuarterDao
 
-    abstract val juzDao: JuzDao
-
     abstract val suraDao: SuraDao
 
-    abstract val quranSubjectCategoryDao: QuranSubjectCategoryDao
-
     abstract val quranSubjectDao: QuranSubjectDao
-
-    abstract val ayaQuranSubjectDao: AyaQuranSubjectDao
 
     companion object {
 

@@ -184,7 +184,7 @@ class UserDatabaseMigrationTest {
                 TranslationBook("en1", "Sahih", "Author", "en", "/files/en1", "en1.db", 2, 100),
                 db.translationBookDao.findById("en1")
             )
-            assertEquals("/audio/2/5.mp3", db.quranAudioDao.getById(1)!!.filePath)
+            assertEquals("/audio/2/5.mp3", db.quranAudioDao.getAyaAudioPath(ayaId = 12, recitation = 1, sheikh = "husary"))
             assertEquals("/rec/aya.3gp", db.quranAudioDao.getAyaRecorderPath(7, 1))
             assertEquals(3, db.bookmarkDao.getBookmarkType(7)!!.colorIndex)
         } finally {

@@ -4,30 +4,29 @@ import android.content.Context
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
 
 object QuranAudioDeleteUtils {
 
+    // Leaving the screen must not stop a delete between removing the files and their rows.
+    private val filesAndRows = Dispatchers.IO + NonCancellable
+
     suspend fun deleteRecitationAudio(context: Context, recitationId: Int) {
-        withContext(Dispatchers.IO) {
+        withContext(filesAndRows) {
 
             // 1. delete from file system recitation folder with all of its contents
             val recitationDirPath = QuranAudioFileUtils.getLocalDirPath(context, recitationId)
             if (recitationDirPath != null) {
                 val dir = File(recitationDirPath)
                 if (dir.exists()) {
-                    deleteRecursive(dir)
+                    dir.deleteRecursively()
                 }
             }
 
             // 2. delete from DB
-            val userDatabase = UserDatabase.getInstance(context)
-            val reciters = userDatabase.reciterRecitationDao
-                .getRecitersForRecitation(recitationId)
-            reciters?.filterNotNull()?.let {
-                userDatabase.reciterDao.deleteAll(it.toTypedArray())
-            }
+            UserDatabase.getInstance(context).reciterRecitationDao.deleteForRecitation(recitationId)
 
             // 3. delete reciter preference if same recitation
             val recitationIdPreference = AppPreferencesManager.getRecitationSetting(context)
@@ -42,7 +41,7 @@ object QuranAudioDeleteUtils {
         recitationId: Int,
         reciterId: String
     ) {
-        withContext(Dispatchers.IO) {
+        withContext(filesAndRows) {
 
             // 1. delete from file system the reciter folder for this recitation with all of its contents
             val reciterDirPath = QuranAudioFileUtils.getLocalDirPath(
@@ -51,7 +50,7 @@ object QuranAudioDeleteUtils {
             if (reciterDirPath != null) {
                 val dir = File(reciterDirPath)
                 if (dir.exists()) {
-                    deleteRecursive(dir)
+                    dir.deleteRecursively()
                 }
             }
 
@@ -68,23 +67,18 @@ object QuranAudioDeleteUtils {
         reciterId: String,
         suraId: Int
     ) {
-        withContext(Dispatchers.IO) {
+        withContext(filesAndRows) {
             val userDatabase = UserDatabase.getInstance(context)
 
             // 1. delete from file system the reciter folder for this recitation with all of its contents
             val quranAudios = userDatabase.quranAudioDao
                 .getForSura(recitationId, reciterId, suraId)
             for (q in quranAudios) {
-                q?.let {
-                    // Same behaviour as the recitation/reciter deletes: if storage is
-                    // unavailable the files can't be reached, so only the DB rows are removed.
-                    val audioFilePath = QuranAudioFileUtils.getAbsolutePath(context, it.filePath)
-                    if (audioFilePath != null) {
-                        val audioFile = File(audioFilePath)
-                        if (audioFile.exists()) {
-                            audioFile.delete()
-                        }
-                    }
+                // Same behaviour as the recitation/reciter deletes: if storage is
+                // unavailable the files can't be reached, so only the DB rows are removed.
+                val audioFilePath = QuranAudioFileUtils.getAbsolutePath(context, q.filePath)
+                if (audioFilePath != null) {
+                    File(audioFilePath).delete()
                 }
             }
 
@@ -93,10 +87,5 @@ object QuranAudioDeleteUtils {
                 recitationId, reciterId, suraId
             )
         }
-    }
-
-    private fun deleteRecursive(dir: File) {
-        if (dir.isDirectory) for (child in dir.listFiles()) deleteRecursive(child)
-        dir.delete()
     }
 }

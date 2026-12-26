@@ -1,6 +1,5 @@
 package app.quranhub.core.data.local.dao
 
-import androidx.lifecycle.LiveData
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -11,12 +10,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TranslationBookDao {
-    @Query("SELECT * FROM TranslationBook")
-    fun getAll(): LiveData<List<TranslationBook?>?>?
-
-    @Query("SELECT * FROM TranslationBook WHERE id IN(:ids)")
-    fun getAllByIds(vararg ids: Int): LiveData<List<TranslationBook?>?>?
-
     @Query("SELECT * FROM TranslationBook WHERE language=:langCode")
     fun getByLanguage(langCode: String?): Flow<List<TranslationBook>>
 
@@ -24,11 +17,8 @@ interface TranslationBookDao {
     suspend fun findById(id: String?): TranslationBook?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(translationBook: TranslationBook)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertAll(vararg translationBooks: TranslationBook)
+    suspend fun insert(translationBook: TranslationBook)
 
     @Delete
-    fun delete(translationBook: TranslationBook)
+    suspend fun delete(translationBook: TranslationBook)
 }
