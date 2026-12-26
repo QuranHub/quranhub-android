@@ -34,6 +34,7 @@ import timber.log.Timber
 class TranslationsViewModel @JvmOverloads constructor(
     application: Application,
     private val languageCode: String?,
+    private val savedState: SavedStateHandle,
     private val translationsRepository: RemoteTranslationBooks = TranslationsRepository(),
     private val translationsInteractor: TranslationsInteractor =
         TranslationsInteractorImp(application),
@@ -41,7 +42,6 @@ class TranslationsViewModel @JvmOverloads constructor(
         TranslationBookDownloaderFactory { book, callback ->
             TranslationDownloader(book, application, callback)
         },
-    private val savedState: SavedStateHandle = SavedStateHandle()
 ) : AndroidViewModel(application) {
 
     sealed interface TranslationsEvent {

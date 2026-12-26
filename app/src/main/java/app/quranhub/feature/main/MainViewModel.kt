@@ -27,9 +27,9 @@ import kotlinx.coroutines.flow.stateIn
  * reader. Downloads opens over the current screen, and a reader opened from search or a topic
  * keeps that screen beneath it.
  */
-class MainViewModel @JvmOverloads constructor(
+class MainViewModel(
     application: Application,
-    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val savedStateHandle: SavedStateHandle,
 ) : AndroidViewModel(application) {
 
     private val context get() = getApplication<Application>()

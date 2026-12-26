@@ -2,6 +2,7 @@ package app.quranhub.feature.mushaf.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.quranhub.R
 import app.quranhub.core.data.local.entity.AyaBookmark
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 
 class BookmarksViewModel @JvmOverloads constructor(
     application: Application,
+    private val savedState: SavedStateHandle,
     private val bookmarksInteractor: BookmarksInteractor = BookmarksInteractorImp(application)
 ) : AndroidViewModel(application) {
 
@@ -53,7 +55,12 @@ class BookmarksViewModel @JvmOverloads constructor(
 
     private val context: Application = application
 
-    private val _uiState = MutableStateFlow(BookmarksUiState())
+    private val _uiState = MutableStateFlow(
+        BookmarksUiState(
+            searchQuery = savedState[KEY_QUERY] ?: "",
+            filterType = savedState[KEY_FILTER_TYPE] ?: ALL_BOOKMARK_FILTER,
+        )
+    )
     val uiState: StateFlow<BookmarksUiState> = _uiState.asStateFlow()
 
     private val _bookmarksEvents = Channel<BookmarksEvent>(Channel.BUFFERED)
@@ -120,6 +127,7 @@ class BookmarksViewModel @JvmOverloads constructor(
     }
 
     fun onSearchQueryChanged(query: String) {
+        savedState[KEY_QUERY] = query
         _uiState.update { it.copy(searchQuery = query) }
     }
 
@@ -146,6 +154,7 @@ class BookmarksViewModel @JvmOverloads constructor(
     }
 
     fun onFilterTypeSelected(filterType: Int) {
+        savedState[KEY_FILTER_TYPE] = filterType
         _uiState.update { it.copy(filterType = filterType) }
     }
 
@@ -182,5 +191,7 @@ class BookmarksViewModel @JvmOverloads constructor(
 
     companion object {
         const val ALL_BOOKMARK_FILTER = 0
+        private const val KEY_QUERY = "query"
+        private const val KEY_FILTER_TYPE = "filter_type"
     }
 }

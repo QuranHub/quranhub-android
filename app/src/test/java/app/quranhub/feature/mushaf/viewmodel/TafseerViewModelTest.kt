@@ -36,6 +36,8 @@ class TafseerViewModelTest {
     private val interactor = FakeTafseerInteractor()
     private val savedState = SavedStateHandle()
 
+    private fun restoredState() = SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) })
+
     private fun ayaTafseer(sura: Int, aya: Int) =
         TafseerModel(text = "aya $sura:$aya", tafseer = "default $sura:$aya", pureText = "pure $sura:$aya")
 
@@ -634,8 +636,7 @@ class TafseerViewModelTest {
         createViewModel().onSuraSelected(4, "Sura 4")
         runCurrent()
         interactor.callLog.clear()
-        val restoredState = SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) })
-        val restored = TafseerViewModel(application, restoredState, interactor)
+        val restored = TafseerViewModel(application, restoredState(), interactor)
 
         restored.startOn(3)
         runCurrent()
@@ -644,11 +645,33 @@ class TafseerViewModelTest {
     }
 
     @Test
+    fun `a sura restored after process death opens on its first aya`() = runTest(mainDispatcherRule.dispatcher) {
+        createViewModel().onSuraSelected(4, "Sura 4")
+        val restored = TafseerViewModel(application, restoredState(), interactor)
+
+        restored.startOn(3, aya = 2)
+
+        assertEquals(1, restored.uiState.value.ayaNumber)
+    }
+
+    @Test
+    fun `starting after process death restores the picked book`() = runTest(mainDispatcherRule.dispatcher) {
+        selectBookInPrefs()
+        seedSura(3)
+        createViewModel().onBookSelected("new.db", "book-2", "New book")
+        val restored = TafseerViewModel(application, restoredState(), interactor)
+
+        restored.start("Sura 3", 3, 1, "book.db", "Book")
+        runCurrent()
+
+        assertEquals("New book" to true, restored.uiState.value.bookName to ("init:new.db" in interactor.callLog))
+    }
+
+    @Test
     fun `the query is restored after process death`() = runTest(mainDispatcherRule.dispatcher) {
         createViewModel().onQueryChange("mercy")
 
-        val restoredState = SavedStateHandle(mapOf("query" to savedState["query"]))
-        val restored = TafseerViewModel(application, restoredState, interactor)
+        val restored = TafseerViewModel(application, restoredState(), interactor)
 
         assertEquals("mercy", restored.uiState.value.query)
     }
@@ -781,6 +804,13 @@ class TafseerViewModelTest {
     @Test
     fun `an opening aya past the last item scrolls to the top`() {
         assertEquals(0, TafseerUiState(loading = false, tafseerItems = items, ayaNumber = 7).scrollIndex)
+    }
+
+    @Test
+    fun `nothing is scrolled to while a search hides part of the list`() {
+        val state = TafseerUiState(loading = false, tafseerItems = items, ayaNumber = 2, query = "a")
+
+        assertNull(state.scrollIndex)
     }
 
     @Test

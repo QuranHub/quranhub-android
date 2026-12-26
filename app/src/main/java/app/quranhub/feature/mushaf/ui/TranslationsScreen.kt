@@ -107,7 +107,7 @@ fun TranslationsDialog(
     // Keyed per opening: each opening starts fresh, and rotation keeps it.
     val opening = rememberSaveable { UUID.randomUUID().toString() }
     val viewModel = viewModel(key = "TranslationsDialog:$opening") {
-        TranslationsViewModel(application, languageCode, savedState = createSavedStateHandle())
+        TranslationsViewModel(application, languageCode, createSavedStateHandle())
     }
     ScreenFractionDialog(onDismiss, StandardDialogSize) {
         TranslationsDialogRoute(viewModel, onTranslationSelected)

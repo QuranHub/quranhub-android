@@ -62,7 +62,7 @@ class QuranPageViewModelTest {
     private fun TestScope.createViewModel(
         savedState: SavedStateHandle = SavedStateHandle(),
     ): QuranPageViewModel {
-        val viewModel = QuranPageViewModel(application, interactor, savedState)
+        val viewModel = QuranPageViewModel(application, savedState, interactor)
         runCurrent()
         return viewModel
     }

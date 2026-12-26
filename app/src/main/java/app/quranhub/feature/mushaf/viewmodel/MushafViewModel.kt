@@ -31,13 +31,9 @@ import timber.log.Timber
 
 class MushafViewModel @JvmOverloads constructor(
     application: Application,
+    private val savedStateHandle: SavedStateHandle,
     private val interactor: Mus7fInteractor = Mus7fInteractorImp(application),
-    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : AndroidViewModel(application) {
-
-    // SavedStateViewModelFactory needs this exact signature, or a VM made by it starts on page 1.
-    constructor(application: Application, savedStateHandle: SavedStateHandle) :
-        this(application, Mus7fInteractorImp(application), savedStateHandle)
 
     sealed interface MushafEvent {
         data class OpenTafseerScreen(

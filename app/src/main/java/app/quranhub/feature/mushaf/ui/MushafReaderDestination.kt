@@ -87,9 +87,9 @@ fun MushafReaderDestination(
         if (initPage != null) savedState[MushafViewModel.ARG_INIT_PAGE] = initPage
         MushafViewModel(it, savedState)
     }
-    val pageViewModel = appViewModel { QuranPageViewModel(it, savedStateHandle = createSavedStateHandle()) }
+    val pageViewModel = appViewModel { QuranPageViewModel(it, createSavedStateHandle()) }
     val recorderViewModel = appViewModel { VoiceRecorderViewModel(it) }
-    val noteEditor = appViewModel { NoteEditorViewModel(it) }
+    val noteEditor = appViewModel { NoteEditorViewModel(it, createSavedStateHandle()) }
     var picker by rememberSaveable { mutableStateOf<ReaderPicker?>(null) }
     val player = remember { ServiceAyaAudioPlayer(activity) }
     val audio = remember(viewModel, pageViewModel) {
