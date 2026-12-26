@@ -104,8 +104,9 @@ class FirstTimeWizardViewModel(application: Application) : AndroidViewModel(appl
         // always mirror the UI selection, even when the language didn't change,
         // so the selection survives configuration changes
         _uiState.update { it.copy(appLangIndex = itemIndex) }
-        if (selectedLangCode != AppPreferencesManager.getAppLangSetting(context)) {
-            AppPreferencesManager.persistAppLangSetting(context, selectedLangCode)
+        val isChanged = selectedLangCode != AppPreferencesManager.getAppLangSetting(context)
+        AppPreferencesManager.persistAppLangSetting(context, selectedLangCode)
+        if (isChanged) {
             viewModelScope.launch {
                 _events.send(WizardEvent.AppLanguageChanged(selectedLangCode))
             }

@@ -2,6 +2,7 @@ package app.quranhub.core.common.util
 
 import android.content.Context
 import android.content.res.Configuration
+import app.quranhub.core.data.Constants
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import java.util.Locale
 import timber.log.Timber
@@ -11,7 +12,8 @@ object LocaleUtils {
 
     @JvmStatic
     val appLanguage: String
-        get() = Locale.getDefault().language
+        // Android 15 and later return the new code "id" for Indonesian.
+        get() = Locale.getDefault().language.let { if (it == "id") Constants.Language.INDONESIAN_CODE else it }
 
     /**
      * Applies [langCode] to [ctx] and returns a configuration-wrapped context.

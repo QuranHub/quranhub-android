@@ -33,6 +33,13 @@ class LocaleUtilsTest {
     }
 
     @Test
+    fun `indonesian keeps the app's language code when the system uses the new one`() {
+        Locale.setDefault(Locale.forLanguageTag("id-ID"))
+
+        assertEquals("in", LocaleUtils.appLanguage)
+    }
+
+    @Test
     fun `arabic maps every western digit to its arabic-indic digit`() {
         useLanguage("ar")
 

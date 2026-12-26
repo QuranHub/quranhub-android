@@ -67,7 +67,7 @@ class AyaAudioService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
-        playlist = AyaPlaylist(scope, DownloadedAyaAudio(this), ExoAyaPlayer(this, player))
+        playlist = AyaPlaylist(scope, DownloadedAyaAudio(this), ExoAyaPlayer(applicationContext, player))
         player.addListener(PlaylistListener(playlist))
         session = MediaSession.Builder(this, SessionPlayer(player, playlist, onStop = ::stopSelf))
             .setSessionActivity(readerIntent())
@@ -82,7 +82,7 @@ class AyaAudioService : MediaSessionService() {
             )
             .build()
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this)
+            DefaultMediaNotificationProvider.Builder(applicationContext)
                 .setChannelId(NOTIFICATION_CHANNEL_ID)
                 .setChannelName(R.string.audio_playing)
                 .build()

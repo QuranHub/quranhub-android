@@ -99,9 +99,9 @@ class SettingsViewModel @JvmOverloads constructor(
     }
 
     fun onAppLanguageSelected(itemIndex: Int) {
-        if (itemIndex == _uiState.value.appLangIndex) return
         val langCode = Constants.Language.CODES[itemIndex]
         AppPreferencesManager.persistAppLangSetting(context, langCode)
+        if (itemIndex == _uiState.value.appLangIndex) return
         _uiState.update {
             it.copy(
                 appLangIndex = itemIndex,

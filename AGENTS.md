@@ -50,7 +50,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 - Presentation layer is MVVM: every screen's state lives in a ViewModel exposed as StateFlow, one-time events through Channels; coroutines + Flows are the only async idiom (RxJava, EventBus, and MVP presenters/view-interfaces are fully removed — do not reintroduce them).
 - `MushafDatabase` ships as an asset: its `@Database(version)` and the asset's `PRAGMA user_version` must always be equal. `TranslationDatabase` opens downloaded files and stays at version 2.
 - `UserDatabase` schema is exported to committed `app/schemas/` — bump version + export schema on any change.
-- App locale is applied in three places in `QuranhubApplication` — keep all three in sync.
+- App locale is applied in three places in `QuranhubApplication` — keep all three in sync. Its `getResources()` follows the current app language, so read ViewModel texts from the application, not from its base context.
 
 ## Toolchain & commands
 
@@ -71,7 +71,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 - No DI framework; wiring is manual (ViewModels via `viewModelScope` + factory DSL). Cross-component communication uses explicit, typed flows (`core/common/flowholder/AudioPlaybackStateHolder`, `QuranAudioDownloads.finished`) — not events or implicit channels. Async uses coroutines + Flows only.
 - Downloads (`core/data/download`): WorkManager runs them, OkHttp fetches the files. `QuranAudioDownloadQueue` runs one audio download at a time; `QuranAudioDownloader` (plain, JVM-tested) skips what is there and adds a row per file. `retryDownload` decides when to give up. Its worker must never return a failure: that would cancel the downloads queued behind it. `TranslationDownloadJobs` runs one job per book and stores the book once its file is complete.
 - `feature/` is feature-organized (`main` shell, `mushaf`, `settings`, `downloads`, `onboarding`); `core/data` splits into `local` (Room), `repository` (Firestore), `download` (WorkManager), `service` (FCM).
-- Entry point `QuranhubApplication` (also Coil's `SingletonImageLoader.Factory`; `core/common/image/GlideCacheFetcher` serves images from the old Glide disk cache, no Glide dependency) re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic.
+- Entry point `QuranhubApplication` (also Coil's `SingletonImageLoader.Factory`; `core/common/image/GlideCacheFetcher` serves images from the old Glide disk cache, no Glide dependency) re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `LocaleUtils.initAppLanguage` — keep all three in sync if touching locale logic. `getResources()` calls it too, from whichever thread first reads a text after a language change.
 - Firebase: `app/google-services.json` is committed. Crashlytics is toggled via the `enableCrashlytics` manifest placeholder (true in release, false in debug), not by build-type-specific code. Likewise, Firebase Performance's logcat output (`firebase_performance_logcat_enabled`) is driven by the `enablePerfLogcat` placeholder (true in debug, false in release) so release builds don't log from the main thread.
 
 ## Testing
