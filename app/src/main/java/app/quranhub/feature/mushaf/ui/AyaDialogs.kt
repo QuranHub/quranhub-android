@@ -325,18 +325,18 @@ internal fun AyaRepeatContent(
         }
         Row(Modifier.padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 10.dp)) {
             DialogButton(
-                stringResource(R.string.start_repeating),
+                stringResource(R.string.back),
                 enabled = true,
-                onClick = onRepeatClick,
+                onClick = onBackClick,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 singleLine = true,
             )
             Spacer(Modifier.size(16.dp))
             DialogButton(
-                stringResource(R.string.back),
+                stringResource(R.string.start_repeating),
                 enabled = true,
-                onClick = onBackClick,
+                onClick = onRepeatClick,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 singleLine = true,

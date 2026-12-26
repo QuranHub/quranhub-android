@@ -48,7 +48,6 @@ import app.quranhub.core.ui.widget.SearchField
 
 /** Default TextView colour under the Material3 app theme. */
 internal val DefaultText = Color(0xFF1C1B1F)
-internal val SearchHint = Color(0xFFBDBDBD)
 internal val SecondaryText = Color(0xFF49454F)
 
 internal val LibraryPrimary = Color(0xFF212121)
@@ -130,7 +129,6 @@ internal fun EditableListToolbar(
             query,
             onQueryChange,
             Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
-            hintColor = SearchHint,
         )
     }
 }
@@ -204,9 +202,9 @@ internal fun ListLoading() {
 }
 
 @Composable
-internal fun EmptyListMessage(text: String, fontSize: TextUnit = 14.sp, color: Color = QuranhubColors.Primary) {
+internal fun EmptyListMessage(text: String) {
     Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = color, fontSize = fontSize, textAlign = TextAlign.Center)
+        Text(text, color = QuranhubColors.Primary, fontSize = 16.sp, textAlign = TextAlign.Center)
     }
 }
 

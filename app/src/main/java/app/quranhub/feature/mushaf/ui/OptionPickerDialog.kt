@@ -7,10 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.quranhub.R
 import app.quranhub.core.ui.dialogs.DialogFrame
 import app.quranhub.core.ui.dialogs.DialogSize
 import app.quranhub.core.ui.dialogs.OptionsList
@@ -51,10 +49,7 @@ internal fun OptionPickerContent(
             query,
             onQueryChange,
             Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp),
-            hintColor = Color.White,
             containerColor = QuranhubColors.SearchFieldGrey,
-            textColor = Color.White,
-            icon = R.drawable.search_bar_white_small_ic,
         )
         OptionsList(
             options = options.map { it.value },

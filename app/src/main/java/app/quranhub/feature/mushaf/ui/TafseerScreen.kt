@@ -155,7 +155,6 @@ fun TafseerScreen(
                 state.query,
                 onQueryChange,
                 Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-                hintColor = SearchHint,
             )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {

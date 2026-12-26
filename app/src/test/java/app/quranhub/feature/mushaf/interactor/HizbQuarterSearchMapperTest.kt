@@ -49,18 +49,18 @@ class HizbQuarterSearchMapperTest {
     }
 
     @Test
-    fun `hizb quarter 9 starts the next juz with hezb 1 quarter 1`() = runTest {
+    fun `hizb quarter 9 starts the next juz with hezb 3 quarter 1`() = runTest {
         val model = map(ayaId = 90)
 
-        assertEquals(1, model.hezb)
+        assertEquals(3, model.hezb)
         assertEquals(1, model.quarter)
     }
 
     @Test
-    fun `last hizb quarter 240 maps to hezb 2 quarter 4`() = runTest {
+    fun `last hizb quarter 240 maps to hezb 60 quarter 4`() = runTest {
         val model = map(ayaId = 2400)
 
-        assertEquals(2, model.hezb)
+        assertEquals(60, model.hezb)
         assertEquals(4, model.quarter)
     }
 
@@ -97,7 +97,7 @@ class HizbQuarterSearchMapperTest {
 
         assertSame(models, mapped)
         assertEquals(listOf(90, 10, 50), mapped.map { it.id })
-        assertEquals(listOf(1, 1, 2), mapped.map { it.hezb })
+        assertEquals(listOf(3, 1, 2), mapped.map { it.hezb })
     }
 
     @Test

@@ -79,13 +79,14 @@ fun MainNavHost(
     val back: () -> Unit = viewModel::back
 
     val snackbarHostState = remember { SnackbarHostState() }
-    val deniedMessage = "${stringResource(R.string.app_name)} can't post notifications without Notification permission"
+    val deniedMessage = stringResource(R.string.msg_notification_permission_denied, stringResource(R.string.app_name))
+    val settingsLabel = stringResource(R.string.settings_menu)
     val currentOnOpenNotificationSettings by rememberUpdatedState(onOpenNotificationSettings)
     LaunchedEffect(viewModel) {
         viewModel.notificationPermissionDenied.collect {
             val result = snackbarHostState.showSnackbar(
                 message = deniedMessage,
-                actionLabel = "Go to Settings",
+                actionLabel = settingsLabel,
                 // The View snackbar's LENGTH_LONG was 2.75 s; Short (4 s) is the nearest Compose duration.
                 duration = SnackbarDuration.Short,
             )

@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.quranhub.R
+import app.quranhub.core.common.util.LocaleUtils.formatNumber
 import app.quranhub.core.data.model.SearchModel
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.core.ui.widget.SearchField
@@ -129,7 +130,6 @@ fun SearchScreen(
                         query,
                         onQueryChange,
                         Modifier.padding(start = 8.dp),
-                        hintColor = SearchHint,
                         fontSize = 18.sp,
                         onClear = { onQueryChange("") },
                     )
@@ -142,7 +142,7 @@ fun SearchScreen(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val results = state.results.orEmpty()
             if (results.isEmpty()) {
-                if (!state.loading) EmptyListMessage(stringResource(R.string.no_search_result), 16.sp, SecondaryText)
+                if (!state.loading) EmptyListMessage(stringResource(R.string.no_search_result))
             } else {
                 Column(Modifier.fillMaxSize()) {
                     SearchResultCount(results.size)
@@ -166,7 +166,7 @@ fun SearchScreen(
 @Composable
 internal fun SearchResultCount(count: Int) {
     Text(
-        pluralStringResource(R.plurals.search_results_count, count, count.toString()),
+        pluralStringResource(R.plurals.search_results_count, count, formatNumber(count)),
         Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, top = 4.dp, end = 16.dp)
@@ -229,18 +229,18 @@ internal fun AyaSearchRow(aya: SearchModel, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
             AyaText(aya.pureText.orEmpty(), Modifier.weight(1f).padding(start = 8.dp, end = 24.dp))
             Text(stringResource(R.string.aya), Modifier.padding(end = 8.dp), style = text)
-            Text(aya.suraAya.toString(), Modifier.padding(end = 16.dp), style = text)
+            Text(formatNumber(aya.suraAya), Modifier.padding(end = 16.dp), style = text)
         }
         Row(
             Modifier.fillMaxWidth().footerBackground().padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.juz), Modifier.padding(start = 12.dp), style = small)
-            Text(aya.juz.toString(), Modifier.padding(start = 2.dp), style = small)
+            Text(formatNumber(aya.juz), Modifier.padding(start = 2.dp), style = small)
             Text(stringResource(R.string.hizb), Modifier.padding(start = 12.dp), style = small)
-            Text(aya.hezb.toString(), Modifier.padding(start = 2.dp), style = small)
+            Text(formatNumber(aya.hezb), Modifier.padding(start = 2.dp), style = small)
             Text(stringResource(R.string.rub3), Modifier.padding(start = 12.dp), style = small)
-            Text(aya.quarter.toString(), Modifier.padding(start = 2.dp), style = small)
+            Text(formatNumber(aya.quarter), Modifier.padding(start = 2.dp), style = small)
             Spacer(Modifier.weight(0.4f))
             OrnamentedSuraName(
                 stringArrayResource(R.array.sura_name)[aya.sura - 1],
@@ -249,7 +249,7 @@ internal fun AyaSearchRow(aya: SearchModel, onClick: () -> Unit) {
             )
             Spacer(Modifier.weight(0.6f))
             Text(stringResource(R.string.page), Modifier.padding(end = 2.dp), style = small)
-            Text(aya.page.toString(), Modifier.padding(end = 12.dp), style = small)
+            Text(formatNumber(aya.page), Modifier.padding(end = 12.dp), style = small)
         }
     }
 }

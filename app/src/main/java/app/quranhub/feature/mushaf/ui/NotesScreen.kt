@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.quranhub.R
+import app.quranhub.core.common.util.LocaleUtils.formatNumber
 import app.quranhub.core.ui.dialogs.DialogFrame
 import app.quranhub.core.ui.dialogs.OptionRow
 import app.quranhub.feature.mushaf.model.DisplayedNote
@@ -125,7 +126,7 @@ fun NotesScreen(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 state.loading -> ListLoading()
-                state.notes.isEmpty() -> EmptyListMessage(stringResource(R.string.no_notes), fontSize = 16.sp)
+                state.notes.isEmpty() -> EmptyListMessage(stringResource(R.string.no_notes))
                 else -> {
                     val noteTypes = listOf(
                         stringResource(R.string.general_comment),
@@ -191,7 +192,7 @@ private fun NoteRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                stringResource(R.string.ayas_num, note.suraAya.toString()),
+                "${stringResource(R.string.aya)} ${formatNumber(note.suraAya)}",
                 Modifier.padding(start = 8.dp),
                 style = listText(14.sp, DefaultText),
             )

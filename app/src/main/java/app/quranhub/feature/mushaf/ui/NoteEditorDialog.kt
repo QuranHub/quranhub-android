@@ -180,13 +180,13 @@ internal fun NoteEditorContent(
             )
         }
         Row(Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 10.dp)) {
+            DialogButton(stringResource(R.string.back), enabled = true, onClick = onBackClick)
+            Spacer(Modifier.size(10.dp))
             DialogButton(
                 stringResource(if (editor.editing) R.string.save else R.string.add_note_button),
                 enabled = true,
                 onClick = onSaveClick,
             )
-            Spacer(Modifier.size(10.dp))
-            DialogButton(stringResource(R.string.back), enabled = true, onClick = onBackClick)
         }
     }
 }

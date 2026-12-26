@@ -213,8 +213,8 @@
     </string-array>
 
     <string-array name="hezb_name">
-        <item>First hezb</item>
-        <item>Second hezb</item>
+        <item>First hizb</item>
+        <item>Second hizb</item>
     </string-array>
 
     <string-array name="quarter_name">
@@ -461,7 +461,7 @@
     <string name="no_downloaded_books">Choose a book to get the translation</string>
     <string name="choose_book">Choose book</string>
 
-    <string name="no_search_result">There is no search result!</string>
+    <string name="no_search_result">No results</string>
     <string name="search_failed">Failed to get search result!</string>
     <plurals name="search_results_count">
         <item quantity="one">%s result</item>
@@ -476,7 +476,7 @@
     <string name="share_using">Share using</string>
     <string name="select_juz_first">Select juz\' first</string>
     <string name="title_options_dialog_filter_guz2_index">Choose filter</string>
-    <string name="empty_bookmarks_list">No Bookmarks</string>
+    <string name="empty_bookmarks_list">No bookmarks</string>
     <string name="add_note">Add note</string>
     <string name="general_comment">Comment</string>
     <string name="memorize_mistake">Memorize</string>
@@ -484,7 +484,7 @@
     <string name="write_here">Write here</string>
     <string name="add_voice">Add voice recorder</string>
     <string name="note_details">You can later browse your notes from my notes list</string>
-    <string name="voice_recorded">Voice is recorded…</string>
+    <string name="voice_recorded">Recording…</string>
     <string name="voice_listen">Listen</string>
     <string name="note_added">The note was added successfully</string>
     <string name="note_empty">Please enter note text or note recorder</string>
@@ -492,9 +492,9 @@
     <string name="save">Save</string>
     <string name="all_types">All types</string>
     <string name="note_filter">Display by type of note</string>
-    <string name="no_notes">There are no notes</string>
-    <string name="showcase_title_sura_index">Click on the sura name to go to suras index</string>
-    <string name="showcase_title_aya_longclick">Touch &amp; hold any aya to highlight it &amp; show more options</string>
+    <string name="no_notes">No notes</string>
+    <string name="showcase_title_sura_index">Tap the sura name to open the sura index</string>
+    <string name="showcase_title_aya_longclick">Touch &amp; hold any aya to highlight it and show more options</string>
     <string name="edit_note">Edit note</string>
     <string name="note_edited">Note edited successfully</string>
     <string name="recording">Recording</string>
@@ -567,5 +567,5 @@
     <string name="share_app_title">Share app download link</string>
 
     <string name="msg_quran_audio_service_failed_to_start">Failed to start the Quran audio</string>
-
+    <string name="msg_notification_permission_denied">%1$s can\'t show notifications without your permission</string>
 </resources>

@@ -39,7 +39,7 @@
     <string name="aya_num">%s Verset</string>
 
     <string name="sura_index_failed">Impossible d\'ouvrir l\'index des Sourates</string>
-    <string name="aya">Versetn</string>
+    <string name="aya">Verset</string>
     <string name="juz">Partie</string>
     <string name="hizb">Section</string>
     <string name="rub3">Quart</string>
@@ -470,7 +470,7 @@
     <string name="write_here">Écrivez ici</string>
     <string name="add_voice">Ajouter un enregistreur vocal</string>
     <string name="note_details">Vous pouvez par la suite consulter vos notes depuis ma liste de notes</string>
-    <string name="voice_recorded">La voix est enregistrée</string>
+    <string name="voice_recorded">Enregistrement en cours…</string>
     <string name="voice_listen">écouter</string>
     <string name="note_added">La note a été ajoutée avec succès</string>
     <string name="note_empty">Veuillez entrer le texte de la note ou l\'enregistreur de note</string>
@@ -479,7 +479,7 @@
     <string name="all_types">Tous types</string>
     <string name="note_filter">Afficher par type de note</string>
     <string name="no_notes">Il n\'y a pas de notes</string>
-    <string name="showcase_title_sura_index">Cliquez sur le nom de la sourate pour accéder à l\'index des sourates</string>
+    <string name="showcase_title_sura_index">Touchez le nom de la sourate pour accéder à l\'index des sourates</string>
     <string name="showcase_title_aya_longclick">Appuyez et maintenez n\'importe quelle ayah pour la mettre en surbrillance et afficher plus d\'options</string>
     <string name="edit_note">Modifier la note</string>
     <string name="note_edited">La note a été modifiée avec succès</string>
@@ -545,5 +545,5 @@
     <string name="download_complete">Téléchargement terminé !</string>
     <string name="wait_download">Veuillez patienter et ne pas fermer cette page jusqu\'à ce que le téléchargement soit terminé</string>
     <string name="share_app_title">Partager le lien de téléchargement de l\'application</string>
-
+    <string name="msg_notification_permission_denied">%1$s ne peut pas afficher de notifications sans votre autorisation</string>
 </resources>

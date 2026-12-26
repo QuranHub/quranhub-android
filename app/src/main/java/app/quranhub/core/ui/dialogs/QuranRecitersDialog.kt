@@ -177,7 +177,7 @@ internal fun RowScope.DialogButton(
             contentColor = androidx.compose.ui.graphics.Color.White,
             // What the old disabled @drawable/button rendered as on device.
             disabledContainerColor = androidx.compose.ui.graphics.Color(0xFFE4E4E4),
-            disabledContentColor = androidx.compose.ui.graphics.Color.White,
+            disabledContentColor = QuranhubColors.BarButton,
         ),
     ) {
         Text(text, fontSize = fontSize, fontWeight = fontWeight, maxLines = if (singleLine) 1 else Int.MAX_VALUE)

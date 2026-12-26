@@ -464,6 +464,5 @@
         <item>La Cuarta cuarto</item>
     </string-array>
     <string name="share_app_title">Compartir enlace de descarga de la aplicación</string>
-
-
+    <string name="msg_notification_permission_denied">%1$s no puede mostrar notificaciones sin tu permiso</string>
 </resources>

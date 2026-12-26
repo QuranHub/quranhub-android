@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.quranhub.R
+import app.quranhub.core.common.util.LocaleUtils.formatNumber
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.mushaf.geometry.AyaPoint
 import app.quranhub.feature.mushaf.geometry.MushafPageGeometry
@@ -85,7 +86,7 @@ fun MushafPager(
         HorizontalPager(
             state = pagerState,
             modifier = modifier.semantics {
-                stateDescription = resources.getString(R.string.page_num, (pagerState.currentPage + 1).toString())
+                stateDescription = resources.getString(R.string.page_num, formatNumber(pagerState.currentPage + 1))
             },
             beyondViewportPageCount = 1,
             key = { it },

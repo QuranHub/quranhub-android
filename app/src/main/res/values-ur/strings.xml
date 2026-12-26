@@ -459,5 +459,5 @@
         <item>نجاست</item>
     </string-array>
     <string name="share_app_title">ایپ ڈاؤن لوڈ لنک شیئر کریں</string>
-
+    <string name="msg_notification_permission_denied">%1$s آپ کی اجازت کے بغیر اطلاعات نہیں دکھا سکتا</string>
 </resources>

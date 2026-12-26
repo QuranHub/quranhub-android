@@ -20,7 +20,7 @@ internal object HizbQuarterSearchMapper {
         }
         for (searchModel in searchModels) {
             val hezbQuarterData = ayaHezbQuarterIndex[searchModel.id]
-            searchModel.hezb = (hezbQuarterData - 1) / 4 % 2 + 1
+            searchModel.hezb = (hezbQuarterData - 1) / 4 + 1
             searchModel.quarter = (hezbQuarterData - 1) % 4 + 1
         }
         searchModels

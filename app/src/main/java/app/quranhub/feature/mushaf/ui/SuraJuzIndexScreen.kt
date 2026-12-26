@@ -148,7 +148,6 @@ fun SuraJuzIndexScreen(
                     query,
                     onQueryChange,
                     Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-                    hintColor = SearchHint,
                 )
             } else {
                 Spacer(Modifier.height(16.dp))
@@ -242,7 +241,7 @@ private fun SuraRow(sura: SuraIndexModelMapper, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(sura.suraType.orEmpty(), Modifier.padding(start = 8.dp), style = text)
-            Text(stringResource(R.string.aya_num, sura.numOfAya.orEmpty()), Modifier.padding(start = 12.dp), style = text)
+            Text(stringResource(R.string.ayas_num, sura.numOfAya.orEmpty()), Modifier.padding(start = 12.dp), style = text)
             Spacer(Modifier.weight(1f))
             Text(stringResource(R.string.juz_num, sura.guz.orEmpty()), Modifier.padding(end = 12.dp), style = text)
         }
@@ -257,14 +256,12 @@ private fun JuzIndexList(state: JuzIndexUiState, juzFilter: Int, onQuarterClick:
         return
     }
     val juzNames = stringArrayResource(R.array.agza2_name)
-    val hizbNames = stringArrayResource(R.array.hezb_name)
     val suraNames = stringArrayResource(R.array.sura_name)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
         items(state.itemsInJuz(juzFilter), key = { it.index }) { (index, quarter) ->
             QuarterRow(
                 quarter = quarter,
                 juzName = juzNames[quarter.juz - 1],
-                hizbName = hizbNames[quarter.hizb - 1],
                 suraName = suraNames[quarter.suraNumber - 1],
                 onClick = { onQuarterClick(index) },
             )
@@ -277,7 +274,6 @@ private fun JuzIndexList(state: JuzIndexUiState, juzFilter: Int, onQuarterClick:
 private fun QuarterRow(
     quarter: HizbQuarterDataModel,
     juzName: String,
-    hizbName: String,
     suraName: String,
     onClick: () -> Unit,
 ) {
@@ -288,7 +284,7 @@ private fun QuarterRow(
                 Modifier.fillMaxWidth().background(QuranhubColors.Primary).padding(1.dp),
                 horizontalArrangement = Arrangement.Center,
             ) {
-                listOf(juzName, hizbName).forEach {
+                listOf(juzName, "${stringResource(R.string.hizb)} ${formatNumber(quarter.hizb)}").forEach {
                     Text(it, Modifier.padding(horizontal = 10.dp), color = Color.White, fontSize = 14.sp)
                 }
             }

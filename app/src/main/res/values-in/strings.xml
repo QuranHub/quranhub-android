@@ -471,7 +471,7 @@
     <string name="write_here">Tulis di sini</string>
     <string name="add_voice">Tambahkan perekam suara</string>
     <string name="note_details">Anda dapat menjelajahi catatan Anda nanti dari daftar catatan saya</string>
-    <string name="voice_recorded">Suara direkam…</string>
+    <string name="voice_recorded">Merekam…</string>
     <string name="voice_listen">Dengarkan</string>
     <string name="note_added">Catatan berhasil ditambahkan</string>
     <string name="note_empty">Silakan masukkan teks catatan atau perekam catatan</string>
@@ -480,7 +480,7 @@
     <string name="all_types">Semua tipe</string>
     <string name="note_filter">Tampilkan berdasarkan tipe catatan</string>
     <string name="no_notes">Tidak ada catatan</string>
-    <string name="showcase_title_sura_index">Klik nama surah untuk pergi ke indeks surah</string>
+    <string name="showcase_title_sura_index">Ketuk nama surah untuk pergi ke indeks surah</string>
     <string name="showcase_title_aya_longclick">Sentuh dan tahan ayat untuk memberi sorot dan menampilkan lebih banyak opsi</string>
     <string name="edit_note">Edit catatan</string>
     <string name="note_edited">Catatan berhasil diedit</string>
@@ -546,6 +546,5 @@
     <string name="download_complete">Unduhan selesai!</string>
     <string name="wait_download">Harap tunggu dan jangan tutup layar ini sampai unduhan selesai</string>
     <string name="share_app_title">Bagikan tautan unduhan aplikasi</string>
-
-
+    <string name="msg_notification_permission_denied">%1$s tidak dapat menampilkan notifikasi tanpa izin Anda</string>
 </resources>
