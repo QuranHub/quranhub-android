@@ -35,6 +35,7 @@ class QuranAudioDownloadQueue(private val context: Context) : QuranAudioDownload
 
     override suspend fun download(recitationId: Int, reciterId: String, suraId: Int?) {
         val id = UserDatabase.getInstance(context).reciterRecitationDao.getOrInsert(recitationId, reciterId)
+        QuranAudioDownloadWorker.hideFailed(context, recitationId, reciterId, suraId)
         val request = OneTimeWorkRequestBuilder<QuranAudioDownloadWorker>()
             .setInputData(QuranAudioDownloadWorker.input(id, suraId))
             .asDownload()

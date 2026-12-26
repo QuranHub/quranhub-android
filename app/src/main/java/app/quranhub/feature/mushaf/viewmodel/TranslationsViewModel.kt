@@ -43,6 +43,7 @@ class TranslationsViewModel @JvmOverloads constructor(
     sealed interface TranslationsEvent {
         data object FetchFailed : TranslationsEvent
         data object DownloadFailed : TranslationsEvent
+        data object NoInternet : TranslationsEvent
         data class Selected(val book: TranslationBook) : TranslationsEvent
     }
 
@@ -148,7 +149,7 @@ class TranslationsViewModel @JvmOverloads constructor(
     fun onActionClick(translation: TranslationBook) {
         when (translation.downloadStatus) {
             NetworkUtil.STATUS_NOT_DOWNLOADED -> download(translation)
-            NetworkUtil.STATUS_DOWNLOADING -> translationDownloads.cancel(translation.id)
+            NetworkUtil.STATUS_DOWNLOADING, NetworkUtil.STATUS_WAITING -> translationDownloads.cancel(translation.id)
         }
     }
 
@@ -156,7 +157,7 @@ class TranslationsViewModel @JvmOverloads constructor(
         if (isNetworkAvailable()) {
             translationDownloads.start(book)
         } else {
-            viewModelScope.launch { _events.send(TranslationsEvent.DownloadFailed) }
+            viewModelScope.launch { _events.send(TranslationsEvent.NoInternet) }
         }
     }
 
@@ -169,7 +170,7 @@ class TranslationsViewModel @JvmOverloads constructor(
             val download = downloads.find { it.bookId == book.id && !it.failed }
             if (download == null) book
             else book.copy(
-                downloadStatus = NetworkUtil.STATUS_DOWNLOADING,
+                downloadStatus = if (download.waiting) NetworkUtil.STATUS_WAITING else NetworkUtil.STATUS_DOWNLOADING,
                 downloadLevelPercentage = download.percent
             )
         }

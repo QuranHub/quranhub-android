@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -145,6 +146,9 @@ private fun TranslationsEvents(viewModel: TranslationsViewModel, onTranslationSe
                     TranslationsEvent.FetchFailed -> Toast.makeText(
                         context, R.string.error_translations_web_service, Toast.LENGTH_LONG
                     ).show()
+                    TranslationsEvent.NoInternet -> Toast.makeText(
+                        context, R.string.no_internet, Toast.LENGTH_LONG
+                    ).show()
                     TranslationsEvent.DownloadFailed -> Toast.makeText(
                         context, R.string.error_download_translation, Toast.LENGTH_SHORT
                     ).show()
@@ -191,15 +195,21 @@ private fun TranslationRow(
     onClick: () -> Unit,
     onActionClick: () -> Unit,
 ) {
-    val downloading = translation.downloadStatus == NetworkUtil.STATUS_DOWNLOADING
     Box(Modifier.fillMaxWidth().selectable(isSelected, onClick = onClick)) {
         Column(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(start = 14.dp, top = 7.dp, end = 60.dp, bottom = 2.dp)) {
                 Text(translation.name, style = listText(14.sp, Color.Black))
                 Text(translation.author, Modifier.padding(top = 2.dp), style = listText(14.sp, SecondaryText))
             }
-            Box(Modifier.fillMaxWidth().height(16.dp).padding(horizontal = 14.dp), Alignment.Center) {
-                if (downloading) DownloadLevel(translation.downloadLevelPercentage)
+            Box(Modifier.fillMaxWidth().heightIn(min = 16.dp).padding(horizontal = 14.dp), Alignment.Center) {
+                when (translation.downloadStatus) {
+                    NetworkUtil.STATUS_DOWNLOADING -> DownloadLevel(translation.downloadLevelPercentage)
+                    NetworkUtil.STATUS_WAITING -> Text(
+                        stringResource(R.string.download_notification_waiting),
+                        Modifier.fillMaxWidth().padding(end = 46.dp, bottom = 4.dp),
+                        style = listText(12.sp, SecondaryText),
+                    )
+                }
             }
         }
         Box(
@@ -216,8 +226,10 @@ private fun BoxScope.RowAction(translation: TranslationBook, isSelected: Boolean
     when (translation.downloadStatus) {
         NetworkUtil.STATUS_DOWNLOADED ->
             if (isSelected) Image(painterResource(R.drawable.check_gold_ic), null)
-        NetworkUtil.STATUS_DOWNLOADING -> {
-            CircularProgressIndicator(Modifier.matchParentSize(), color = QuranhubColors.Accent)
+        NetworkUtil.STATUS_DOWNLOADING, NetworkUtil.STATUS_WAITING -> {
+            if (translation.downloadStatus == NetworkUtil.STATUS_DOWNLOADING) {
+                CircularProgressIndicator(Modifier.matchParentSize(), color = QuranhubColors.Accent)
+            }
             ActionIcon(R.drawable.ic_close, "${stringResource(R.string.cancel)} ${translation.name}", onClick)
         }
         else -> ActionIcon(R.drawable.ic_download, "${stringResource(R.string.download)} ${translation.name}", onClick)

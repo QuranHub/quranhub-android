@@ -24,9 +24,9 @@ import java.io.IOException
 
 /**
  * Runs [attempt] until it completes. Gives up after [MAX_FRUITLESS_ATTEMPTS] in a row that got nothing,
- * as the downloads queued behind this one wait for it. False when it has to go on once there is a network.
+ * as the downloads queued behind this one wait for it.
  */
-internal suspend fun retryDownload(isOnline: () -> Boolean, attempt: suspend () -> Result): Boolean {
+internal suspend fun retryDownload(isOnline: () -> Boolean, attempt: suspend () -> Result): DownloadEnd {
     var fruitless = 0
     while (true) {
         val result = try {
@@ -38,12 +38,15 @@ internal suspend fun retryDownload(isOnline: () -> Boolean, attempt: suspend () 
             Result.GOT_NOTHING
         }
         fruitless = if (result == Result.GOT_NOTHING) fruitless + 1 else 0
-        if (result == Result.COMPLETE) return true
-        if (!isOnline()) return false
-        if (fruitless == MAX_FRUITLESS_ATTEMPTS) return true
+        if (result == Result.COMPLETE) return DownloadEnd.COMPLETE
+        if (!isOnline()) return DownloadEnd.OFFLINE
+        if (fruitless == MAX_FRUITLESS_ATTEMPTS) return DownloadEnd.GAVE_UP
         delay(RETRY_DELAY * maxOf(fruitless, 1))
     }
 }
+
+/** How [retryDownload] ended; an [OFFLINE] download has to go on once there is a network. */
+internal enum class DownloadEnd { COMPLETE, GAVE_UP, OFFLINE }
 
 private const val MAX_FRUITLESS_ATTEMPTS = 6
 private val RETRY_DELAY = 10.seconds

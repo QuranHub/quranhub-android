@@ -94,6 +94,7 @@
     <string name="translations_dialog_title">Zabi Fassara/Littafin Tafsir</string>
     <string name="error_translations_web_service">Ba a yi nasarar samun fassarori don saukewa ba!</string>
     <string name="error_download_translation">Ba a yi nasarar saukewa ba!</string>
+    <string name="download_notification_waiting">Ana jiran hadin intanet</string>
     <string name="setting_quran_translation_lang">Harshen fassarar Alkur\'ani</string>
     <string name="translation_lang_setting_dialog_title">Zabi harshen fassarar Alkur\'ani</string>
     <string name="translation_muyassar">Al-Muyassar</string>
