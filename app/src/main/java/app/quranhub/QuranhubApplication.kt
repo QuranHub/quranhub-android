@@ -6,6 +6,8 @@ import android.content.res.Resources
 import android.app.Application
 import app.quranhub.core.common.image.GlideCacheFetcher
 import app.quranhub.core.common.util.LocaleUtils
+import app.quranhub.core.data.service.createMessagesChannel
+import app.quranhub.core.data.service.updateLanguageTopic
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -15,6 +17,11 @@ import com.google.firebase.Firebase
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.initialize
+import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import timber.log.Timber
 import java.util.Locale
 
@@ -31,6 +38,20 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
         Firebase.appCheck.installAppCheckProviderFactory(
             PlayIntegrityAppCheckProviderFactory.getInstance()
         )
+
+        createMessagesChannel(this)
+        CoroutineScope(Dispatchers.IO).launch {
+            val messaging = FirebaseMessaging.getInstance()
+            try {
+                updateLanguageTopic(
+                    this@QuranhubApplication,
+                    subscribe = { messaging.subscribeToTopic(it).await() },
+                    unsubscribe = { messaging.unsubscribeFromTopic(it).await() },
+                )
+            } catch (e: Exception) {
+                Timber.w(e, "Couldn't change the language of the messages")
+            }
+        }
     }
 
     // Called by the system when the device configuration changes while your component is running.

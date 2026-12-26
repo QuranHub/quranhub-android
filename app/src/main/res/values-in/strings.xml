@@ -559,4 +559,5 @@
     <string name="bookmark_color">Warna %s</string>
     <string name="toggle_bars">menampilkan atau menyembunyikan bilah</string>
     <string name="aya_options">membuka opsi ayat</string>
+    <string name="fcm_notification_channel_name">Pembaruan dan info</string>
 </resources>

@@ -42,6 +42,15 @@
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/color_accent" />
 
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="@string/fcm_notification_channel_id" />
+
+        <!-- FcmService.onRegistered is only called with this. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

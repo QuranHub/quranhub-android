@@ -562,4 +562,5 @@
     <string name="bookmark_color">Couleur %s</string>
     <string name="toggle_bars">afficher ou masquer les barres</string>
     <string name="aya_options">ouvrir les options du verset</string>
+    <string name="fcm_notification_channel_name">Nouveautés et informations</string>
 </resources>

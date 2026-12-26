@@ -118,6 +118,8 @@ class TranslationsViewModel @JvmOverloads constructor(
                     .collect { translations ->
                         remoteBooks.value = translations
                         _uiState.update { it.copy(loading = false) }
+                        // Every language has books: without a connection Firestore answers with none, and again once online.
+                        if (translations.isEmpty()) _events.send(TranslationsEvent.FetchFailed)
                     }
             } catch (e: Exception) {
                 Timber.e(e, "Error fetching translations")

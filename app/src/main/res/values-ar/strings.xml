@@ -578,4 +578,5 @@
     <string name="bookmark_color">اللون %s</string>
     <string name="toggle_bars">إظهار الأشرطة أو إخفائها</string>
     <string name="aya_options">فتح خيارات الآية</string>
+    <string name="fcm_notification_channel_name">التحديثات والمعلومات</string>
 </resources>
