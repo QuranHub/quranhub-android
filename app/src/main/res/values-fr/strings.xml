@@ -525,8 +525,16 @@
     <string name="title_dialog_audio_download_amount">Téléchargement audio du Coran</string>
     <string name="download_amount_option_all_suras">Télécharger toutes les sourates</string>
     <string name="download_amount_option_one_sura">Télécharger une seule sourate</string>
-    <string name="downloaded_reciters_num">%d récitants</string>
-    <string name="downloaded_amount_suras">%d sourates</string>
+    <plurals name="downloaded_reciters_num">
+        <item quantity="one">%d récitant</item>
+        <item quantity="many">%d récitants</item>
+        <item quantity="other">%d récitants</item>
+    </plurals>
+    <plurals name="downloaded_amount_suras">
+        <item quantity="one">%d sourate</item>
+        <item quantity="many">%d sourates</item>
+        <item quantity="other">%d sourates</item>
+    </plurals>
     <string name="prev">Précédent</string>
     <string name="pause">Pause</string>
     <string name="audio_playing">L\'audio est en train de jouer</string>
@@ -544,6 +552,7 @@
     <string name="tab_download_audio">Audio du Coran</string>
     <string name="download_quran_images_description">Sélectionnez une récitation et téléchargez les images des pages du Coran pour pouvoir les lire hors ligne</string>
     <string name="download_complete">Téléchargement terminé !</string>
+    <string name="msg_quran_pages_missing">Certaines pages n\'ont pas pu être téléchargées. Réessayez.</string>
     <string name="wait_download">Veuillez patienter et ne pas fermer cette page jusqu\'à ce que le téléchargement soit terminé</string>
     <string name="share_app_title">Partager le lien de téléchargement de l\'application</string>
     <string name="msg_notification_permission_denied">%1$s ne peut pas afficher de notifications sans votre autorisation</string>

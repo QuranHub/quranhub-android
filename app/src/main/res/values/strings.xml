@@ -540,8 +540,14 @@
     <string name="title_dialog_audio_download_amount">Quran audio download</string>
     <string name="download_amount_option_all_suras">Download all suras</string>
     <string name="download_amount_option_one_sura">Download only one sura</string>
-    <string name="downloaded_reciters_num">%d reciters</string>
-    <string name="downloaded_amount_suras">%d suras</string>
+    <plurals name="downloaded_reciters_num">
+        <item quantity="one">%d reciter</item>
+        <item quantity="other">%d reciters</item>
+    </plurals>
+    <plurals name="downloaded_amount_suras">
+        <item quantity="one">%d sura</item>
+        <item quantity="other">%d suras</item>
+    </plurals>
     <string name="prev">Previous</string>
     <string name="pause">Pause</string>
     <string name="audio_playing">Audio is playing</string>
@@ -563,6 +569,7 @@
     <string name="tab_download_audio">Quran Audio</string>
     <string name="download_quran_images_description">Select a recitation and download the Quran pages images to be able to read offline</string>
     <string name="download_complete">Download complete!</string>
+    <string name="msg_quran_pages_missing">Some pages couldn\'t be downloaded. Try again.</string>
     <string name="wait_download">Please wait and don\'t close this screen until download finishes</string>
 
     <string name="share_app_title">Share app download link</string>

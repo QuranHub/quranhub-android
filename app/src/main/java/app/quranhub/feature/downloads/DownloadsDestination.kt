@@ -3,13 +3,13 @@ package app.quranhub.feature.downloads
 import android.os.Parcelable
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -21,20 +21,20 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.quranhub.R
-import app.quranhub.core.data.download.QuranAudioDownloadQueue
 import app.quranhub.core.ui.dialogs.AudioDownloadAmountDialog
 import app.quranhub.core.ui.dialogs.DeleteConfirmationDialog
 import app.quranhub.core.ui.dialogs.QuranRecitersDialog
 import app.quranhub.core.ui.util.appViewModel
 import app.quranhub.feature.downloads.DownloadsNavState.Companion.TAB_QURAN_IMAGES
-import app.quranhub.feature.downloads.viewmodel.BaseDownloadsViewModel
-import app.quranhub.feature.downloads.viewmodel.BaseDownloadsViewModel.DownloadsEvent
 import app.quranhub.feature.downloads.viewmodel.DownloadsQuranImagesViewModel
 import app.quranhub.feature.downloads.viewmodel.DownloadsQuranImagesViewModel.QuranImagesEvent
 import app.quranhub.feature.downloads.viewmodel.DownloadsRecitationsViewModel
 import app.quranhub.feature.downloads.viewmodel.DownloadsRecitersViewModel
 import app.quranhub.feature.downloads.viewmodel.DownloadsSurasViewModel
-import kotlinx.coroutines.launch
+import app.quranhub.feature.downloads.viewmodel.DownloadsSurasViewModel.SuraDownloadEvent
+import app.quranhub.feature.downloads.viewmodel.DownloadsUiState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.parcelize.Parcelize
 
 /** A picker dialog the audio tab opens to start a download. */
@@ -89,13 +89,13 @@ fun DownloadsDestination(onNavigateUp: () -> Unit) {
 @Composable
 private fun AudioRoute(entry: AudioEntry, open: (AudioScreen) -> Unit, pick: (DownloadPicker) -> Unit) {
     val key = "downloads-${entry.id}"
-    val context = LocalContext.current
     when (val screen = entry.screen) {
         AudioScreen.Recitations -> {
             val viewModel = appViewModel(key) { DownloadsRecitationsViewModel(it) }
             DownloadsListRoute(
-                viewModel = viewModel,
+                uiState = viewModel.uiState,
                 description = stringResource(R.string.description_manage_recitations_downloads),
+                downloadedAmount = R.plurals.downloaded_reciters_num,
                 deleteDescription = stringResource(R.string.confirm_delete_description_recitations),
                 editable = entry.editable,
                 onItemClick = { open(AudioScreen.Reciters(it)) },
@@ -106,45 +106,48 @@ private fun AudioRoute(entry: AudioEntry, open: (AudioScreen) -> Unit, pick: (Do
         is AudioScreen.Reciters -> {
             val viewModel = appViewModel(key) { DownloadsRecitersViewModel(it, screen.recitationId) }
             DownloadsListRoute(
-                viewModel = viewModel,
+                uiState = viewModel.uiState,
                 description = stringResource(R.string.description_manage_reciters_downloads),
+                downloadedAmount = R.plurals.downloaded_amount_suras,
                 deleteDescription = stringResource(R.string.confirm_delete_description_reciters),
                 editable = entry.editable,
-                onItemClick = {
-                    open(AudioScreen.Suras(screen.recitationId, viewModel.reciterAt(it).id))
-                },
-                onDownloadClick = viewModel::onDownloadItem,
+                onItemClick = { open(AudioScreen.Suras(screen.recitationId, it)) },
+                onDownloadClick = { pick(DownloadPicker.Amount(screen.recitationId, it)) },
                 onDeleteConfirmed = viewModel::deleteReciter,
-                onEvent = { event ->
-                    if (event is DownloadsEvent.OpenAudioDownloadAmountDialog) {
-                        pick(DownloadPicker.Amount(event.recitationId, event.reciterId))
-                    }
-                },
             )
         }
         is AudioScreen.Suras -> {
             val viewModel = appViewModel(key) {
                 DownloadsSurasViewModel(it, screen.recitationId, screen.reciterId)
             }
+            SuraDownloadMessages(viewModel.events)
             DownloadsListRoute(
-                viewModel = viewModel,
+                uiState = viewModel.uiState,
                 description = stringResource(R.string.description_manage_suras_downloads),
+                downloadedAmount = null,
                 deleteDescription = stringResource(R.string.confirm_delete_description_suras),
                 editable = entry.editable,
                 onItemClick = {},
                 onDownloadClick = viewModel::downloadSura,
                 onDeleteConfirmed = viewModel::deleteSura,
-                onEvent = { event ->
-                    when (event) {
-                        DownloadsEvent.DownloadStarted -> Toast.makeText(
-                            context, R.string.msg_quran_audio_download_started, Toast.LENGTH_SHORT
-                        ).show()
-                        DownloadsEvent.NoInternet ->
-                            Toast.makeText(context, R.string.no_internet, Toast.LENGTH_LONG).show()
-                        is DownloadsEvent.OpenAudioDownloadAmountDialog -> Unit
-                    }
-                },
             )
+        }
+    }
+}
+
+@Composable
+private fun SuraDownloadMessages(events: Flow<SuraDownloadEvent>) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(events, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            events.collect { event ->
+                val message = when (event) {
+                    SuraDownloadEvent.Started -> R.string.msg_quran_audio_download_started
+                    SuraDownloadEvent.NoInternet -> R.string.no_internet
+                }
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }
@@ -152,42 +155,33 @@ private fun AudioRoute(entry: AudioEntry, open: (AudioScreen) -> Unit, pick: (Do
 private const val QURAN_IMAGES_KEY = "downloads-quran-images"
 
 @Composable
-private fun DownloadsListRoute(
-    viewModel: BaseDownloadsViewModel,
+private fun <Id : Any> DownloadsListRoute(
+    uiState: StateFlow<DownloadsUiState<Id>>,
     description: String,
+    @PluralsRes downloadedAmount: Int?,
     deleteDescription: String,
     editable: Boolean,
-    onItemClick: (position: Int) -> Unit,
-    onDownloadClick: (position: Int) -> Unit,
-    onDeleteConfirmed: (position: Int) -> Unit,
-    onEvent: (DownloadsEvent) -> Unit = {},
+    onItemClick: (Id) -> Unit,
+    onDownloadClick: (Id) -> Unit,
+    onDeleteConfirmed: (Id) -> Unit,
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var pendingDelete by rememberSaveable { mutableStateOf<Int?>(null) }
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val currentOnEvent by rememberUpdatedState(onEvent)
-    LaunchedEffect(viewModel, lifecycleOwner) {
-        // STARTED only, so dialogs are never shown after onSaveInstanceState.
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            launch { viewModel.events.collect { currentOnEvent(it) } }
-            launch { QuranAudioDownloadQueue(context).finished.collect { viewModel.refresh() } }
-        }
-    }
+    val state by uiState.collectAsStateWithLifecycle()
+    var pendingDelete by rememberSaveable { mutableStateOf<Id?>(null) }
     DownloadsListScreen(
         state = state,
         description = description,
+        downloadedAmount = downloadedAmount,
         editable = editable,
         onItemClick = onItemClick,
         onActionClick = { if (editable) pendingDelete = it else onDownloadClick(it) },
     )
-    pendingDelete?.let { position ->
+    pendingDelete?.let { id ->
         DeleteConfirmationDialog(
             description = deleteDescription,
             onDismiss = { pendingDelete = null },
             onConfirm = {
                 pendingDelete = null
-                onDeleteConfirmed(position)
+                onDeleteConfirmed(id)
             },
         )
     }
@@ -204,6 +198,7 @@ private fun QuranImagesRoute(viewModel: DownloadsQuranImagesViewModel) {
                 val message = when (event) {
                     QuranImagesEvent.NoInternet -> R.string.no_internet
                     QuranImagesEvent.DownloadComplete -> R.string.download_complete
+                    QuranImagesEvent.PagesMissing -> R.string.msg_quran_pages_missing
                 }
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }

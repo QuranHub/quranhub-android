@@ -1,32 +1,10 @@
 package app.quranhub.feature.downloads.model
 
-class DisplayableDownload {
-
-    var name: String
-    var downloadedAmount: String? = null
-    var isDownloadable = true
-    var isDeletable = false
-
-    constructor(name: String) {
-        this.name = name
-    }
-
-    constructor(
-        name: String, downloadedAmount: String?,
-        downloadable: Boolean, deletable: Boolean
-    ) {
-        this.name = name
-        this.downloadedAmount = downloadedAmount
-        isDownloadable = downloadable
-        isDeletable = deletable
-    }
-
-    override fun toString(): String {
-        return "DisplayableDownload{" +
-                "name='" + name + '\'' +
-                ", downloadedAmount='" + downloadedAmount + '\'' +
-                ", downloadable=" + isDownloadable +
-                ", deletable=" + isDeletable +
-                '}'
-    }
-}
+/** A row of a downloads list; [downloadedCount] is null in lists that show no count. */
+data class DisplayableDownload<Id : Any>(
+    val id: Id,
+    val name: String,
+    val downloadedCount: Int?,
+    val isDownloadable: Boolean,
+    val isDeletable: Boolean,
+)

@@ -22,20 +22,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 
-/** Caches an image URL; [onDone] runs on the main thread whether the load succeeded or not. */
+/** Caches an image URL; [onDone] runs on the main thread. */
 fun interface QuranPagePreloader {
-    fun preload(url: String, onDone: () -> Unit)
+    fun preload(url: String, onDone: (cached: Boolean) -> Unit)
 }
 
 class CoilQuranPagePreloader(context: Context) : QuranPagePreloader {
 
     private val appContext = context.applicationContext
 
-    override fun preload(url: String, onDone: () -> Unit) {
+    override fun preload(url: String, onDone: (cached: Boolean) -> Unit) {
         val request = ImageRequest.Builder(appContext)
             .data(url)
             .memoryCachePolicy(CachePolicy.DISABLED)
-            .listener(onError = { _, _ -> onDone() }, onSuccess = { _, _ -> onDone() })
+            .listener(onError = { _, _ -> onDone(false) }, onSuccess = { _, _ -> onDone(true) })
             .build()
         SingletonImageLoader.get(appContext).enqueue(request)
     }
@@ -54,12 +54,15 @@ class DownloadsQuranImagesViewModel @JvmOverloads constructor(
     sealed interface QuranImagesEvent {
         data object NoInternet : QuranImagesEvent
         data object DownloadComplete : QuranImagesEvent
+        data object PagesMissing : QuranImagesEvent
     }
 
     data class QuranImagesUiState(
         val recitationId: Int,
         val downloading: Boolean = false,
+        /** The pages tried so far, [failedPages] included. */
         val loadedPages: Int = 0,
+        val failedPages: Int = 0,
         val completed: Boolean = false
     ) {
         val progress: Float get() = loadedPages.toFloat() / Constants.Quran.NUM_OF_PAGES
@@ -85,15 +88,22 @@ class DownloadsQuranImagesViewModel @JvmOverloads constructor(
         }
         completedReset?.cancel()
         val recitationId = _uiState.value.recitationId
-        _uiState.update { it.copy(downloading = true, loadedPages = 0, completed = false) }
+        _uiState.update { it.copy(downloading = true, loadedPages = 0, failedPages = 0, completed = false) }
         for (page in 1..Constants.Quran.NUM_OF_PAGES) {
             preloader.preload(Constants.Quran.pageImageUrl(recitationId, page), ::onPageLoaded)
         }
     }
 
-    private fun onPageLoaded() {
-        val state = _uiState.updateAndGet { it.copy(loadedPages = it.loadedPages + 1) }
+    private fun onPageLoaded(cached: Boolean) {
+        val state = _uiState.updateAndGet {
+            it.copy(loadedPages = it.loadedPages + 1, failedPages = it.failedPages + if (cached) 0 else 1)
+        }
         if (state.loadedPages < Constants.Quran.NUM_OF_PAGES) return
+        if (state.failedPages > 0) {
+            _uiState.update { it.copy(downloading = false, loadedPages = 0) }
+            _events.trySend(QuranImagesEvent.PagesMissing)
+            return
+        }
         _uiState.update { it.copy(downloading = false, completed = true) }
         _events.trySend(QuranImagesEvent.DownloadComplete)
         completedReset = viewModelScope.launch {

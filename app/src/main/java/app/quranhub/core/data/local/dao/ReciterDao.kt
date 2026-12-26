@@ -8,7 +8,7 @@ import app.quranhub.core.data.local.entity.Reciter
 @Dao
 interface ReciterDao {
     @Query(
-        "SELECT s.id, s.name, s.nationality, s.audio_base_url FROM Reciter as s JOIN ReciterRecitation as sr " +
+        "SELECT DISTINCT s.id, s.name, s.nationality, s.audio_base_url FROM Reciter as s JOIN ReciterRecitation as sr " +
                 "ON s.id=sr.reciter_id WHERE sr.recitation_id=:recitationId"
     )
     suspend fun getAllForRecitation(recitationId: Int): List<Reciter>

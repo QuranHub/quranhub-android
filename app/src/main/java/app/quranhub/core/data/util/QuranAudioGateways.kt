@@ -4,6 +4,12 @@ import android.content.Context
 import app.quranhub.core.data.local.db.MushafDatabase
 import app.quranhub.core.data.local.db.UserDatabase
 import app.quranhub.core.data.local.entity.Reciter
+import app.quranhub.core.data.model.SuraAudioCount
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Small seams over the static, Android/Room-backed audio helpers so the download-related
@@ -34,9 +40,8 @@ interface AudioDownloadsStore {
     suspend fun recitersForRecitation(recitationId: Int): List<Reciter>
     suspend fun saveReciters(reciters: List<Reciter>)
 
-    /** The suras with audio, each with whether all of its ayas are there. */
-    suspend fun downloadedSuras(recitationId: Int, reciterId: String): Map<Int, Boolean>
-    suspend fun downloadedRecitersCount(recitationId: Int): Int
+    /** The reciters with audio of [recitationId], each with its suras and whether all of their ayas are there. */
+    fun downloadedSuras(recitationId: Int): Flow<Map<String, Map<Int, Boolean>>>
 }
 
 class RoomAudioDownloadsStore(private val context: Context) : AudioDownloadsStore {
@@ -47,12 +52,13 @@ class RoomAudioDownloadsStore(private val context: Context) : AudioDownloadsStor
 
     override suspend fun saveReciters(reciters: List<Reciter>) = database.reciterDao.save(reciters)
 
-    override suspend fun downloadedSuras(recitationId: Int, reciterId: String): Map<Int, Boolean> {
+    override fun downloadedSuras(recitationId: Int): Flow<Map<String, Map<Int, Boolean>>> = flow {
         val ayasInSura = MushafDatabase.getInstance(context).suraDao.getSuraVersesNumber().associate { it.id to it.ayas }
-        return database.quranAudioDao.countAyasBySura(recitationId, reciterId)
-            .associate { it.sura to (it.ayas == ayasInSura[it.sura]) }
-    }
-
-    override suspend fun downloadedRecitersCount(recitationId: Int): Int =
-        database.reciterRecitationDao.getNumOfRecitersWithDownloads(recitationId)
+        emitAll(database.quranAudioDao.countAyasBySura(recitationId).map { it.byReciter(ayasInSura) })
+    }.distinctUntilChanged()
 }
+
+/** Each reciter's suras, and whether they have as many ayas as in [ayasInSura]. */
+internal fun List<SuraAudioCount>.byReciter(ayasInSura: Map<Int, Int>): Map<String, Map<Int, Boolean>> =
+    groupBy { it.reciterId }
+        .mapValues { (_, suras) -> suras.associate { it.sura to (it.ayas == ayasInSura[it.sura]) } }

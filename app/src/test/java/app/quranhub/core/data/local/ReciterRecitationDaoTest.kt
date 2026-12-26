@@ -12,7 +12,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** Reciter / recitation / reciter-recitation relations and the download-count queries. */
+/** Reciter / recitation / reciter-recitation relations. */
 class ReciterRecitationDaoTest {
 
     @get:Rule
@@ -54,6 +54,13 @@ class ReciterRecitationDaoTest {
     }
 
     @Test
+    fun `a reciter whose pair was stored twice is listed once`() = runTest {
+        repeat(2) { dao.insert(ReciterRecitation(recitationId = 1, reciterId = "husary")) }
+
+        assertEquals(listOf(husary), reciterDao.getAllForRecitation(1))
+    }
+
+    @Test
     fun `getOrInsert returns the stored pair`() = runTest {
         val (_, _, hafsMinshawi) = linkReciters()
 
@@ -90,28 +97,6 @@ class ReciterRecitationDaoTest {
     }
 
     @Test
-    fun `reciters with downloads are counted per recitation and distinct`() = runTest {
-        val (hafsHusary, warshHusary, hafsMinshawi) = linkReciters()
-        audioDao.insert(
-            audio(hafsHusary, sura = 1, aya = 1), audio(hafsHusary, sura = 1, aya = 2),
-            audio(hafsMinshawi, sura = 1, aya = 1),
-            audio(warshHusary, sura = 1, aya = 1)
-        )
-
-        assertEquals(2, dao.getNumOfRecitersWithDownloads(1))
-        assertEquals(1, dao.getNumOfRecitersWithDownloads(2))
-    }
-
-    @Test
-    fun `reciters without any downloaded audio are not counted`() = runTest {
-        val (hafsHusary, _, _) = linkReciters()
-        audioDao.insert(audio(hafsHusary, sura = 1, aya = 1))
-
-        assertEquals(1, dao.getNumOfRecitersWithDownloads(1))
-        assertEquals(0, dao.getNumOfRecitersWithDownloads(2))
-    }
-
-    @Test
     fun `deleting a pair by recitation and reciter keeps the other pairs`() = runTest {
         linkReciters()
 
@@ -131,8 +116,8 @@ class ReciterRecitationDaoTest {
 
         assertEquals(emptyList<Reciter>(), reciterDao.getAllForRecitation(1))
         assertEquals(minshawi, reciterDao.getById("minshawi"))
-        assertEquals(0, dao.getNumOfRecitersWithDownloads(1))
-        assertEquals(1, dao.getNumOfRecitersWithDownloads(2))
+        assertEquals(emptyList<Int>(), audioDao.getAyaIds(hafsHusary))
+        assertEquals(1, audioDao.getAyaIds(warshHusary).size)
     }
 
     @Test

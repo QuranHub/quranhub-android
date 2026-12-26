@@ -45,21 +45,21 @@ class ForgetMissingDownloadsTest {
     fun `audio is forgotten when its folder was not restored`() = runTest {
         forgetMissingDownloads(File(folder.root, ".quran_audio"))
 
-        assertEquals(0, db.reciterRecitationDao.getNumOfRecitersWithDownloads(1))
+        assertEquals(emptyList<Int>(), db.quranAudioDao.getAyaIds(1))
     }
 
     @Test
     fun `audio is kept when its folder was transferred too`() = runTest {
         forgetMissingDownloads(folder.newFolder(".quran_audio"))
 
-        assertEquals(1, db.reciterRecitationDao.getNumOfRecitersWithDownloads(1))
+        assertEquals(listOf(1), db.quranAudioDao.getAyaIds(1))
     }
 
     @Test
     fun `audio is kept when external storage can't be checked`() = runTest {
         forgetMissingDownloads(quranAudioDir = null)
 
-        assertEquals(1, db.reciterRecitationDao.getNumOfRecitersWithDownloads(1))
+        assertEquals(listOf(1), db.quranAudioDao.getAyaIds(1))
     }
 
     @Test

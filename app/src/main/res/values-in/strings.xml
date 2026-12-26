@@ -526,8 +526,12 @@
     <string name="title_dialog_audio_download_amount">Unduh audio Al-Quran</string>
     <string name="download_amount_option_all_suras">Unduh semua surah</string>
     <string name="download_amount_option_one_sura">Unduh hanya satu surah</string>
-    <string name="downloaded_reciters_num">%d qari</string>
-    <string name="downloaded_amount_suras">%d surah</string>
+    <plurals name="downloaded_reciters_num">
+        <item quantity="other">%d qari</item>
+    </plurals>
+    <plurals name="downloaded_amount_suras">
+        <item quantity="other">%d surah</item>
+    </plurals>
     <string name="prev">Sebelumnya</string>
     <string name="pause">Jeda</string>
     <string name="audio_playing">Audio sedang diputar</string>
@@ -545,6 +549,7 @@
     <string name="tab_download_audio">Audio Al-Quran</string>
     <string name="download_quran_images_description">Pilih bacaan dan unduh gambar halaman Al-Quran untuk dapat membaca secara offline</string>
     <string name="download_complete">Unduhan selesai!</string>
+    <string name="msg_quran_pages_missing">Beberapa halaman gagal diunduh. Coba lagi.</string>
     <string name="wait_download">Harap tunggu dan jangan tutup layar ini sampai unduhan selesai</string>
     <string name="share_app_title">Bagikan tautan unduhan aplikasi</string>
     <string name="msg_notification_permission_denied">%1$s tidak dapat menampilkan notifikasi tanpa izin Anda</string>

@@ -22,7 +22,7 @@ class DownloadsQuranImagesViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(StandardTestDispatcher())
 
-    private val pending = mutableListOf<Pair<String, () -> Unit>>()
+    private val pending = mutableListOf<Pair<String, (Boolean) -> Unit>>()
 
     private fun viewModel(online: Boolean = true) = DownloadsQuranImagesViewModel(
         fakeApplication(),
@@ -70,7 +70,7 @@ class DownloadsQuranImagesViewModelTest {
         val viewModel = viewModel()
         viewModel.startDownload()
 
-        pending.take(151).forEach { it.second() }
+        pending.take(151).forEach { it.second(true) }
 
         assertEquals(0.25f, viewModel.uiState.value.progress, 0.001f)
         assertTrue(viewModel.uiState.value.downloading)
@@ -82,7 +82,7 @@ class DownloadsQuranImagesViewModelTest {
             val viewModel = viewModel()
             viewModel.events.test {
                 viewModel.startDownload()
-                pending.forEach { it.second() }
+                pending.forEach { it.second(true) }
 
                 assertEquals(QuranImagesEvent.DownloadComplete, awaitItem())
             }
@@ -97,18 +97,44 @@ class DownloadsQuranImagesViewModelTest {
         }
 
     @Test
+    fun `pages that failed are reported instead of a complete download`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = viewModel()
+        viewModel.events.test {
+            viewModel.startDownload()
+            pending.forEachIndexed { index, (_, onDone) -> onDone(index != 7) }
+
+            assertEquals(QuranImagesEvent.PagesMissing, awaitItem())
+            expectNoEvents()
+        }
+        assertEquals(false to false, viewModel.uiState.value.let { it.completed to it.downloading })
+    }
+
+    @Test
+    fun `trying again after failed pages can complete`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = viewModel()
+        viewModel.startDownload()
+        pending.forEach { it.second(false) }
+        pending.clear()
+
+        viewModel.startDownload()
+        pending.forEach { it.second(true) }
+
+        assertTrue(viewModel.uiState.value.completed)
+    }
+
+    @Test
     fun `restarting right after completion is not reset midway`() =
         runTest(mainDispatcherRule.dispatcher) {
             val viewModel = viewModel()
             viewModel.startDownload()
-            pending.forEach { it.second() }
+            pending.forEach { it.second(true) }
             pending.clear()
             viewModel.startDownload()
-            pending.take(100).forEach { it.second() }
+            pending.take(100).forEach { it.second(true) }
 
             advanceTimeBy(1501)
             runCurrent()
-            pending.drop(100).forEach { it.second() }
+            pending.drop(100).forEach { it.second(true) }
 
             assertTrue(viewModel.uiState.value.completed)
         }
