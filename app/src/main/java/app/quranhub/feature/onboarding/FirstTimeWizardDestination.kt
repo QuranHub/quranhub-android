@@ -2,6 +2,7 @@ package app.quranhub.feature.onboarding
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.createSavedStateHandle
 import app.quranhub.core.common.util.LocaleUtils.setAppLanguage
 import app.quranhub.core.ui.util.appViewModel
 
@@ -10,7 +11,7 @@ import app.quranhub.core.ui.util.appViewModel
 fun FirstTimeWizardDestination(onAppLanguageChanged: () -> Unit, onWizardFinished: () -> Unit) {
     val context = LocalContext.current
     FirstTimeWizardRoute(
-        viewModel = appViewModel { FirstTimeWizardViewModel(it) },
+        viewModel = appViewModel { FirstTimeWizardViewModel(it, createSavedStateHandle()) },
         onAppLanguageChanged = { langCode ->
             setAppLanguage(context, langCode)
             onAppLanguageChanged()

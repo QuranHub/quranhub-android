@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -40,15 +39,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -94,6 +90,7 @@ import app.quranhub.core.ui.dialogs.DialogFrame
 import app.quranhub.core.ui.dialogs.DialogSize
 import app.quranhub.core.ui.dialogs.ScreenFractionDialog
 import app.quranhub.core.ui.theme.QuranhubColors
+import app.quranhub.core.ui.widget.rememberObservedTextFieldState
 import app.quranhub.feature.mushaf.model.AyaRepeatForm
 import app.quranhub.feature.mushaf.util.Playback
 import app.quranhub.feature.mushaf.viewmodel.QuranPageViewModel.BookmarkPicker
@@ -423,9 +420,7 @@ private fun NumberField(
     onValueChange: (String) -> Unit,
 ) {
     // Writing each new value back would undo what was typed since, so only another sura does.
-    val state = key(sura) { rememberTextFieldState(value) }
-    val currentOnValueChange by rememberUpdatedState(onValueChange)
-    LaunchedEffect(state) { snapshotFlow { state.text.toString() }.collect { currentOnValueChange(it) } }
+    val state = key(sura) { rememberObservedTextFieldState(value, onValueChange) }
     val description = stringResource(label)
     val invalidMessage = stringResource(R.string.enter_valid_aya)
     BasicTextField(

@@ -132,7 +132,7 @@ fun SearchScreen(
                         onQueryChange,
                         Modifier.padding(start = 8.dp),
                         fontSize = 18.sp,
-                        onClear = { onQueryChange("") },
+                        clearable = true,
                     )
                 }
                 if (filtersShown) {

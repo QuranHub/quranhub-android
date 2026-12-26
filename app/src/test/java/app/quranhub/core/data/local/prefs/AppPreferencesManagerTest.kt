@@ -8,7 +8,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -59,11 +58,9 @@ class AppPreferencesManagerTest {
     }
 
     @Test
-    fun `reciter sheikh translation book and book names are unset by default`() {
+    fun `reciter sheikh and translation book are unset by default`() {
         assertNull(AppPreferencesManager.getReciterSheikhSetting(context))
         assertNull(AppPreferencesManager.getQuranTranslationBook(context))
-        assertNull(AppPreferencesManager.getQuranBookDbName(context))
-        assertNull(AppPreferencesManager.getQuranBookName(context))
     }
 
     // endregion
@@ -89,7 +86,7 @@ class AppPreferencesManagerTest {
 
     @Test
     fun `app language follows the system language when it is supported`() {
-        Locale.setDefault(Locale("ar"))
+        Locale.setDefault(Locale.forLanguageTag("ar"))
 
         assertEquals("ar", AppPreferencesManager.getAppLangSetting(context))
     }
@@ -106,7 +103,7 @@ class AppPreferencesManagerTest {
 
     @Test
     fun `saved app language wins over the system language`() {
-        Locale.setDefault(Locale("ar"))
+        Locale.setDefault(Locale.forLanguageTag("ar"))
         AppPreferencesManager.persistAppLangSetting(context, Constants.Language.FRENCH_CODE)
 
         assertEquals("fr", AppPreferencesManager.getAppLangSetting(context))
@@ -114,7 +111,7 @@ class AppPreferencesManagerTest {
 
     @Test
     fun `app language follows another supported system language`() {
-        Locale.setDefault(Locale(Constants.Language.URDU_CODE))
+        Locale.setDefault(Locale.forLanguageTag(Constants.Language.URDU_CODE))
 
         assertEquals("ur", AppPreferencesManager.getAppLangSetting(context))
     }
@@ -253,17 +250,6 @@ class AppPreferencesManagerTest {
         assertNull(AppPreferencesManager.getReciterSheikhSetting(context))
     }
 
-    @Test
-    fun `KNOWN ISSUE persisting a null reciter sheikh throws`() {
-        // The parameter is `String?` but the `!!` in persistReciterSheikhSetting makes null throw
-        // an NPE, so the nullable type is a trap: callers must use resetReciterSheikhSetting to
-        // clear. When the parameter becomes non-null (or null is made to clear the setting),
-        // replace this test with one asserting that behavior.
-        assertThrows(NullPointerException::class.java) {
-            AppPreferencesManager.persistReciterSheikhSetting(context, null)
-        }
-    }
-
     // endregion
 
     // region zoom scale
@@ -306,30 +292,6 @@ class AppPreferencesManagerTest {
         context.preferences("mushaf_prefs").edit().putFloat("PREF_QURAN_PAGE_SCALE", 1.1000001f).apply()
 
         assertEquals(1.1f, AppPreferencesManager.getQuranPageZoomScaleSetting(context), 0f)
-    }
-
-    // endregion
-
-    // region book names
-
-    @Test
-    fun `book db name is read back after persisting it`() {
-        AppPreferencesManager.persistBookDbName(context, "translation.db")
-
-        assertEquals("translation.db", AppPreferencesManager.getQuranBookDbName(context))
-    }
-
-    @Test
-    fun `KNOWN ISSUE persisting the book name overwrites the book db name`() {
-        // persistBookDbName and persistBookName both use the key "book_db_name", so the two
-        // values cannot coexist (TranslationsViewModel saves them back to back). The getters
-        // are currently unused, so the impact is latent. When the keys are split, this test should
-        // be replaced by one asserting the two values are stored independently.
-        AppPreferencesManager.persistBookDbName(context, "translation.db")
-        AppPreferencesManager.persistBookName(context, "Book Name")
-
-        assertEquals("Book Name", AppPreferencesManager.getQuranBookDbName(context))
-        assertEquals("Book Name", AppPreferencesManager.getQuranBookName(context))
     }
 
     // endregion

@@ -13,7 +13,6 @@ import app.cash.paparazzi.Paparazzi
 import app.quranhub.core.data.local.entity.TranslationBook
 import app.quranhub.core.data.util.NetworkUtil
 import app.quranhub.core.ui.theme.QuranhubTheme
-import app.quranhub.feature.mushaf.model.DisplayableTranslation
 import app.quranhub.feature.mushaf.viewmodel.TranslationsViewModel.TranslationsUiState
 import app.quranhub.testutil.ArabicRtl
 import app.quranhub.testutil.RightToLeft
@@ -22,7 +21,7 @@ import org.junit.Rule
 import org.junit.Test
 
 private fun translation(id: String, name: String, author: String, status: Int, percent: Int = 0) =
-    DisplayableTranslation(TranslationBook(id, name, author, "en", "", "$id.db", status, percent))
+    TranslationBook(id, name, author, "en", "", "$id.db", status, percent)
 
 private val Books = TranslationsUiState(
     loading = false,

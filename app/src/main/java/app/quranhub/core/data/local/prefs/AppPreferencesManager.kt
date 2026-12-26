@@ -40,27 +40,22 @@ object AppPreferencesManager {
     const val SHOWCASE_SURA_NAME = "sura_name_showcase"
     const val SHOWCASE_AYA_LONG_CLICK = "aya_longclick_showcase"
 
-    @JvmStatic
     fun getNightModeSetting(context: Context): Boolean {
         return getBoolean(context, PREF_NIGHT_MODE_SETTING, false)
     }
 
-    @JvmStatic
     fun persistNightModeSetting(context: Context, nightMode: Boolean) {
         saveBoolean(context, PREF_NIGHT_MODE_SETTING, nightMode)
     }
 
-    @JvmStatic
     fun getQuranPageZoomScaleSetting(context: Context): Float {
         return QuranPageZoom.normalize(getFloat(context, PREF_QURAN_PAGE_SCALE, QuranPageZoom.MIN_SCALE))
     }
 
-    @JvmStatic
     fun persistQuranPageZoomScaleSetting(context: Context, scale: Float) {
         saveFloat(context, PREF_QURAN_PAGE_SCALE, QuranPageZoom.normalize(scale))
     }
 
-    @JvmStatic
     fun getAppLangSetting(context: Context): String {
         val defaultLangCode: String = if (Constants.Language.CODES.contains(appLanguage)) {
             // System-defined app language is supported
@@ -117,7 +112,6 @@ object AppPreferencesManager {
         clearPreference(context, LEGACY_LAST_OPEN_PAGER_INDEX)
     }
 
-    @JvmStatic
     fun getRecitationSetting(context: Context): Int {
         return getInteger(context, PREF_RECITATION_SETTING, Constants.Recitation.HAFS_ID)
     }
@@ -142,8 +136,8 @@ object AppPreferencesManager {
         return getString(context, PREF_RECITER_SHEIKH_SETTING, null)
     }
 
-    fun persistReciterSheikhSetting(context: Context, reciterSheikhId: String?) {
-        saveString(context, PREF_RECITER_SHEIKH_SETTING, reciterSheikhId!!)
+    fun persistReciterSheikhSetting(context: Context, reciterSheikhId: String) {
+        saveString(context, PREF_RECITER_SHEIKH_SETTING, reciterSheikhId)
     }
 
     fun resetReciterSheikhSetting(context: Context) {
@@ -158,14 +152,12 @@ object AppPreferencesManager {
         saveBoolean(context, PREF_FIRST_TIME_WIZARD_SHOW_FLAG, true)
     }
 
-    @JvmStatic
     fun getQuranTranslationLanguage(context: Context): String {
         return getString(
             context, PREF_QURAN_TRANSLATION_LANGUAGE, getAppLangSetting(context)
         )!!
     }
 
-    @JvmStatic
     fun persistQuranTranslationLanguage(context: Context, langCode: String) {
         forgettingOtherLanguagesBook(context) { saveString(context, PREF_QURAN_TRANSLATION_LANGUAGE, langCode) }
     }
@@ -177,36 +169,16 @@ object AppPreferencesManager {
         if (getQuranTranslationLanguage(context) != language) resetQuranTranslationBook(context)
     }
 
-    @JvmStatic
     fun getQuranTranslationBook(context: Context): String? {
         return getString(context, PREF_QURAN_TRANSLATION_BOOK, null)
     }
 
-    @JvmStatic
     fun persistQuranTranslationBook(context: Context, translationBookId: String) {
         saveString(context, PREF_QURAN_TRANSLATION_BOOK, translationBookId)
     }
 
     fun resetQuranTranslationBook(context: Context) {
         clearPreference(context, PREF_QURAN_TRANSLATION_BOOK)
-    }
-
-    fun getQuranBookDbName(context: Context): String? {
-        return getString(context, "book_db_name", null)
-    }
-
-    @JvmStatic
-    fun persistBookDbName(context: Context, dbName: String) {
-        saveString(context, "book_db_name", dbName)
-    }
-
-    fun getQuranBookName(context: Context): String? {
-        return getString(context, "book_db_name", null)
-    }
-
-    @JvmStatic
-    fun persistBookName(context: Context, dbName: String) {
-        saveString(context, "book_db_name", dbName)
     }
 
     fun isShowcaseStepSeen(context: Context, key: String): Boolean =

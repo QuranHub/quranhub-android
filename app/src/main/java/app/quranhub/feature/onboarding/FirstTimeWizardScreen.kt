@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -148,11 +149,14 @@ fun FirstTimeWizardScreen(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            SearchField(
-                searchQuery,
-                onSearchQueryChange,
-                Modifier.padding(start = 14.dp, end = 14.dp, bottom = 7.dp),
-            )
+            // Each step starts with an empty search.
+            key(step) {
+                SearchField(
+                    searchQuery,
+                    onSearchQueryChange,
+                    Modifier.padding(start = 14.dp, end = 14.dp, bottom = 7.dp),
+                )
+            }
         }
         StepProgress(step)
         Text(

@@ -9,7 +9,6 @@ data class TafseerModel(
     @ColumnInfo("pure_text") var pureText: String
 ) {
     companion object {
-        @JvmStatic
         fun map(
             translations: List<Translation>,
             ayasTafseer: List<TafseerModel>

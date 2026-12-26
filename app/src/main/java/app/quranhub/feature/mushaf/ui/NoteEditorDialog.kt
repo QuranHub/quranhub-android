@@ -49,6 +49,7 @@ import app.quranhub.core.ui.dialogs.DialogButton
 import app.quranhub.core.ui.dialogs.DialogFrame
 import app.quranhub.core.ui.dialogs.ScreenFractionDialog
 import app.quranhub.core.ui.theme.QuranhubColors
+import app.quranhub.core.ui.widget.rememberObservedTextFieldState
 import app.quranhub.feature.mushaf.util.Playback
 import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel
 import app.quranhub.feature.mushaf.viewmodel.NoteEditorViewModel.NoteAudio
@@ -155,9 +156,9 @@ internal fun NoteEditorContent(
                     }
                 }
             }
+            val text = rememberObservedTextFieldState(editor.text, onTextChange)
             BasicTextField(
-                value = editor.text,
-                onValueChange = onTextChange,
+                state = text,
                 modifier = Modifier
                     .padding(top = 10.dp)
                     .fillMaxWidth()
@@ -166,9 +167,9 @@ internal fun NoteEditorContent(
                     .padding(horizontal = 5.dp),
                 textStyle = TextStyle(color = DefaultText, fontSize = 14.sp),
                 cursorBrush = SolidColor(QuranhubColors.Accent),
-                decorationBox = { inner ->
+                decorator = { inner ->
                     Box {
-                        if (editor.text.isEmpty()) {
+                        if (text.text.isEmpty()) {
                             Text(stringResource(R.string.write_here), color = Color.Gray, fontSize = 14.sp)
                         }
                         inner()

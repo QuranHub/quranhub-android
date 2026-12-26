@@ -712,7 +712,17 @@ class TafseerViewModelTest {
 
         viewModel.onSuraSelected(2, "Sura 2")
 
-        assertEquals("", viewModel.uiState.value.query)
+        assertEquals("" to 1, viewModel.uiState.value.query to viewModel.uiState.value.searchResets)
+    }
+
+    @Test
+    fun `the search field starts again under a new key after process death too`() = runTest(mainDispatcherRule.dispatcher) {
+        createViewModel().onSuraSelected(2, "Sura 2")
+        val restored = TafseerViewModel(application, restoredState(), interactor)
+
+        restored.onSuraSelected(3, "Sura 3")
+
+        assertEquals(2, restored.uiState.value.searchResets)
     }
 
     @Test

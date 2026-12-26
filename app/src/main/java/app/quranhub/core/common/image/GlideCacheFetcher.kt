@@ -35,7 +35,6 @@ class GlideCacheFetcher(private val file: File, private val options: Options) : 
         const val DIRECTORY = "image_manager_disk_cache"
 
         fun fileName(url: String): String =
-            MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
-                .joinToString("") { "%02x".format(it) } + ".0"
+            MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).toHexString() + ".0"
     }
 }

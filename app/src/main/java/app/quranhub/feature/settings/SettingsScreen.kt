@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Switch
-import androidx.compose.material.SwitchDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -200,22 +200,19 @@ private fun SettingSwitch(name: String, checked: Boolean, onCheckedChange: (Bool
         Modifier
             .fillMaxWidth()
             .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SettingName(name, Modifier.weight(1f))
-        // Material 2 switch: same look as the platform Switch the XML screen used.
         Switch(
             checked = checked,
             onCheckedChange = null,
             modifier = Modifier.padding(end = 19.dp),
             colors = SwitchDefaults.colors(
-                checkedThumbColor = QuranhubColors.Accent,
                 checkedTrackColor = QuranhubColors.Accent,
-                checkedTrackAlpha = 0.3f,
-                uncheckedThumbColor = Color(0xFFF1F1F1),
-                uncheckedTrackColor = Color.Black,
-                uncheckedTrackAlpha = 0.3f,
+                uncheckedThumbColor = QuranhubColors.DarkGrey,
+                uncheckedTrackColor = Color.White,
+                uncheckedBorderColor = QuranhubColors.DarkGrey,
             ),
         )
     }
