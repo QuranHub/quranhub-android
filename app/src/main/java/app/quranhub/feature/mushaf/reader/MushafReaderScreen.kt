@@ -83,6 +83,7 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.ScrollState
 import app.quranhub.R
 import app.quranhub.core.common.util.LocaleUtils.formatNumber
+import app.quranhub.core.common.util.QuranPageZoom
 import app.quranhub.core.data.Constants
 import app.quranhub.core.ui.theme.QuranhubColors
 import app.quranhub.feature.mushaf.reader.MushafViewModel.AudioPopup
@@ -94,8 +95,8 @@ sealed interface ReaderAction {
     data object Menu : ReaderAction
     data object Sura : ReaderAction
     data object Juz : ReaderAction
-    data object ZoomIn : ReaderAction
-    data object ZoomOut : ReaderAction
+    data class ZoomIn(val landscape: Boolean) : ReaderAction
+    data class ZoomOut(val landscape: Boolean) : ReaderAction
     data object NightMode : ReaderAction
     data object Search : ReaderAction
     data class Seek(val page: Int) : ReaderAction
@@ -123,7 +124,7 @@ private val SecondaryFont = FontFamily(Font(R.font.diwany_thuluth))
 fun MushafReaderScreen(
     state: MushafUiState,
     showAudioPopup: Boolean,
-    showSeekbar: Boolean,
+    landscape: Boolean,
     onAction: (ReaderAction) -> Unit,
     modifier: Modifier = Modifier,
     onTopBarPlaced: () -> Unit = {},
@@ -147,7 +148,7 @@ fun MushafReaderScreen(
     ) {
         Box(Modifier.fillMaxSize()) {
             pager()
-            if (showSeekbar) {
+            if (!landscape) {
                 PageSeekbar(state, onAction, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
             }
             AnimatedVisibility(state.barsVisible, Modifier.align(Alignment.TopCenter), fadeIn(), fadeOut()) {
@@ -158,7 +159,7 @@ fun MushafReaderScreen(
                 )
             }
             AnimatedVisibility(state.barsVisible, Modifier.align(Alignment.BottomCenter), fadeIn(), fadeOut()) {
-                BottomBar(state, onAction)
+                BottomBar(state, landscape, onAction)
             }
             if (showAudioPopup) {
                 Popup(
@@ -234,7 +235,8 @@ private fun BarTextButton(text: String, align: TextAlign, onClick: () -> Unit, m
 }
 
 @Composable
-private fun BottomBar(state: MushafUiState, onAction: (ReaderAction) -> Unit) {
+private fun BottomBar(state: MushafUiState, landscape: Boolean, onAction: (ReaderAction) -> Unit) {
+    val zoom = state.zoom(landscape)
     Column(Modifier.fillMaxWidth().background(Color.White).blockTouches().navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(4.dp).background(Brush.verticalGradient(listOf(Color.Transparent, QuranhubColors.BarShadow))))
         Row(
@@ -243,12 +245,12 @@ private fun BottomBar(state: MushafUiState, onAction: (ReaderAction) -> Unit) {
         ) {
             BarIconButton(
                 R.drawable.ic_zoom_in, R.string.tooltip_zoom_in_quran_page, QuranhubColors.BarButton,
-                enabled = state.canZoomIn, onClick = { onAction(ReaderAction.ZoomIn) },
+                enabled = QuranPageZoom.canZoomIn(zoom), onClick = { onAction(ReaderAction.ZoomIn(landscape)) },
             )
             Spacer(Modifier.width(16.dp))
             BarIconButton(
                 R.drawable.ic_zoom_out, R.string.tooltip_zoom_out_quran_page, QuranhubColors.BarButton,
-                enabled = state.canZoomOut, onClick = { onAction(ReaderAction.ZoomOut) },
+                enabled = QuranPageZoom.canZoomOut(zoom), onClick = { onAction(ReaderAction.ZoomOut(landscape)) },
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(

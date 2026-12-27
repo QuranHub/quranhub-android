@@ -44,15 +44,16 @@ fun MushafReaderRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val recorder by recorderViewModel.state.collectAsStateWithLifecycle()
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     MushafReaderScreen(
         state = state,
         // The popup is a window of its own, so it would cover them.
         showAudioPopup = state.audioPopup.open && !state.translation.open && !drawerOpen && recorder == null,
-        showSeekbar = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE,
+        landscape = landscape,
         onAction = onAction,
         onTopBarPlaced = onTopBarPlaced,
     ) {
-        ReaderPager(viewModel, pageViewModel, state, recitationId)
+        ReaderPager(viewModel, pageViewModel, state, state.zoom(landscape), recitationId)
     }
     AyaDialogs(pageViewModel, onAyaAction)
     state.repeatForm?.let { form ->
@@ -133,6 +134,7 @@ private fun ReaderPager(
     viewModel: MushafViewModel,
     pageViewModel: QuranPageViewModel,
     state: MushafViewModel.MushafUiState,
+    zoom: Float,
     recitationId: Int,
 ) {
     val pageState by pageViewModel.uiState.collectAsStateWithLifecycle()
@@ -181,7 +183,7 @@ private fun ReaderPager(
             ayaPoints = ayaPoints,
             selectedIndex = pageState.selection?.takeIf { it.page == page }?.index,
             nightMode = state.nightMode,
-            zoom = state.zoom,
+            zoom = zoom,
             busy = pageState.busyPage == page,
             onTap = viewModel::toggleBars,
             onLongPress = { index, menuY -> pageViewModel.onLongPress(page, index, menuY) },

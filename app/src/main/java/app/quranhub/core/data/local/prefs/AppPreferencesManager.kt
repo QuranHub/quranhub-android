@@ -22,6 +22,7 @@ object AppPreferencesManager {
 
     private const val PREF_NIGHT_MODE_SETTING = "PREF_NIGHT_MODE_SETTING"
     private const val PREF_QURAN_PAGE_SCALE = "PREF_QURAN_PAGE_SCALE"
+    private const val PREF_QURAN_PAGE_SCALE_LANDSCAPE = "PREF_QURAN_PAGE_SCALE_LANDSCAPE"
     private const val PREF_APP_LANG_SETTING = "PREF_APP_LANG_SETTING"
     private const val PREF_SCREEN_READING_BACKLIGHT_SETTING =
         "PREF_SCREEN_READING_BACKLIGHT_SETTING"
@@ -48,13 +49,16 @@ object AppPreferencesManager {
         saveBoolean(context, PREF_NIGHT_MODE_SETTING, nightMode)
     }
 
-    fun getQuranPageZoomScaleSetting(context: Context): Float {
-        return QuranPageZoom.normalize(getFloat(context, PREF_QURAN_PAGE_SCALE, QuranPageZoom.MIN_SCALE))
+    fun getQuranPageZoomScaleSetting(context: Context, landscape: Boolean): Float {
+        return QuranPageZoom.normalize(getFloat(context, pageScaleKey(landscape), QuranPageZoom.MIN_SCALE))
     }
 
-    fun persistQuranPageZoomScaleSetting(context: Context, scale: Float) {
-        saveFloat(context, PREF_QURAN_PAGE_SCALE, QuranPageZoom.normalize(scale))
+    fun persistQuranPageZoomScaleSetting(context: Context, landscape: Boolean, scale: Float) {
+        saveFloat(context, pageScaleKey(landscape), QuranPageZoom.normalize(scale))
     }
+
+    private fun pageScaleKey(landscape: Boolean) =
+        if (landscape) PREF_QURAN_PAGE_SCALE_LANDSCAPE else PREF_QURAN_PAGE_SCALE
 
     fun getAppLangSetting(context: Context): String {
         val defaultLangCode: String = if (Constants.Language.CODES.contains(appLanguage)) {

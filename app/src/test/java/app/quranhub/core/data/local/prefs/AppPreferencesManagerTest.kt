@@ -255,19 +255,39 @@ class AppPreferencesManagerTest {
 
     @Test
     fun `zoom scale defaults to the minimum scale`() {
-        assertEquals(QuranPageZoom.MIN_SCALE, AppPreferencesManager.getQuranPageZoomScaleSetting(context), 0f)
+        assertEquals(QuranPageZoom.MIN_SCALE, AppPreferencesManager.getQuranPageZoomScaleSetting(context, landscape = false), 0f)
+    }
+
+    @Test
+    fun `portrait and landscape keep a zoom scale each`() {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, landscape = false, scale = 1.1f)
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, landscape = true, scale = 1.4f)
+
+        assertEquals(1.1f, AppPreferencesManager.getQuranPageZoomScaleSetting(context, landscape = false), 0f)
+        assertEquals(1.4f, AppPreferencesManager.getQuranPageZoomScaleSetting(context, landscape = true), 0f)
+    }
+
+    @Test
+    fun `landscape starts at the minimum scale when only portrait was zoomed`() {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, landscape = false, scale = 1.3f)
+
+        assertEquals(
+            QuranPageZoom.MIN_SCALE,
+            AppPreferencesManager.getQuranPageZoomScaleSetting(context, landscape = true),
+            0f
+        )
     }
 
     @Test
     fun `persisted zoom scale is normalized on write`() {
-        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, 1.1000001f)
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, landscape = false, scale = 1.1000001f)
 
         assertEquals(1.1f, context.preferences("mushaf_prefs").getFloat("PREF_QURAN_PAGE_SCALE", 0f), 0f)
     }
 
     @Test
     fun `persisted zoom scale above the maximum is clamped on write`() {
-        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, 3f)
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, landscape = false, scale = 3f)
 
         // Read the raw store: the getter normalizes too, so it would hide a missing write clamp.
         assertEquals(
@@ -281,7 +301,7 @@ class AppPreferencesManagerTest {
     fun `zoom scale read from a stored value below the minimum is clamped`() {
         context.preferences("mushaf_prefs").edit().putFloat("PREF_QURAN_PAGE_SCALE", 0.5f).apply()
 
-        assertEquals(QuranPageZoom.MIN_SCALE, AppPreferencesManager.getQuranPageZoomScaleSetting(context), 0f)
+        assertEquals(QuranPageZoom.MIN_SCALE, AppPreferencesManager.getQuranPageZoomScaleSetting(context, landscape = false), 0f)
     }
 
     @Test
@@ -290,7 +310,7 @@ class AppPreferencesManagerTest {
         // rounding step (not clamping) can bring it back to 1.1f.
         context.preferences("mushaf_prefs").edit().putFloat("PREF_QURAN_PAGE_SCALE", 1.1000001f).apply()
 
-        assertEquals(1.1f, AppPreferencesManager.getQuranPageZoomScaleSetting(context), 0f)
+        assertEquals(1.1f, AppPreferencesManager.getQuranPageZoomScaleSetting(context, landscape = false), 0f)
     }
 
     // endregion

@@ -137,10 +137,14 @@ class MushafViewModelTest {
         }
 
     @Test
-    fun `zoom starts at the persisted zoom setting`() = runTest(mainDispatcherRule.dispatcher) {
-        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, 1.25f)
+    fun `each orientation starts at its persisted zoom setting`() = runTest(mainDispatcherRule.dispatcher) {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, landscape = false, scale = 1.25f)
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, landscape = true, scale = 1.1f)
 
-        assertEquals(1.25f, createViewModel().uiState.value.zoom, 0f)
+        val state = createViewModel().uiState.value
+
+        assertEquals(1.25f, state.zoom(landscape = false), 0f)
+        assertEquals(1.1f, state.zoom(landscape = true), 0f)
     }
 
     // endregion
@@ -485,40 +489,65 @@ class MushafViewModelTest {
     fun `zoomIn enlarges the page by one step and persists it`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
 
-        viewModel.zoomIn()
+        viewModel.zoomIn(landscape = false)
 
-        assertEquals(1.05f, viewModel.uiState.value.zoom, 0f)
-        assertEquals(1.05f, AppPreferencesManager.getQuranPageZoomScaleSetting(application), 0f)
+        assertEquals(1.05f, viewModel.uiState.value.portraitZoom, 0f)
+        assertEquals(1.05f, AppPreferencesManager.getQuranPageZoomScaleSetting(application, landscape = false), 0f)
     }
 
     @Test
     fun `zoomOut shrinks the page by one step and persists it`() = runTest(mainDispatcherRule.dispatcher) {
-        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, 1.25f)
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, landscape = false, scale = 1.25f)
         val viewModel = createViewModel()
 
-        viewModel.zoomOut()
+        viewModel.zoomOut(landscape = false)
 
-        assertEquals(1.2f, viewModel.uiState.value.zoom, 0f)
-        assertEquals(1.2f, AppPreferencesManager.getQuranPageZoomScaleSetting(application), 0f)
+        assertEquals(1.2f, viewModel.uiState.value.portraitZoom, 0f)
+        assertEquals(1.2f, AppPreferencesManager.getQuranPageZoomScaleSetting(application, landscape = false), 0f)
     }
 
     @Test
     fun `zoomOut stops at the normal size`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = createViewModel()
 
-        viewModel.zoomOut()
+        viewModel.zoomOut(landscape = false)
 
-        assertEquals(1f, viewModel.uiState.value.zoom, 0f)
+        assertEquals(1f, viewModel.uiState.value.portraitZoom, 0f)
     }
 
     @Test
     fun `zoomIn stops at the largest size`() = runTest(mainDispatcherRule.dispatcher) {
-        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, 1.5f)
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, landscape = false, scale = 1.5f)
         val viewModel = createViewModel()
 
-        viewModel.zoomIn()
+        viewModel.zoomIn(landscape = false)
 
-        assertEquals(1.5f, viewModel.uiState.value.zoom, 0f)
+        assertEquals(1.5f, viewModel.uiState.value.portraitZoom, 0f)
+    }
+
+    @Test
+    fun `zooming in landscape leaves the portrait zoom`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.zoomIn(landscape = true)
+
+        assertEquals(1.05f, viewModel.uiState.value.landscapeZoom, 0f)
+        assertEquals(1f, viewModel.uiState.value.portraitZoom, 0f)
+        assertEquals(1.05f, AppPreferencesManager.getQuranPageZoomScaleSetting(application, landscape = true), 0f)
+        assertEquals(1f, AppPreferencesManager.getQuranPageZoomScaleSetting(application, landscape = false), 0f)
+    }
+
+    @Test
+    fun `zooming portrait out to the normal size leaves the landscape zoom`() = runTest(mainDispatcherRule.dispatcher) {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, landscape = false, scale = 1.05f)
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(application, landscape = true, scale = 1.05f)
+        val viewModel = createViewModel()
+
+        viewModel.zoomOut(landscape = false)
+
+        assertEquals(1f, viewModel.uiState.value.portraitZoom, 0f)
+        assertEquals(1.05f, viewModel.uiState.value.landscapeZoom, 0f)
+        assertEquals(1.05f, AppPreferencesManager.getQuranPageZoomScaleSetting(application, landscape = true), 0f)
     }
 
     // endregion

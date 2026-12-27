@@ -17,6 +17,7 @@ import app.quranhub.feature.mushaf.reader.MushafViewModel.MushafUiState
 import app.quranhub.feature.mushaf.reader.MushafViewModel.ShowcaseStep
 import app.quranhub.feature.mushaf.reader.MushafViewModel.TranslationPanel
 import app.quranhub.testutil.ArabicRtl
+import app.quranhub.testutil.Landscape
 import app.quranhub.testutil.screen
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
@@ -24,7 +25,8 @@ import org.junit.Test
 
 private val Reader = MushafUiState(
     page = 224,
-    zoom = 1f,
+    portraitZoom = 1f,
+    landscapeZoom = 1f,
     nightMode = false,
     pageInfo = QuranPageInfo(juz = 11, sura = 10),
     pageSuras = ArrayList((0..224).map { arrayListOf(10) }),
@@ -103,9 +105,18 @@ class MushafReaderArabicSnapshotTest {
     fun `aya audio popup in Arabic`() = paparazzi.audioPopup(AudioPopup(open = true), rtl = true)
 }
 
-private fun Paparazzi.reader(state: MushafUiState, rtl: Boolean = false) = screen(rtl) {
+class MushafReaderLandscapeSnapshotTest {
+    @get:Rule
+    val paparazzi = snapshotPaparazzi(Landscape)
+
+    @Test
+    fun `landscape reader ignores the portrait zoom`() =
+        paparazzi.reader(Reader.copy(portraitZoom = 1.5f), landscape = true)
+}
+
+private fun Paparazzi.reader(state: MushafUiState, rtl: Boolean = false, landscape: Boolean = false) = screen(rtl) {
     val bitmap = javaClass.getResourceAsStream("/mushaf/hafs-224.jpg")!!.use(BitmapFactory::decodeStream)
-    MushafReaderScreen(state, showAudioPopup = false, showSeekbar = true, onAction = {}) {
+    MushafReaderScreen(state, showAudioPopup = false, landscape = landscape, onAction = {}) {
         QuranPage(
             geometry = MushafPageGeometry(224, Recitation.HAFS_ID),
             painter = BitmapPainter(bitmap.asImageBitmap()),
@@ -113,7 +124,7 @@ private fun Paparazzi.reader(state: MushafUiState, rtl: Boolean = false) = scree
             ayaPoints = emptyList(),
             selectedIndex = null,
             nightMode = false,
-            zoom = 1f,
+            zoom = state.zoom(landscape),
             busy = false,
             onTap = {},
             onLongPress = { _, _ -> },
