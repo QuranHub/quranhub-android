@@ -22,8 +22,8 @@ android {
         applicationId = "app.quranhub"
         minSdk = libs.versions.minSdkVersion.get().toInt()
         targetSdk = libs.versions.targetSdkVersion.get().toInt()
-        versionCode = 21
-        versionName = "1.10.0"
+        versionCode = 22
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "app.quranhub.QuranhubTestRunner"
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
