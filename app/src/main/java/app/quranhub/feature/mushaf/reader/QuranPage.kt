@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -125,7 +126,8 @@ fun QuranPage(
     ayaDescriptions: List<AnnotatedString> = emptyList(),
 ) {
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
-    BoxWithConstraints(modifier.fillMaxSize().background(if (nightMode) Color.Black else Color.White)) {
+    // verticalScroll lets content draw 30dp past its sides, so a zoomed page would cover the edge of the one beside it.
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds().background(if (nightMode) Color.Black else Color.White)) {
         val width = constraints.maxWidth
         val viewportHeight = maxHeight
         val height = constraints.maxHeight
