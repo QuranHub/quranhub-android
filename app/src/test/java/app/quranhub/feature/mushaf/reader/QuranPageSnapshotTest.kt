@@ -1,12 +1,16 @@
 package app.quranhub.feature.mushaf.reader
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import app.quranhub.core.common.util.QuranPageZoom
+import app.quranhub.core.data.Constants.Quran.NUM_OF_PAGES
 import app.quranhub.core.data.Constants.Recitation
 import app.quranhub.core.ui.theme.QuranhubTheme
+import app.quranhub.testutil.screen
 import app.quranhub.testutil.snapshotPaparazzi
 import org.junit.Rule
 import org.junit.Test
@@ -30,15 +34,43 @@ class QuranPageSnapshotTest {
     @get:Rule
     val paparazzi = snapshotPaparazzi()
 
+    private fun pageImage(name: String) =
+        BitmapPainter(javaClass.getResourceAsStream("/mushaf/$name")!!.use(BitmapFactory::decodeStream).asImageBitmap())
+
+    /** Page 224 at the largest zoom, between a red page 223 and a blue page 225. */
+    private fun zoomedPager(offsetFraction: Float) {
+        val image = pageImage("hafs-224.jpg")
+        paparazzi.screen {
+            MushafPager(rememberPagerState(PAGE - 1, offsetFraction) { NUM_OF_PAGES }) { page ->
+                QuranPage(
+                    geometry = MushafPageGeometry(page, Recitation.HAFS_ID),
+                    painter = when (page) {
+                        PAGE -> image
+                        PAGE - 1 -> ColorPainter(Color.Red)
+                        else -> ColorPainter(Color.Blue)
+                    },
+                    status = PageImageStatus.Loaded,
+                    ayaPoints = emptyList(),
+                    selectedIndex = null,
+                    nightMode = false,
+                    zoom = QuranPageZoom.MAX_SCALE,
+                    busy = false,
+                    onTap = {},
+                    onLongPress = { _, _ -> },
+                )
+            }
+        }
+    }
+
     private fun page(recitationId: Int, image: String, nightMode: Boolean) {
-        val bitmap = javaClass.getResourceAsStream("/mushaf/$image")!!.use(BitmapFactory::decodeStream)
+        val painter = pageImage(image)
         val geometry = MushafPageGeometry(PAGE, recitationId)
         val points: List<AyaPoint> = Page224Ayas.map { (x, y, xw, yw) -> geometry.ayaPoint(x, y, xw, yw) }
         paparazzi.snapshot {
             QuranhubTheme {
                 QuranPage(
                     geometry = geometry,
-                    painter = BitmapPainter(bitmap.asImageBitmap()),
+                    painter = painter,
                     status = PageImageStatus.Loaded,
                     ayaPoints = points,
                     selectedIndex = 3,
@@ -63,6 +95,12 @@ class QuranPageSnapshotTest {
 
     @Test
     fun `warsh page with a highlighted aya at night`() = page(Recitation.WARSH_ID, "warsh-224.png", nightMode = true)
+
+    @Test
+    fun `next page stays off a zoomed page`() = zoomedPager(offsetFraction = 0f)
+
+    @Test
+    fun `zoomed page stays off the previous page while swiping`() = zoomedPager(offsetFraction = -0.3f)
 
     @Test
     fun `page that failed to load shows the no internet message`() {
