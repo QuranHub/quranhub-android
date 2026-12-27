@@ -85,7 +85,8 @@ class MushafViewModel @JvmOverloads constructor(
         val animatePageChange: Boolean = false,
         /** False while the pager has yet to come to rest on [page]. */
         val pageSettled: Boolean = false,
-        val zoom: Float,
+        val portraitZoom: Float,
+        val landscapeZoom: Float,
         val pageInfo: QuranPageInfo? = null,
         // 2D list including suras numbers in each page
         val pageSuras: ArrayList<ArrayList<Int>>? = null,
@@ -99,9 +100,8 @@ class MushafViewModel @JvmOverloads constructor(
         val showcase: ShowcaseStep? = null,
         val repeatForm: AyaRepeatForm? = null,
     ) {
-        val canZoomIn: Boolean get() = QuranPageZoom.canZoomIn(zoom)
-
-        val canZoomOut: Boolean get() = QuranPageZoom.canZoomOut(zoom)
+        /** Each orientation has its own zoom, as a page that fills the screen's width is much larger in landscape. */
+        fun zoom(landscape: Boolean): Float = if (landscape) landscapeZoom else portraitZoom
 
         /** Even pages lie on the left of the open mushaf. */
         val pageOnLeft: Boolean get() = page % 2 == 0
@@ -115,7 +115,8 @@ class MushafViewModel @JvmOverloads constructor(
     private val _uiState = MutableStateFlow(
         MushafUiState(
             page = savedStateHandle[KEY_PAGE] ?: savedStateHandle[ARG_INIT_PAGE] ?: 1,
-            zoom = AppPreferencesManager.getQuranPageZoomScaleSetting(application),
+            portraitZoom = AppPreferencesManager.getQuranPageZoomScaleSetting(application, landscape = false),
+            landscapeZoom = AppPreferencesManager.getQuranPageZoomScaleSetting(application, landscape = true),
             nightMode = AppPreferencesManager.getNightModeSetting(application),
             translation = TranslationPanel(bookName = defaultBookName),
         )
@@ -194,13 +195,13 @@ class MushafViewModel @JvmOverloads constructor(
         loadPageInfo(page)
     }
 
-    fun zoomIn() = setZoom(QuranPageZoom.zoomIn(_uiState.value.zoom))
+    fun zoomIn(landscape: Boolean) = setZoom(landscape, QuranPageZoom.zoomIn(_uiState.value.zoom(landscape)))
 
-    fun zoomOut() = setZoom(QuranPageZoom.zoomOut(_uiState.value.zoom))
+    fun zoomOut(landscape: Boolean) = setZoom(landscape, QuranPageZoom.zoomOut(_uiState.value.zoom(landscape)))
 
-    private fun setZoom(zoom: Float) {
-        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, zoom)
-        _uiState.update { it.copy(zoom = zoom) }
+    private fun setZoom(landscape: Boolean, zoom: Float) {
+        AppPreferencesManager.persistQuranPageZoomScaleSetting(context, landscape, zoom)
+        _uiState.update { if (landscape) it.copy(landscapeZoom = zoom) else it.copy(portraitZoom = zoom) }
     }
 
     private fun loadPageInfo(page: Int) {

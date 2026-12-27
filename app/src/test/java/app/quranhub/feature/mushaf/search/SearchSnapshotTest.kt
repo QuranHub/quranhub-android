@@ -1,14 +1,13 @@
 package app.quranhub.feature.mushaf.search
 
 import androidx.compose.foundation.layout.Column
-import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import app.quranhub.core.data.model.SearchModel
 import app.quranhub.feature.mushaf.search.SearchViewModel.SearchUiState
 import app.quranhub.testutil.ArabicRtl
+import app.quranhub.testutil.Landscape
 import app.quranhub.testutil.screen
 import app.quranhub.testutil.snapshotPaparazzi
-import com.android.resources.ScreenOrientation
 import org.junit.Rule
 import org.junit.Test
 
@@ -19,12 +18,6 @@ private val Ayas = listOf(
 )
 
 private val Results = SearchUiState(results = Ayas)
-
-private val Landscape = DeviceConfig.PIXEL_5.copy(
-    screenWidth = DeviceConfig.PIXEL_5.screenHeight,
-    screenHeight = DeviceConfig.PIXEL_5.screenWidth,
-    orientation = ScreenOrientation.LANDSCAPE,
-)
 
 class SearchSnapshotTest {
     @get:Rule
