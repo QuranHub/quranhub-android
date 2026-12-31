@@ -5,7 +5,7 @@
     -->
 
     <string name="app_name">القرآن</string>
-    <string name="fehris_menu">فهرس السور و الأجزاء</string>
+    <string name="fehris_menu">فهرس السور والأجزاء</string>
     <string name="topics_menu">الموضوعات</string>
     <string name="library_menu">مكتبة التفاسير والتراجم</string>
     <string name="fwasil_menu">الفواصل</string>
@@ -19,48 +19,48 @@
     <string name="sura">سُورة</string>
     <string name="fasil_dialog">فاصل</string>
     <string name="share_dialog">مشاركة</string>c
-    <string name="page_info_failed">حدث خطأ فى الحصول على بيانات صفحة القرآن!</string>
-    <string name="select_aya_fail">حدث فشل فى اختيار الآية!</string>
+    <string name="page_info_failed">تعذّر تحميل بيانات الصفحة</string>
+    <string name="select_aya_fail">تعذّر اختيار الآية</string>
     <string name="fasil_note">فاصل ملاحظة</string>
     <string name="fasil_memorize">فاصل حفظ</string>
     <string name="fasil_read">فاصل قراءة</string>
     <string name="fasil_favorite">مفضلة</string>
-    <string name="insert_bookmark_failed">فشل فى إضافة فاصل للآية!</string>
-    <string name="success_insert_bookmark">تم حفظ الفاصل بنجاح!</string>
-    <string name="bookmark_removed">تم إزالة الفاصل</string>
-    <string name="bookmark_failed_removed">حدث فشل فى مسح هذه الفاصلة، من فضلك حاول مرة أخرى</string>
+    <string name="insert_bookmark_failed">تعذّرت إضافة الفاصل</string>
+    <string name="success_insert_bookmark">تم حفظ الفاصل</string>
+    <string name="bookmark_removed">تمت إزالة الفاصل</string>
+    <string name="bookmark_failed_removed">تعذّرت إزالة الفاصل. حاول مرة أخرى.</string>
     <string name="search">بحث</string>
     <string name="search_box_clear">مسح البحث</string>
     <string name="guz2_index">فهرس الأجزاء</string>
     <string name="sura_index">فهرس السور</string>
     <string name="page_num">صفحة  %s</string>
     <string name="ayas_num">عدد الآيات  %s</string>
-    <string name="aya_num">الآيه %s</string>
+    <string name="aya_num">الآية %s</string>
     <string name="juz_num">الجزء  %s</string>
-    <string name="sura_index_failed">حدث فشل فى جلب فهرس السور</string>
+    <string name="sura_index_failed">تعذّر تحميل فهرس السور</string>
     <string name="aya">آية</string>
     <string name="juz">جزء</string>
     <string name="hizb">حزب</string>
     <string name="rub3">ربع</string>
     <string name="page">صفحة</string>
-    <string name="bookmark_filter_header">عرض حسب لون الفاصل</string>
+    <string name="bookmark_filter_header">تصفية حسب اللون</string>
     <string name="all_bookmark">كل الفواصل</string>
     <string name="back">رجوع</string>
     <string name="menu">القائمة</string>
     <string name="next">التالي</string>
     <string name="finish">إنهاء</string>
     <string name="show">عرض</string>
-    <string name="msg_no_bookmarks">لا يوجد فواصل متاحة!</string>
-    <string name="no_internet">تحقق من الاتصال بالإنترنت!</string>
+    <string name="msg_no_bookmarks">لا توجد فواصل لتعديلها</string>
+    <string name="no_internet">تحقق من اتصالك بالإنترنت</string>
     <string name="mushaf">المصحف</string>
     <string name="sura_makya">مكيّة</string>
     <string name="sura_madnya">مدنيّة</string>
     <string name="tooltip_quran_night_mode">تشغيل\\إيقاف الوضع الليلي</string>
     <string name="tooltip_quran_search">بحث في القرآن</string>
-    <string name="accept_perm">من فضلك قم بالموافقه على الإذن</string>
+    <string name="accept_perm">اسمح باستخدام الميكروفون للتسجيل</string>
     <string name="recording_failed">تعذّر التسجيل. حاول مرة أخرى.</string>
     <string name="note_not_saved">تعذّر حفظ الملاحظة. حاول مرة أخرى.</string>
-    <string name="file_not_exist">لم يتم الحصول على الملف</string>
+    <string name="file_not_exist">لم يتم العثور على التسجيل</string>
     <string name="prev">السابق</string>
     <string name="pause">إيقاف مؤقت</string>
 
@@ -146,9 +146,9 @@
         <item>شفاعه</item>
         <item>الروح</item>
         <item>وصف الجنه</item>
-        <item>قرأن</item>
+        <item>القرآن</item>
         <item>حروف اول السور</item>
-        <item>اعجاز قرأني</item>
+        <item>إعجاز القرآن</item>
         <item>نسخ ايات</item>
         <item>قصص انبياء - موسي عليه السلام و فرعون</item>
         <item>قصص انبياء - ابراهيم عليه السلام</item>
@@ -181,7 +181,7 @@
         <item>قصص انبياء - ادريس عليه السلام</item>
         <item>قصص انبياء - اسحاق عليه السلام</item>
         <item>قصص انبياء - يعقوب عليه السلام</item>
-        <item>نعم الله تعلي علينا</item>
+        <item>نعم الله تعالى علينا</item>
         <item>قدره الله</item>
         <item>صفات الله عز و جل</item>
         <item>اسماء الله الحسني</item>
@@ -202,7 +202,7 @@
         <item>الشهاده و الشهداء</item>
         <item>معركه حنين</item>
         <item>الجهاد</item>
-        <item>الدعاء من القرأن و الاستجابه</item>
+        <item>الدعاء من القرآن والاستجابة</item>
         <item>الصدقه - الانفاق في سبيل الله</item>
         <item>الصلاه</item>
         <item>الحج</item>
@@ -243,9 +243,9 @@
         <item>الانسان</item>
         <item>الايمان و المؤمنون</item>
         <item>الغيب و البرزخ</item>
-        <item>القرأن</item>
+        <item>القرآن</item>
         <item>القصص والتاريخ</item>
-        <item>الله في القرأن</item>
+        <item>الله في القرآن</item>
         <item>الكون و مخلوقات الله</item>
         <item>جهاد و معارك و حروب</item>
         <item>عبادات</item>
@@ -424,39 +424,39 @@
     <string name="settings_category_sound">إعدادات الصوت</string>
     <string name="settings_category_aboutapp">عن التطبيق</string>
     <string name="setting_quran_recitation">رواية القرآن</string>
-    <string name="setting_app_lang">لغة واجهة المستخدم</string>
-    <string name="setting_screen_reading_backlight">إضاءة الشاشة أثناء القراءة</string>
-    <string name="setting_last_read_page">حفظ تلقائي لآخر موقع قراءة</string>
-    <string name="setting_quran_reader">صوت القارئ التلقائي</string>
-    <string name="setting_about_app_version">عن نسخة التطبيق</string>
+    <string name="setting_app_lang">لغة التطبيق</string>
+    <string name="setting_screen_reading_backlight">إبقاء الشاشة مضاءة أثناء القراءة</string>
+    <string name="setting_last_read_page">فتح التطبيق على آخر صفحة قرأتها</string>
+    <string name="setting_quran_reader">القارئ الافتراضي</string>
+    <string name="setting_about_app_version">إصدار التطبيق</string>
     <string name="setting_share_app">شارك التطبيق</string>
-    <string name="data_failed">فشل فى جلب البيانات</string>
+    <string name="data_failed">تعذّر تحميل البيانات</string>
 
     <string name="hafs_recitation">حفص عن عاصم</string>
     <string name="warsh_recitation">ورش عن نافع</string>
 
-    <string name="app_lang_setting_dialog_title">اختر لغة البرنامج</string>
+    <string name="app_lang_setting_dialog_title">اختر لغة التطبيق</string>
     <string name="recitation_setting_dialog_title">اختر رواية القرآن</string>
-    <string name="first_wizard_title_app_language_step">اختر لغة واجهة المستخدم</string>
+    <string name="first_wizard_title_app_language_step">اختر لغة التطبيق</string>
     <string name="first_wizard_title_translation_languages_step">اختر لغة تراجم القرآن</string>
     <string name="first_wizard_title_recitations_step">اختر رواية القرآن</string>
-    <string name="first_wizard_hint_app_language">يمكنك تغيير لغة البرنامج فيما بعد من الإعدادات.</string>
-    <string name="first_wizard_hint_translation_languages">يمكنك تغيير لغة التراجم فيما بعد من الإعدادات.</string>
-    <string name="first_wizard_hint_recitations">يمكنك تغيير الرواية فيما بعد من الإعدادات.</string>
+    <string name="first_wizard_hint_app_language">يمكنك تغيير ذلك لاحقًا من الإعدادات.</string>
+    <string name="first_wizard_hint_translation_languages">يمكنك تغيير ذلك لاحقًا من الإعدادات.</string>
+    <string name="first_wizard_hint_recitations">يمكنك تغيير ذلك لاحقًا من الإعدادات.</string>
     <string name="tafseer_text">التفسير</string>
     <string name="more">المزيد</string>
     <string name="collapse">أقل</string>
     <string name="suras">السُور</string>
     <string name="translations_dialog_title">اختر كتاب التفسير/الترجمة</string>
-    <string name="error_translations_web_service">حدث فشل في تحميل التراجم المتاحة للتنزيل!</string>
-    <string name="error_download_translation">فشل التحميل!</string>
-    <string name="setting_quran_translation_lang">لغة ترجمة/تفسير القرآن.</string>
+    <string name="error_translations_web_service">تعذّر تحميل قائمة التفاسير والتراجم</string>
+    <string name="error_download_translation">فشل التنزيل</string>
+    <string name="setting_quran_translation_lang">لغة ترجمة/تفسير القرآن</string>
     <string name="translation_lang_setting_dialog_title">اختر لغة ترجمة/تفسير القرآن</string>
     <string name="translation_muyassar">المُيسّر</string>
-    <string name="no_downloaded_books">قم بأختيار الكتاب لتحصل على الترجمة</string>
+    <string name="no_downloaded_books">نزّل كتابًا لتحصل على الترجمة</string>
     <string name="choose_book">اختر الكتاب</string>
-    <string name="no_search_result">لا يوجد نتيجة للبحث!</string>
-    <string name="search_failed">حدث فشل في الحصول على نتائج البحث!</string>
+    <string name="no_search_result">لا توجد نتائج</string>
+    <string name="search_failed">تعذّر البحث. حاول مرة أخرى.</string>
     <plurals name="search_results_count">
         <item quantity="zero">لا توجد نتائج</item>
         <item quantity="one">نتيجة واحدة</item>
@@ -466,70 +466,70 @@
         <item quantity="other">%s نتيجة</item>
     </plurals>
     <string name="all_sura">كل السُور</string>
-    <string name="share_using">المشاركه بواسطة</string>
+    <string name="share_using">المشاركة بواسطة</string>
     <string name="all_guz2">كل الأجزاء</string>
     <string name="juzs">الأجزاء</string>
     <string name="all_hezb">كل الأحزاب</string>
     <string name="all_quarters">كل الأرباع</string>
-    <string name="select_hezb_first">يجب اختيار الحزب أولا</string>
-    <string name="select_juz_first">يجب اختيار الجزء أولا</string>
+    <string name="select_hezb_first">اختر الحزب أولًا</string>
+    <string name="select_juz_first">اختر الجزء أولًا</string>
     <string name="title_options_dialog_filter_guz2_index">اختر التصنيف</string>
     <string name="empty_bookmarks_list">لا يوجد فواصل</string>
-    <string name="add_note">اضافه ملاحظه</string>
+    <string name="add_note">إضافة ملاحظة</string>
     <string name="general_comment">تعليق عام</string>
     <string name="memorize_mistake">خطأ حفظ</string>
     <string name="tajweed_mistake">خطأ تجويد</string>
     <string name="write_here">اكتب هنا</string>
-    <string name="add_voice">اضف تسجيل صوتى</string>
-    <string name="note_details">يمكنك تصفح ملاحظاتك فيما بعد  من قائمة ملاحظاتي</string>
-    <string name="voice_recorded">يتم التسجيل الصوتى…</string>
+    <string name="add_voice">أضف تسجيلًا صوتيًا</string>
+    <string name="note_details">ستجد ملاحظاتك لاحقًا في «ملاحظاتي»</string>
+    <string name="voice_recorded">يتم التسجيل الصوتي…</string>
     <string name="voice_listen">استماع</string>
-    <string name="note_added">تم اضافه الملاحظه بنجاح</string>
-    <string name="note_empty">الرجاء إدخال نص الملاحظة أو تسجيل الملاحظة</string>
+    <string name="note_added">تمت إضافة الملاحظة</string>
+    <string name="note_empty">اكتب ملاحظة أو سجّلها</string>
     <string name="edit">تعديل</string>
     <string name="save">حفظ</string>
-    <string name="all_types">كل الانواع</string>
-    <string name="note_filter">عرض حسب نوع الملاحظه</string>
+    <string name="all_types">كل الأنواع</string>
+    <string name="note_filter">تصفية حسب النوع</string>
     <string name="no_notes">لا يوجد ملاحظات</string>
     <string name="showcase_title_sura_index">انقر على اسم السورة للذهاب إلى فهرس السور</string>
-    <string name="showcase_title_aya_longclick">قم بالنقر المطول على أي آية لتظليلها وإظهار المزيد من الخيارات</string>
+    <string name="showcase_title_aya_longclick">اضغط مطولًا على أي آية لإظهار المزيد من الخيارات</string>
     <string name="edit_note">تعديل الملاحظة</string>
-    <string name="note_edited">تم تعديل الملاحظة بنجاح</string>
+    <string name="note_edited">تم تعديل الملاحظة</string>
     <string name="recording">جاري التسجيل</string>
     <string name="stop_recording">إيقاف التسجيل</string>
     <string name="downloads_manager_title">إدارة التنزيلات</string>
-    <string name="download_service_notification_channel_name">تحميلات الملفات</string>
-    <string name="download_service_notification_channel_description">إشعارات عن عمليات تحميل الملفات الجارية</string>
+    <string name="download_service_notification_channel_name">تنزيلات الملفات</string>
+    <string name="download_service_notification_channel_description">إشعارات عن عمليات تنزيل الملفات الجارية</string>
     <string name="repeat">التكرار</string>
-    <string name="from_aya">من الآيه</string>
-    <string name="to_aya">إلى الآيه</string>
-    <string name="aya_group_number_repeating">مرات تشغيل مجموعة الآيات</string>
-    <string name="aya_repeat">عدد تكرار كل آيه</string>
-    <string name="teacher_reading">تلاوة معلم</string>
-    <string name="delay_time">زمن السكون بين الآيات</string>
+    <string name="from_aya">من الآية</string>
+    <string name="to_aya">إلى الآية</string>
+    <string name="aya_group_number_repeating">عدد مرات تشغيل المقطع كاملًا</string>
+    <string name="aya_repeat">عدد مرات تشغيل كل آية</string>
+    <string name="teacher_reading">الترديد خلف القارئ</string>
+    <string name="delay_time">مدة السكوت بين الآيات (بالثواني)</string>
     <string name="start_repeating">ابدأ التكرار</string>
-    <string name="download_notification_content_text">جاري التحميل</string>
+    <string name="download_notification_content_text">جارٍ التنزيل</string>
     <string name="download_notification_waiting">في انتظار الاتصال بالإنترنت</string>
-    <string name="download_notification_title_quran_audio">تحميل صوتيات القرآن</string>
+    <string name="download_notification_title_quran_audio">تنزيل صوتيات القرآن</string>
     <string name="download_notification_cancel_button_title">إلغاء</string>
-    <string name="enter_valid_aya">أدخل رقم آيه صحيح</string>
-    <string name="invalid_repeat_interval">بداية السورة يجب أن تكون أصغر من نهاية السورة</string>
-    <string name="enter_repeat_interval">من فضلك أدخل من الآيه و إلى الآيه</string>
+    <string name="enter_valid_aya">أدخل رقم آية صحيحًا</string>
+    <string name="invalid_repeat_interval">لا يمكن أن تأتي سورة البداية بعد سورة النهاية</string>
+    <string name="enter_repeat_interval">أدخل آية البداية وآية النهاية</string>
     <string name="msg_quran_audio_download_started">يتم تنزيل الملفات الصوتية في الخلفية</string>
     <string name="choose_bookmark_type">اختر نوع الفاصل</string>
-    <string name="add_custom_bookmark">اضف فاصل خاص</string>
-    <string name="enter_bookmark_type">ادخل اسم الفاصل</string>
-    <string name="enter_bookmark_title">من فضلك ادخل اسم الفاصل</string>
-    <string name="add">اضف</string>
+    <string name="add_custom_bookmark">أضف فاصلًا خاصًا</string>
+    <string name="enter_bookmark_type">اسم الفاصل</string>
+    <string name="enter_bookmark_title">أدخل اسمًا للفاصل</string>
+    <string name="add">أضف</string>
 
     <string name="title_dialog_quran_reciter">اختر صوت القارئ</string>
-    <string name="msg_downloaded_reciters_only">يُعرَض القرَّاء الذين سبق تحميلهم فقط</string>
+    <string name="msg_downloaded_reciters_only">يُعرَض القرَّاء الذين سبق تنزيلهم فقط</string>
     <string name="msg_internet_connection_failed">تعذَّر الاتصال بالإنترنت</string>
     <string name="select">اختيار</string>
-    <string name="no_reciters">لا يوجد قرّاء للرواية المختارة!</string>
-    <string name="description_manage_recitations_downloads">إدارة ملفات الصوتيات الخاصة بروايات القرآن. قم باختيار رواية لعرض وإدارة القرّاء المتاحين لها.</string>
-    <string name="description_manage_reciters_downloads">إدارة ملفات الصوتيات الخاصة بقرّاء القرآن. قم باختيار قارئ لعرض وإدارة السور منفصلةً.</string>
-    <string name="description_manage_suras_downloads">إدارة ملفات الصوتيات الخاصة بسور القرآن.</string>
+    <string name="no_reciters">لا يوجد قرّاء لهذه الرواية</string>
+    <string name="description_manage_recitations_downloads">اختر رواية لإدارة صوتيات قرّائها.</string>
+    <string name="description_manage_reciters_downloads">اختر قارئًا لإدارة صوتياته حسب السورة.</string>
+    <string name="description_manage_suras_downloads">إدارة صوتيات كل سورة.</string>
     <string name="downloads_manager_edit_title">حذف ملفات الصوتيات</string>
     <string name="cancel">إلغاء</string>
     <string name="download">تنزيل</string>
@@ -561,16 +561,17 @@
     <string name="confirm_delete_description_reciters">سيتم حذف ملفات الصوتيات الخاصة بهذا القارئ</string>
     <string name="confirm_delete_description_suras">سيتم حذف ملفات الصوتيات الخاصة بهذه السورة</string>
     <string name="delete">حذف</string>
-    <string name="tooltip_page_dir">ما إذا كانت صفحة القرآن الحالية في اليسار أو اليمين في المصحف.</string>
-    <string name="tooltip_zoom_in_quran_page">تكبير صفحة القرآن</string>
-    <string name="tooltip_zoom_out_quran_page">تصغير صفحة القرآن</string>
+    <string name="tooltip_page_left">الصفحة اليسرى</string>
+    <string name="tooltip_page_right">الصفحة اليمنى</string>
+    <string name="tooltip_zoom_in_quran_page">تكبير</string>
+    <string name="tooltip_zoom_out_quran_page">تصغير</string>
     <string name="tab_download_quran_images">صور صفحات القرآن</string>
     <string name="tab_download_audio">الصوتيات</string>
-    <string name="download_quran_images_description">اختر تلاوة و حمّل صور صفحات القرآن لتتمكن من القراءة دون اتصال بالإنترنت</string>
-    <string name="download_complete">تم التحميل!</string>
+    <string name="download_quran_images_description">اختر رواية ونزّل صفحاتها لتقرأ دون اتصال بالإنترنت</string>
+    <string name="download_complete">اكتمل التنزيل</string>
     <string name="msg_quran_pages_missing">تعذَّر تحميل بعض الصفحات. حاول مرة أخرى.</string>
-    <string name="wait_download">يرجى الانتظار وعدم إغلاق هذه الشاشة حتى يتم الانتهاء من التحميل</string>
-    <string name="share_app_title">مشاركة رابط تحميل التطبيق</string>
+    <string name="wait_download">أبقِ هذه الشاشة مفتوحة حتى ينتهي التنزيل</string>
+    <string name="share_app_title">مشاركة التطبيق</string>
     <string name="msg_notification_permission_denied">لا يمكن لتطبيق %1$s عرض الإشعارات بدون إذنك</string>
     <string name="close">إغلاق</string>
     <string name="play_recording">تشغيل التسجيل</string>

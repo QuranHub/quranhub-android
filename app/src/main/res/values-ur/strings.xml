@@ -32,118 +32,208 @@
     <string name="guz2_index">پاروں کی فہرست</string>
     <string name="sura_index">سورتوں کی فہرست</string>
     <string name="page_num">صفحہ %s</string>
-    <string name="ayas_num">آیه %s</string>
+    <string name="ayas_num">%s آیات</string>
     <string name="juz_num">پارہ %s</string>
 
-    <string name="aya_num">آیه %s</string>
+    <string name="aya_num">آیت %s</string>
     <string name="sura_index_failed">سورتوں کی فہرست نہیں نکالی جاسکی</string>
     <string name="aya">آیت </string>
-    <string name="juz">جزو</string>
+    <string name="juz">پارہ</string>
     <string name="hizb">حزب</string>
     <string name="rub3">چوتھائی</string>
     <string name="page">صفحہ</string>
-    <string name="bookmark_filter_header">وقفہ کے رنگ کے حساب دیکھیں</string>
+    <string name="bookmark_filter_header">رنگ کے لحاظ سے فلٹر کریں</string>
     <string name="all_bookmark">تمام وقفے</string>
     <string name="back">واپس</string>
     <string name="menu">مینو</string>
-    <string name="show">دیکھیے</string>
-    <string name="msg_no_bookmarks">کوئی وقفہ موجود نہیں</string>
-    <string name="no_internet">انٹرنیٹ چیک کیجیے</string>
+    <string name="show">دکھائیں</string>
+    <string name="msg_no_bookmarks">ترمیم کے لیے کوئی وقفہ نہیں</string>
+    <string name="no_internet">اپنا انٹرنیٹ کنکشن چیک کریں</string>
     <string name="mushaf">قرآن کریم</string>
 
     <string name="tooltip_quran_night_mode">نائٹ موڈ آن / آف کیجیے</string>
     <string name="tooltip_quran_search">قرآن مجید میں تلاش</string>
     <string name="sura_makya">مکی</string>
     <string name="sura_madnya">مدنی</string>
-    <string name="accept_perm">برائے مہربانی اجازت منظور کریں</string>
+    <string name="accept_perm">ریکارڈ کرنے کے لیے مائیکروفون کی اجازت دیں</string>
     <string name="recording_failed">ریکارڈنگ نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
     <string name="note_not_saved">نوٹ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
-    <string name="file_not_exist">فائل موجود نہیں ہے</string>
+    <string name="file_not_exist">ریکارڈنگ نہیں ملی</string>
     <string name="settings_title">ترتیبات</string>
     <string name="settings_category_language">زبان</string>
     <string name="settings_category_recitation">پڑھنے کی ترتیبات</string>
     <string name="settings_category_sound">آواز کی ترتیبات</string>
     <string name="settings_category_aboutapp">اِس ایپ کے بارے میں</string>
     <string name="setting_quran_recitation">قرآن مجید کی روایت</string>
-    <string name="setting_app_lang">صارف کی زبان</string>
-    <string name="setting_screen_reading_backlight">پڑھنے کے دوران اسکرین کی روشنی</string>
-    <string name="setting_last_read_page">آخری پڑھنے کا مقام کو آٹو سیو کریں</string>
-    <string name="setting_quran_reader">آٹومیٹک قاری کی آواز</string>
-    <string name="setting_about_app_version">ایپ کے ورژن کے بارے میں</string>
+    <string name="setting_app_lang">ایپ کی زبان</string>
+    <string name="setting_screen_reading_backlight">پڑھنے کے دوران اسکرین آن رکھیں</string>
+    <string name="setting_last_read_page">ایپ آخری پڑھے گئے صفحے پر کھولیں</string>
+    <string name="setting_quran_reader">پہلے سے طے شدہ قاری</string>
+    <string name="setting_about_app_version">ایپ کا ورژن</string>
     <string name="setting_share_app">ایپ شیئر کیجیے</string>
     <string name="data_failed">ڈیٹا حاصل نہیں ہوسکا</string>
     <string name="hafs_recitation">حفص عن عاصم</string>
     <string name="warsh_recitation">ورش عن نافع</string>
-    <string name="app_lang_setting_dialog_title">پروگرام کی زبان کا انتخاب</string>
-    <string name="recitation_setting_dialog_title">قرآن مجید کی روایت کا انتخاب</string>
-    <string name="first_wizard_title_app_language_step">صارف کی زبان کا انتخاب</string>
-    <string name="first_wizard_title_recitations_step">قرآن مجید کی روایت کا انتخاب</string>
-    <string name="first_wizard_hint_recitations">آپ ترتیبات کے بعد بھی روایت تبدیل کرسکتے ہیں</string>
+    <string name="app_lang_setting_dialog_title">ایپ کی زبان کا انتخاب کریں</string>
+    <string name="recitation_setting_dialog_title">روایت کا انتخاب کریں</string>
+    <string name="first_wizard_title_app_language_step">ایپ کی زبان کا انتخاب کریں</string>
+    <string name="first_wizard_title_recitations_step">روایت کا انتخاب کریں</string>
+    <string name="first_wizard_hint_recitations">آپ اسے بعد میں ترتیبات سے تبدیل کر سکتے ہیں۔</string>
     <string name="next">اگلا</string>
-    <string name="finish">بند کریں</string>
-    <string name="suras">سورتوں</string>
-    <string name="juzs">پاروں</string>
+    <string name="finish">مکمل کریں</string>
+    <string name="suras">سورتیں</string>
+    <string name="juzs">پارے</string>
     <string name="all_hezb">تمام حزب</string>
     <string name="all_quarters">تمام چوتھائی</string>
     <string name="first_wizard_title_translation_languages_step">ترجمے کی زبان کا انتخاب کریں</string>
-    <string name="first_wizard_hint_app_language">آپ ایپ کی زبان بعد میں ترتیبات سے تبدیل کر سکتے ہیں</string>
-    <string name="first_wizard_hint_translation_languages">آپ ترجمے کی زبان بعد میں ترتیبات سے تبدیل کر سکتے ہیں</string>
+    <string name="first_wizard_hint_app_language">آپ اسے بعد میں ترتیبات سے تبدیل کر سکتے ہیں۔</string>
+    <string name="first_wizard_hint_translation_languages">آپ اسے بعد میں ترتیبات سے تبدیل کر سکتے ہیں۔</string>
     <string name="tafseer_text">ترجمہ</string>
     <string name="more">مزید</string>
-    <string name="collapse">بند کریں</string>
-    <string name="translations_dialog_title">ترجمہ/تفسیر کی کتاب کا انتخاب کریں</string>
-    <string name="error_translations_web_service">ڈاؤنلوڈ کیلئے میسر ترجمہ حاصل نہیں ہو سکا</string>
-    <string name="error_download_translation">ڈاؤنلوڈ ناکام رہا</string>
+    <string name="collapse">کم</string>
+    <string name="translations_dialog_title">ترجمہ یا تفسیر منتخب کریں</string>
+    <string name="error_translations_web_service">ترجموں کی فہرست لوڈ نہیں ہو سکی</string>
+    <string name="error_download_translation">ڈاؤن لوڈ ناکام رہا</string>
     <string name="download_notification_waiting">انٹرنیٹ کنکشن کا انتظار ہے</string>
     <string name="setting_quran_translation_lang">قرآنی ترجمے کی زبان</string>
     <string name="translation_lang_setting_dialog_title">قرآنی ترجمے کی زبان کا انتخاب کریں</string>
     <string name="translation_muyassar">المیسر</string>
-    <string name="no_downloaded_books">ترجمہ حاصل کرنے کیلئے کتاب ڈاؤنلوڈ کریں</string>
+    <string name="no_downloaded_books">ترجمہ حاصل کرنے کے لیے کتاب ڈاؤن لوڈ کریں</string>
     <string name="choose_book">کتاب کا انتخاب کریں</string>
-    <string name="no_search_result">آپکی تلاش کے کوئی نتائج نہیں</string>
-    <string name="search_failed">آپکی تلاش کے نتائج حاصل نہیں ہو سکے</string>
+    <string name="no_search_result">کوئی نتیجہ نہیں ملا</string>
+    <string name="search_failed">تلاش نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
     <plurals name="search_results_count">
         <item quantity="one">%s نتیجہ</item>
         <item quantity="other">%s نتائج</item>
     </plurals>
     <string name="all_sura">تمام سورتیں</string>
     <string name="all_guz2">تمام پارے</string>
-    <string name="select_hezb_first">پہلے حزب کا انتخاب کیجئے</string>
+    <string name="select_hezb_first">پہلے کوئی حزب منتخب کریں</string>
     <string name="share_using">شئیر کریں </string>
-    <string name="select_juz_first">پہلے پارے کا انتخاب کیجیئے</string>
+    <string name="select_juz_first">پہلے کوئی پارہ منتخب کریں</string>
     <string name="title_options_dialog_filter_guz2_index">فلٹر کا انتخاب کریں</string>
+    <string name="fasil_memorize">وقفہ حفظ</string>
+    <string name="fasil_favorite">پسندیدہ</string>
+    <string name="empty_bookmarks_list">کوئی وقفہ نہیں</string>
+    <string name="add_note">نوٹ شامل کریں</string>
+    <string name="general_comment">تبصرہ</string>
+    <string name="memorize_mistake">حفظ</string>
+    <string name="tajweed_mistake">تجوید</string>
+    <string name="write_here">یہاں لکھیں</string>
+    <string name="add_voice">صوتی ریکارڈنگ شامل کریں</string>
+    <string name="note_details">آپ اپنے نوٹس بعد میں ”میرے نوٹس“ کی فہرست میں دیکھ سکتے ہیں</string>
+    <string name="voice_recorded">ریکارڈنگ جاری ہے…</string>
+    <string name="voice_listen">سنیں</string>
+    <string name="note_added">نوٹ شامل ہو گیا</string>
+    <string name="note_empty">نوٹ لکھیں یا آواز ریکارڈ کریں</string>
+    <string name="edit">ترمیم کریں</string>
+    <string name="save">محفوظ کریں</string>
+    <string name="all_types">تمام اقسام</string>
+    <string name="note_filter">قسم کے لحاظ سے فلٹر کریں</string>
+    <string name="no_notes">کوئی نوٹ نہیں</string>
+    <string name="showcase_title_sura_index">سورتوں کی فہرست کھولنے کے لیے سورت کے نام پر ٹیپ کریں</string>
+    <string name="showcase_title_aya_longclick">مزید اختیارات دیکھنے کے لیے کسی آیت کو دبا کر رکھیں</string>
+    <string name="edit_note">نوٹ میں ترمیم کریں</string>
+    <string name="note_edited">نوٹ اپ ڈیٹ ہو گیا</string>
+    <string name="recording">ریکارڈنگ</string>
+    <string name="stop_recording">ریکارڈنگ روکیں</string>
+    <string name="downloads_manager_title">ڈاؤن لوڈز کی ترتیب</string>
+    <string name="download_service_notification_channel_name">فائلوں کے ڈاؤن لوڈز</string>
+    <string name="download_service_notification_channel_description">جاری فائل ڈاؤن لوڈز کے بارے میں اطلاعات</string>
+    <string name="repeat">دہرانا</string>
+    <string name="from_aya">از آیت</string>
+    <string name="to_aya">تا آیت</string>
+    <string name="aya_group_number_repeating">پورا حصہ کتنی بار چلایا جائے</string>
+    <string name="aya_repeat">ہر آیت کتنی بار چلائی جائے</string>
+    <string name="teacher_reading">قاری کے بعد دہرائیں</string>
+    <string name="delay_time">آیات کے درمیان توقف (سیکنڈ)</string>
+    <string name="start_repeating">دہرائیں</string>
+    <string name="download_notification_content_text">ڈاؤن لوڈ جاری ہے</string>
+    <string name="download_notification_title_quran_audio">قرآنی آڈیو کا ڈاؤن لوڈ</string>
+    <string name="download_notification_cancel_button_title">منسوخ کریں</string>
+    <string name="enter_valid_aya">درست آیت نمبر درج کریں</string>
+    <string name="invalid_repeat_interval">آغاز کی سورت اختتام کی سورت کے بعد نہیں ہو سکتی</string>
+    <string name="enter_repeat_interval">پہلی اور آخری آیت درج کریں</string>
+    <string name="msg_quran_audio_download_started">آڈیو پس منظر میں ڈاؤن لوڈ ہو رہی ہے</string>
+    <string name="choose_bookmark_type">وقفے کی قسم کا انتخاب کریں</string>
+    <string name="add_custom_bookmark">اپنی مرضی کا وقفہ شامل کریں</string>
+    <string name="enter_bookmark_type">وقفے کا نام</string>
+    <string name="enter_bookmark_title">وقفے کا نام درج کریں</string>
+    <string name="add">شامل کریں</string>
+    <string name="title_dialog_quran_reciter">قرآن مجید کے قاری کا انتخاب کریں</string>
+    <string name="msg_downloaded_reciters_only">صرف آپ کے ڈاؤن لوڈ کیے گئے قاری دکھائے جا رہے ہیں</string>
+    <string name="msg_internet_connection_failed">انٹرنیٹ سے رابطہ نہیں ہو سکا</string>
+    <string name="select">منتخب کریں</string>
+    <string name="no_reciters">اس روایت کے لیے کوئی قاری موجود نہیں</string>
+    <string name="description_manage_recitations_downloads">کسی روایت کے قاریوں کی آڈیو کا انتظام کرنے کے لیے اسے منتخب کریں۔</string>
+    <string name="description_manage_reciters_downloads">کسی قاری کی آڈیو کا سورت وار انتظام کرنے کے لیے اسے منتخب کریں۔</string>
+    <string name="description_manage_suras_downloads">ہر سورت کی آڈیو کا انتظام کریں۔</string>
+    <string name="downloads_manager_edit_title">آڈیو فائلیں حذف کریں</string>
+    <string name="cancel">منسوخ کریں</string>
+    <string name="download">ڈاؤن لوڈ</string>
+    <string name="title_dialog_audio_download_amount">قرآنی آڈیو کا ڈاؤن لوڈ</string>
+    <string name="download_amount_option_all_suras">تمام سورتیں ڈاؤن لوڈ کریں</string>
+    <string name="download_amount_option_one_sura">صرف ایک سورت ڈاؤن لوڈ کریں</string>
+    <plurals name="downloaded_reciters_num">
+        <item quantity="one">%d قاری</item>
+        <item quantity="other">%d قاری</item>
+    </plurals>
+    <plurals name="downloaded_amount_suras">
+        <item quantity="one">%d سورت</item>
+        <item quantity="other">%d سورتیں</item>
+    </plurals>
+    <string name="prev">پچھلا</string>
+    <string name="pause">توقف کریں</string>
+    <string name="audio_playing">آڈیو پلے بیک</string>
+    <string name="resume">جاری رکھیں</string>
+    <string name="stop">روکیں</string>
+    <string name="confirm_delete_title">آڈیو فائلیں حذف کریں</string>
+    <string name="confirm_delete_description_recitations">اس سے اس روایت کے تمام قاریوں کی آڈیو حذف ہو جائے گی</string>
+    <string name="confirm_delete_description_reciters">اس سے اس قاری کی آڈیو حذف ہو جائے گی</string>
+    <string name="confirm_delete_description_suras">اس سے اس سورت کی آڈیو حذف ہو جائے گی</string>
+    <string name="delete">حذف کریں</string>
+    <string name="tooltip_page_left">بایاں صفحہ</string>
+    <string name="tooltip_page_right">دایاں صفحہ</string>
+    <string name="tooltip_zoom_in_quran_page">بڑا کریں</string>
+    <string name="tooltip_zoom_out_quran_page">چھوٹا کریں</string>
+    <string name="tab_download_quran_images">قرآنی صفحات کی تصاویر</string>
+    <string name="tab_download_audio">قرآنی آڈیو</string>
+    <string name="download_quran_images_description">انٹرنیٹ کے بغیر پڑھنے کے لیے کوئی روایت منتخب کریں اور اس کے صفحات ڈاؤن لوڈ کریں</string>
+    <string name="download_complete">ڈاؤن لوڈ مکمل ہو گیا</string>
+    <string name="msg_quran_pages_missing">کچھ صفحات ڈاؤن لوڈ نہیں ہو سکے۔ دوبارہ کوشش کریں۔</string>
+    <string name="wait_download">ڈاؤن لوڈ مکمل ہونے تک یہ اسکرین کھلی رکھیں</string>
 
     <string-array name="agza2_name">
-        <item>پہلا پارہ</item>
-        <item>دوسرا پارہ</item>
-        <item>تیسرا پارہ</item>
-        <item>چوتھا پارہ</item>
-        <item>پانچواں پارہ</item>
-        <item>چھٹا پارہ</item>
-        <item>ساتواں پارہ</item>
-        <item>آٹھواں پارہ</item>
-        <item>نواں پارہ</item>
-        <item>دسواں پارہ</item>
-        <item>گیارہواں پارہ</item>
-        <item>بارہواں پارہ</item>
-        <item>تیرہواں پارہ</item>
-        <item>چودھواں پارہ</item>
-        <item>پندرھواں پارہ</item>
-        <item>سولھواں پارہ</item>
-        <item>سترھواں پارہ</item>
-        <item>اٹھارھواں پارہ</item>
-        <item>انیسواں پارہ</item>
-        <item>بیسواں پارہ</item>
-        <item>اکیسواں پارہ</item>
-        <item>بائیسواں پارہ</item>
-        <item>تئیسواں پارہ</item>
-        <item>چوبیسواں پارہ</item>
-        <item>پچیسواں پارہ</item>
-        <item>چھبیسواں پارہ</item>
-        <item>ستائیسواں پارہ</item>
-        <item>اٹھاویسواں پارہ</item>
-        <item>انتیسواں پارہ</item>
-        <item>تیسواں پارہ</item>
+        <item>پارہ 1</item>
+        <item>پارہ 2</item>
+        <item>پارہ 3</item>
+        <item>پارہ 4</item>
+        <item>پارہ 5</item>
+        <item>پارہ 6</item>
+        <item>پارہ 7</item>
+        <item>پارہ 8</item>
+        <item>پارہ 9</item>
+        <item>پارہ 10</item>
+        <item>پارہ 11</item>
+        <item>پارہ 12</item>
+        <item>پارہ 13</item>
+        <item>پارہ 14</item>
+        <item>پارہ 15</item>
+        <item>پارہ 16</item>
+        <item>پارہ 17</item>
+        <item>پارہ 18</item>
+        <item>پارہ 19</item>
+        <item>پارہ 20</item>
+        <item>پارہ 21</item>
+        <item>پارہ 22</item>
+        <item>پارہ 23</item>
+        <item>پارہ 24</item>
+        <item>پارہ 25</item>
+        <item>پارہ 26</item>
+        <item>پارہ 27</item>
+        <item>پارہ 28</item>
+        <item>پارہ 29</item>
+        <item>پارہ 30</item>
     </string-array>
 
     <string-array name="sura_name">
@@ -277,7 +367,7 @@
 
     <string-array name="subject_category_name">
         <item>اسلام کے احکامات</item>
-        <item>اسلام سے پہلے کی قومیں اور کفار</item>
+        <item>پچھلی امتیں اور کفار</item>
         <item>انسان</item>
         <item>ایمان اور ایمان والے</item>
         <item>غیب اور برزخ</item>
@@ -287,13 +377,13 @@
         <item>کائنات اور اللہ کی مخلوقات</item>
         <item>جہاد، معرکے اور جنگیں</item>
         <item>عبادات</item>
-        <item>غیر مصنف</item>
+        <item>غیر درجہ بند</item>
         <item>مفاسد اور بڑے گناہ</item>
     </string-array>
 
     <string-array name="subject_name">
         <item>قصاص اور حدود</item>
-        <item>اللہ، رسول اور حکام کی اطاعت کرو </item>
+        <item>اللہ، رسول اور حکام کی اطاعت</item>
         <item>عدل، انصاف اور وفاداری</item>
         <item>اللہ کی وحی کے مطابق انصاف کرنا</item>
         <item>مسلمانوں اور امت کیلئے احکامات اور قوانین</item>
@@ -302,12 +392,12 @@
         <item>نکاح کے احکامات اور اصول</item>
         <item>سود</item>
         <item>زنا</item>
-        <item>اللہ کے رسول صلی االلہ علیہ وسلم سے بات کرنے کے اداب </item>
+        <item>اللہ کے رسول صلی اللہ علیہ وسلم سے بات کرنے کے آداب</item>
         <item>مال</item>
         <item>نکاح</item>
         <item>کھانا</item>
         <item>مومنین کا اتحاد اور اللہ کی رسی کو تھامنا</item>
-        <item>قاتل</item>
+        <item>قتل</item>
         <item>اچھے کی ترغیب دینا اور برے سے روکنا اور نصیحت کرنا</item>
         <item>یتیم</item>
         <item>قبلے کا رخ بدلنا</item>
@@ -316,21 +406,21 @@
         <item>ارتداد</item>
         <item>شراب</item>
         <item>کفارہ</item>
-        <item>دین</item>
+        <item>قرض</item>
         <item>وصیت</item>
         <item>مشورہ</item>
         <item>جوا</item>
         <item>دین میں جبر نہیں</item>
-        <item>سجاوٹ</item>
+        <item>زینت</item>
         <item>حرام کرنا</item>
         <item>حلف لینا</item>
         <item>بنی اسرائیل کو تنبیہ</item>
         <item>منافقین</item>
-        <item>یہودیوں کا اللہ کا بیٹا ماننے کا تنازع، معاذ اللہ</item>
+        <item>نصاریٰ کا یہ دعویٰ کہ اللہ کا بیٹا ہے، حاشا للہ</item>
         <item>کفار</item>
-        <item>آسمانی کتابوں میں ترمیم</item>
-        <item>اسلام سے پہلے کی امتوں کیلئے حکم</item>
-        <item>اہل کتاب کیلئے تنبیہ</item>
+        <item>آسمانی کتابوں میں تحریف</item>
+        <item>پچھلی امتوں کا حکم</item>
+        <item>اہل کتاب کے بارے میں تنبیہ</item>
         <item>کفار کیلئے قرآنی چیلنج</item>
         <item>نصرانیوں کیلئے تنبیہ</item>
         <item>مسلمانوں کو پچھلی امتوں سے تنبیہ کرنا</item>
@@ -338,7 +428,7 @@
         <item>جاہلیت کے وقت کے احکامات</item>
         <item>یہود کیلئے تنبیہ</item>
         <item>کفار کے ساتھ معاملہ</item>
-        <item>یہودیوں، نصرانیویں اور اہل کتاب کے قوانین اور شریعت</item>
+        <item>یہودیوں، نصرانیوں اور اہل کتاب کے قوانین اور شریعت</item>
         <item>انسان کی توصیف</item>
         <item>عقل</item>
         <item>انسان کیلئے مشکلات اور شر کی وجہ</item>
@@ -350,13 +440,13 @@
         <item>ایمان</item>
         <item>بدو</item>
         <item>اولیاء اللہ</item>
-        <item>اللہ کیلئے بلانا</item>
+        <item>لوگوں کو اللہ کی طرف بلانا</item>
         <item>اچھے اعمال اور اخلاق کے احکام</item>
-        <item>برداشت ۔ سلامتی ۔ لوگوں کے درمیان صلح</item>
-        <item>مبتلا ہونا اور امتحان میں ہونا</item>
+        <item>سلامتی اور لوگوں کے درمیان صلح</item>
+        <item>آزمائش اور امتحان</item>
         <item>نیکی</item>
         <item>آخری روز اور حساب</item>
-        <item>آگ</item>
+        <item>جہنم</item>
         <item>جنت</item>
         <item>شیطان</item>
         <item>فرشتے</item>
@@ -365,7 +455,7 @@
         <item>جن</item>
         <item>موت</item>
         <item>تخلیق کی ابتداء</item>
-        <item>معراج</item>
+        <item>اسراء (نبی صلی اللہ علیہ وسلم کا رات کا سفر)</item>
         <item>غیب</item>
         <item>عرش ۔ کرسی</item>
         <item>قیامت کی نشانیاں</item>
@@ -376,31 +466,31 @@
         <item>قرآن</item>
         <item>سورتوں کے شروع کے حروف</item>
         <item>قرآنی معجزات</item>
-        <item>آیات کے نسخے</item>
-        <item>انبیاء کے قصے ۔ موسی علیہ السلام</item>
+        <item>آیات کا نسخ</item>
+        <item>انبیاء کے قصے ۔ موسی علیہ السلام اور فرعون</item>
         <item>انبیاء کے قصے ۔ ابراہیم علیہ السلام</item>
         <item>انبیاء کے قصے ۔ نوح علیہ السلام</item>
         <item>انبیاء کے قصے ۔ یوسف علیہ السلام</item>
         <item>مثالیں</item>
-        <item>انبیاء کے قصے ۔ لوط علیہ السلام</item>
+        <item>انبیاء کے قصے ۔ لوط علیہ السلام اور ان کی قوم</item>
         <item>انبیاء کے قصے ۔ عیسی علیہ السلام</item>
-        <item>انبیاء کے قصے ۔ صالح علیہ السلام اور انکی قوم ثود اور اونٹنی</item>
+        <item>انبیاء کے قصے ۔ صالح علیہ السلام، ان کی قوم ثمود اور اونٹنی</item>
         <item>انبیاء کے قصے ۔ سليمان علیہ السلام</item>
-        <item>انبیاء کے قصے ۔ هود علیہ السلام</item>
-        <item>انبیاء کے قصے ۔ مریم علیہ السلام ۔ عیسی علیہ السلام کی والدہ</item>
+        <item>انبیاء کے قصے ۔ ہود علیہ السلام اور ان کی قوم عاد</item>
+        <item>انبیاء کے قصے ۔ مریم علیہا السلام ۔ عیسی علیہ السلام کی والدہ</item>
         <item>انبیاء کے قصے ۔ شعیب علیہ السلام</item>
         <item>انبیاء کے قصے ۔ داود علیہ السلام</item>
         <item>انبیاء کے قصے ۔ آدم علیہ السلام</item>
         <item>انبیاء کے معجزات</item>
-        <item>غار کے ساتھی</item>
-        <item>اصحاب کھف</item>
+        <item>اصحاب کہف</item>
+        <item>ذوالقرنین</item>
         <item>انبیاء کے قصے ۔ زکریا علیہ السلام</item>
         <item>انبیاء کے قصے ۔ یونس علیہ السلام</item>
         <item>انبیاء کے قصے ۔ اسماعیل علیہ السلام</item>
         <item>انبیاء کے قصے ۔ الیاس علیہ السلام</item>
         <item>انبیاء کے قصے ۔ یحیی علیہ السلام</item>
         <item>انبیاء کے قصے ۔ لقمان علیہ السلام</item>
-        <item>سباء</item>
+        <item>سبا</item>
         <item>قارون</item>
         <item>انبیاء کے قصے ۔ طالوت </item>
         <item>ہابیل اور قابیل </item>
@@ -412,7 +502,7 @@
         <item>اللہ کی قدرت</item>
         <item>اللہ عزوجل کی صفات</item>
         <item>اللہ کے نام</item>
-        <item>اللہ کی قدرت</item>
+        <item>اللہ کی تقدیر</item>
         <item>رحمت</item>
         <item>اللہ کی محبت</item>
         <item>اللہ کا عدل</item>
@@ -423,13 +513,13 @@
         <item>لڑائی</item>
         <item>اللہ کی خاطر جہاد</item>
         <item>احد کا معرکہ</item>
-        <item>جس نے لڑائی چھوڑی</item>
+        <item>جو لڑائی سے پیچھے رہے</item>
         <item>بدر کا معرکہ</item>
         <item>احزاب کا معرکہ</item>
-        <item>شہادت اور شھداء</item>
+        <item>شہادت اور شہداء</item>
         <item>حنین کا معرکہ</item>
         <item>جہاد</item>
-        <item>قرآن کی دعا اور اسکا جواب</item>
+        <item>قرآنی دعائیں اور ان کی قبولیت</item>
         <item>صدقہ ۔ اللہ کی راہ میں خرچنا</item>
         <item>نماز</item>
         <item>حج</item>
@@ -439,12 +529,12 @@
         <item>تعریف اور شکر اللہ تعالی کیلئے</item>
         <item>صبر اور صبر کرنےوالے</item>
         <item>عفو درگزر</item>
-        <item>حسنات کو دگنا کر دینا</item>
+        <item>نیکیوں کے اجر میں اضافہ</item>
         <item>روزہ</item>
         <item>ہدایت</item>
-        <item>ذکر اذکار</item>
-        <item>ذکر</item>
-        <item>اللہ کی مخلوق کا سوچنا</item>
+        <item>اذکار</item>
+        <item>اللہ کا ذکر</item>
+        <item>اللہ کی تخلیق میں غور و فکر</item>
         <item>اللہ کی راہ میں ہجرت</item>
         <item>ہمارے آقا محمد صلی اللہ علیہ وسلم کے بارے میں</item>
         <item>کعبہ</item>
@@ -458,9 +548,16 @@
         <item>طاغوت</item>
         <item>اسراف</item>
         <item>بخل</item>
-        <item>رسالت کے دور میں شعراء آرٹسٹ ہیں</item>
+        <item>شعراء، عہدِ رسالت کے فنکار</item>
         <item>نجاست</item>
     </string-array>
-    <string name="share_app_title">ایپ ڈاؤن لوڈ لنک شیئر کریں</string>
+    <string name="share_app_title">ایپ شیئر کریں</string>
     <string name="msg_notification_permission_denied">%1$s آپ کی اجازت کے بغیر اطلاعات نہیں دکھا سکتا</string>
+    <string name="close">بند کریں</string>
+    <string name="play_recording">ریکارڈنگ چلائیں</string>
+    <string name="playback_position">پلے بیک کی پوزیشن</string>
+    <string name="bookmark_color">رنگ %s</string>
+    <string name="toggle_bars">بارز دکھانے یا چھپانے</string>
+    <string name="aya_options">آیت کے اختیارات کھولنے</string>
+    <string name="fcm_notification_channel_name">اپ ڈیٹس اور معلومات</string>
 </resources>

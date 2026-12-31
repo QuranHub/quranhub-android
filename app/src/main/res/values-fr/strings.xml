@@ -7,299 +7,299 @@
     <string name="app_name">Coran</string>
     <string name="fehris_menu">Index sourates et parties</string>
     <string name="topics_menu">Thèmes</string>
-    <string name="library_menu">Bibliothèque des Traductions</string>
-    <string name="fwasil_menu">Mises en pause</string>
-    <string name="notes_menu">Mes observations</string>
+    <string name="library_menu">Bibliothèque des traductions</string>
+    <string name="fwasil_menu">Marque-pages</string>
+    <string name="notes_menu">Mes notes</string>
     <string name="settings_menu">Paramètres</string>
-    <string name="downloads_menu">Gestion téléchargements</string>
+    <string name="downloads_menu">Téléchargements</string>
     <string name="notes_dialog">Notes</string>
-    <string name="tafseer_dialog">Interprétation</string>
+    <string name="tafseer_dialog">Tafsir</string>
     <string name="listen_dialog">Écouter</string>
     <string name="add_note_button">Ajouter</string>
-    <string name="fasil_dialog">Mise en pause</string>
+    <string name="fasil_dialog">Marque-page</string>
     <string name="share_dialog">Partager</string>
-    <string name="page_info_failed">Une erreur s\'est produite lors de l\'accès aux données de la page du Coran !</string>
+    <string name="page_info_failed">Impossible de charger les données de la page</string>
     <string name="select_aya_fail">Impossible de choisir le verset !</string>
     <string name="fasil_note">Note</string>
     <string name="sura">Sourate</string>
-    <string name="fasil_memorize">mémoriser</string>
+    <string name="fasil_memorize">Mémorisation</string>
     <string name="fasil_read">Lecture</string>
-    <string name="fasil_favorite">favori</string>
-    <string name="insert_bookmark_failed">Impossible d\'ajouter une mise en pause au verset !</string>
-    <string name="success_insert_bookmark">Mise en pause enregistrée avec succès !</string>
-    <string name="bookmark_removed">La mise en pause a été supprimée</string>
-    <string name="bookmark_failed_removed">Échec de la suppression de cette mise en pause. Veuillez réessayer !</string>
+    <string name="fasil_favorite">Favori</string>
+    <string name="insert_bookmark_failed">Impossible d\'ajouter le marque-page</string>
+    <string name="success_insert_bookmark">Marque-page enregistré</string>
+    <string name="bookmark_removed">Marque-page supprimé</string>
+    <string name="bookmark_failed_removed">Impossible de supprimer le marque-page. Réessayez.</string>
     <string name="search">Rechercher</string>
     <string name="search_box_clear">Effacer la recherche</string>
     <string name="guz2_index">Parties</string>
-    <string name="sura_index">Sourtes</string>
+    <string name="sura_index">Sourates</string>
     <string name="page_num">Page %s</string>
     <string name="ayas_num">%s versets</string>
     <string name="juz_num">Partie %s</string>
-    <string name="aya_num">%s Verset</string>
+    <string name="aya_num">Verset %s</string>
 
-    <string name="sura_index_failed">Impossible d\'ouvrir l\'index des Sourates</string>
+    <string name="sura_index_failed">Impossible de charger l\'index des sourates</string>
     <string name="aya">Verset</string>
     <string name="juz">Partie</string>
     <string name="hizb">Section</string>
     <string name="rub3">Quart</string>
     <string name="page">Page</string>
-    <string name="bookmark_filter_header">Affichage selon couleur de mise en pause</string>
-    <string name="all_bookmark">Toutes les mises en pause</string>
+    <string name="bookmark_filter_header">Filtrer par couleur</string>
+    <string name="all_bookmark">Tous les marque-pages</string>
     <string name="back">Retour</string>
     <string name="menu">Menu</string>
-    <string name="show">Voir</string>
-    <string name="msg_no_bookmarks">Aucune mise en pause disponible</string>
+    <string name="show">Afficher</string>
+    <string name="msg_no_bookmarks">Aucun marque-page à modifier</string>
     <string name="no_internet">Vérifiez votre connexion Internet</string>
-    <string name="mushaf">Le coran</string>
+    <string name="mushaf">Le Coran</string>
 
     <string name="tooltip_quran_night_mode">Activer / désactiver le mode nuit</string>
     <string name="tooltip_quran_search">Rechercher dans le Coran</string>
     <string name="sura_makya">Mecquoise</string>
     <string name="sura_madnya">Médinoise</string>
-    <string name="accept_perm">S\'il vous plaît accepter la permission</string>
+    <string name="accept_perm">Autorisez l\'accès au micro pour enregistrer</string>
     <string name="recording_failed">Impossible d\'enregistrer le son. Réessayez.</string>
     <string name="note_not_saved">Impossible d\'enregistrer la note. Réessayez.</string>
-    <string name="file_not_exist">Le fichier n\'existe pas</string>
+    <string name="file_not_exist">Enregistrement introuvable</string>
     <string name="settings_title">Paramètres</string>
     <string name="settings_category_language">Langue</string>
     <string name="settings_category_recitation">Paramètres de lecture</string>
     <string name="settings_category_sound">Paramètres sonores</string>
     <string name="settings_category_aboutapp">À propos de l\'application</string>
-    <string name="setting_quran_recitation">La lecture du Coran</string>
-    <string name="setting_app_lang">Langue de l\'interface utilisateur</string>
-    <string name="setting_screen_reading_backlight">Illumine l\'écran en lisant</string>
-    <string name="setting_last_read_page">Enregistrement automatiquement au dernier emplacement de lecture</string>
-    <string name="setting_quran_reader">Lecteur de voix automatique</string>
-    <string name="setting_about_app_version">À propos de la version de l\'application</string>
+    <string name="setting_quran_recitation">Récitation du Coran</string>
+    <string name="setting_app_lang">Langue de l\'application</string>
+    <string name="setting_screen_reading_backlight">Garder l\'écran allumé pendant la lecture</string>
+    <string name="setting_last_read_page">Ouvrir l\'application à la dernière page lue</string>
+    <string name="setting_quran_reader">Récitateur par défaut</string>
+    <string name="setting_about_app_version">Version de l\'application</string>
     <string name="setting_share_app">Partager l\'application</string>
     <string name="data_failed">Impossible de récupérer les données</string>
     <string name="hafs_recitation">Hafs d\'Asim</string>
     <string name="warsh_recitation">Warsh de Nafi</string>
-    <string name="app_lang_setting_dialog_title">Sélectionnez langue pro</string>
-    <string name="recitation_setting_dialog_title">Choisissez la lecture du Coran</string>
-    <string name="first_wizard_title_app_language_step">Choisissez la langue de l\'interface utilisateur</string>
-    <string name="first_wizard_title_recitations_step">Choisissez la lecture du Coran</string>
-    <string name="first_wizard_hint_recitations">Vous pouvez changer la lecture plus tard à partir des paramètres.</string>
+    <string name="app_lang_setting_dialog_title">Langue de l\'application</string>
+    <string name="recitation_setting_dialog_title">Choisissez une récitation</string>
+    <string name="first_wizard_title_app_language_step">Langue de l\'application</string>
+    <string name="first_wizard_title_recitations_step">Choisissez une récitation</string>
+    <string name="first_wizard_hint_recitations">Vous pourrez modifier ce choix plus tard dans les paramètres.</string>
     <string name="next">Suivant</string>
-    <string name="finish">Fermer</string>
+    <string name="finish">Terminer</string>
     <string name="suras">Sourates</string>
     <string name="juzs">Parties</string>
-    <string name="all_hezb">Toutes sections</string>
-    <string name="all_quarters">Toutes quarts</string>
-    <string name="first_wizard_title_translation_languages_step">Choisissez la langue de traduction du Coran</string>
-    <string name="first_wizard_hint_app_language">Vous pouvez modifier la langue de l\'application ultérieurement à partir des paramètres.</string>
-    <string name="first_wizard_hint_translation_languages">Vous pouvez modifier la langue de traduction ultérieurement à partir des paramètres.</string>
+    <string name="all_hezb">Toutes les sections</string>
+    <string name="all_quarters">Tous les quarts</string>
+    <string name="first_wizard_title_translation_languages_step">Langue de traduction</string>
+    <string name="first_wizard_hint_app_language">Vous pourrez modifier ce choix plus tard dans les paramètres.</string>
+    <string name="first_wizard_hint_translation_languages">Vous pourrez modifier ce choix plus tard dans les paramètres.</string>
     <string name="tafseer_text">Traduction</string>
     <string name="more">Plus</string>
-    <string name="collapse">Effondrer</string>
-    <string name="translations_dialog_title">Choisissez la traduction / tafseer du livre</string>
-    <string name="error_translations_web_service">Impossible de télécharger les traductions!</string>
-    <string name="error_download_translation">Échec du téléchargement!</string>
+    <string name="collapse">Moins</string>
+    <string name="translations_dialog_title">Traduction ou tafsir</string>
+    <string name="error_translations_web_service">Impossible de charger la liste des traductions</string>
+    <string name="error_download_translation">Échec du téléchargement</string>
     <string name="setting_quran_translation_lang">Langue de traduction du Coran</string>
-    <string name="translation_lang_setting_dialog_title">Choisissez la langue de traduction du Coran</string>
+    <string name="translation_lang_setting_dialog_title">Langue de traduction</string>
     <string name="translation_muyassar">Al-Muyassar</string>
     <string name="no_downloaded_books">Téléchargez un livre pour obtenir la traduction</string>
     <string name="choose_book">Choisissez un livre</string>
-    <string name="no_search_result">Il n\'y a pas de résultat de recherche!</string>
-    <string name="search_failed">Impossible d\'obtenir le résultat de la recherche!</string>
+    <string name="no_search_result">Aucun résultat</string>
+    <string name="search_failed">Recherche impossible. Réessayez.</string>
     <plurals name="search_results_count">
         <item quantity="one">%s résultat</item>
         <item quantity="many">%s résultats</item>
         <item quantity="other">%s résultats</item>
     </plurals>
     <string name="all_sura">Toutes les sourates</string>
-    <string name="all_guz2">Tous les juz\'s</string>
-    <string name="select_hezb_first">Vous devriez d\'abord choisir le hizb</string>
+    <string name="all_guz2">Toutes les parties</string>
+    <string name="select_hezb_first">Choisissez d\'abord une section</string>
     <string name="share_using">Partagez en utilisant</string>
-    <string name="select_juz_first">Sélectionnez juz\' d\'abord</string>
+    <string name="select_juz_first">Choisissez d\'abord une partie</string>
     <string name="title_options_dialog_filter_guz2_index">Choisissez le filtre</string>
 
 
     <string-array name="subject_category_name">
-        <item>Dispositions de l\'islam</item>
-        <item>Les nations préislamiques et les mécréants</item>
+        <item>Règles de l\'islam</item>
+        <item>Les nations antérieures et les mécréants</item>
         <item>L\'Être Humain</item>
         <item>Croyance et croyants</item>
-        <item>L\'Invisible et le Purgatoire</item>
+        <item>L\'invisible et le Barzakh</item>
         <item>Le Coran</item>
         <item>Récits et histoire</item>
         <item>Allah dans le Coran</item>
         <item>Univers et les créatures d\'Allah</item>
-        <item>Jihad, batailles et guerres</item>
+        <item>Djihad, batailles et guerres</item>
         <item>Culte</item>
         <item>Non classé</item>
-        <item>les abus et les péchés capitaux</item>
+        <item>Corruption et grands péchés</item>
     </string-array>
 
     <string-array name="subject_name">
-        <item>La vengeance et la punition (Hadd)</item>
+        <item>Le talion et les peines prescrites (hudud)</item>
         <item>Obéir à Allah, à son prophète et aux personnes ayant autorité parmi nous</item>
         <item>Justice, équité et loyauté</item>
         <item>Juger par la révélation d\'Allah</item>
-        <item>Dispositions et règlements pour la nation et les musulmans</item>
+        <item>Règles et commandements pour les musulmans</item>
         <item>Zakat</item>
         <item>Divorce</item>
-        <item>Les dispositions et les bases de la relation conjugale</item>
-        <item>Intérêt</item>
-        <item>Adultère  </item>
-        <item>la moralité de parler avec le  Messager d\'Allah Muhammad, que la paix et les bénédictions soient sur lui.</item>
+        <item>Règles et principes du mariage</item>
+        <item>Usure (riba)</item>
+        <item>Relations sexuelles illicites</item>
+        <item>Les convenances pour parler avec le Messager d\'Allah, Muhammad, que la paix et les bénédictions soient sur lui</item>
         <item>Argent</item>
         <item>Mariage</item>
         <item>Aliments</item>
-        <item>L\'unité des croyants et tenant la corde d\'Allah</item>
+        <item>L\'unité des croyants et l\'attachement à la corde d\'Allah</item>
         <item>Le meurtre</item>
-        <item>Joindre le bien, interdire le mal et donner les conseils</item>
+        <item>Ordonner le bien, interdire le mal et conseiller</item>
         <item>Orphelins</item>
-        <item>Changer la direction de la Qibla "direction de la prière"</item>
+        <item>Le changement de direction de la prière (qibla)</item>
         <item>Héritage et ses règlements</item>
-        <item>la liberté de croyance</item>
+        <item>Liberté de croyance</item>
         <item>Apostasie</item>
         <item>Intoxicants</item>
         <item>Expiation</item>
-        <item>Religion</item>
+        <item>Dettes</item>
         <item>Testament</item>
         <item>Consultation</item>
         <item>Jeux d\'argent</item>
         <item>Il n\'y a pas de contrainte en religion</item>
-        <item>Décoration</item>
-        <item>Interdiction</item>
-        <item>Prêter serment</item>
-        <item>Attention aux fils d\'Israël</item>
+        <item>Parure</item>
+        <item>Interdictions</item>
+        <item>Serments</item>
+        <item>Avertissement aux Enfants d\'Israël</item>
         <item>Les hypocrites</item>
-        <item>La dispute des chrétiens en croyant en le fils comme Dieu, Dieu nous en préserve</item>
+        <item>L\'affirmation des chrétiens qu\'Allah a un fils, exalté soit-Il au-dessus de cela</item>
         <item>Mécréants</item>
         <item>Altération des livres célestes</item>
-        <item>Le jugement concernant les nations préislamiques</item>
-        <item>Mise en garde contre les gens du livre</item>
+        <item>Le jugement des nations antérieures</item>
+        <item>Mise en garde contre les Gens du Livre</item>
         <item>Un défi coranique contre les mécréants</item>
         <item>Avertissement aux chrétiens</item>
-        <item>Mise en garde des musulmans par les nations précédentes</item>
-        <item>traitement des gens du livre</item>
-        <item>les dispositions de la période préislamique</item>
-        <item>avertissant aux juifs</item>
-        <item>traitement des mécréants</item>
-        <item>Lois et législations des juifs, des chrétiens et des gens du livre</item>
+        <item>Avertissement aux musulmans par l\'exemple des nations antérieures</item>
+        <item>Le comportement envers les Gens du Livre</item>
+        <item>Règles de la Jahiliya (avant l\'islam)</item>
+        <item>Avertissement aux juifs</item>
+        <item>Le comportement envers les mécréants</item>
+        <item>Lois des juifs, des chrétiens et des Gens du Livre</item>
         <item>Description de l\'être humain</item>
-        <item>Esprit</item>
-        <item>la cause des désastres et du mal pour l\'être humain</item>
+        <item>Raison</item>
+        <item>Cause des malheurs et du mal pour l\'être humain</item>
         <item>Description des croyants</item>
         <item>Les rêves et leurs explications</item>
-        <item>conseils pour le musulman</item>
+        <item>Conseils aux musulmans</item>
         <item>La supériorité du croyant sur le mécréant</item>
         <item>Sagesse</item>
         <item>Croyance</item>
         <item>Bédouins</item>
         <item>Les alliés d\'Allah</item>
-        <item>Appeler pour l\'amour d\'Allah</item>
-        <item>Ordres pour des actes justes et la morale</item>
-        <item>Tolérance - paix - réconciliation entre les hommes</item>
-        <item>Infliction et en cours de test</item>
+        <item>Appeler les gens à Allah</item>
+        <item>Commandements de bonnes actions et de bonne conduite</item>
+        <item>Paix et réconciliation entre les gens</item>
+        <item>Épreuves et tribulations</item>
         <item>Piété</item>
         <item>Jour du jugement et le dernier jour</item>
-        <item>Feu</item>
-        <item>paradis</item>
-        <item>Le démon</item>
-        <item>anges</item>
+        <item>L\'Enfer</item>
+        <item>Paradis</item>
+        <item>Satan</item>
+        <item>Anges</item>
         <item>Création d\'Adam et de l\'homme</item>
         <item>Magie - Babel - Harut et Marut</item>
         <item>Jin</item>
         <item>Mort</item>
         <item>Le début de la création</item>
-        <item>Isra (voyage nocturne physique et spirituel du prophète Mahomet</item>
+        <item>Isra (le voyage nocturne du Prophète)</item>
         <item>L\'Invisible</item>
         <item>Trône - Kursi (Repose-pieds)</item>
-        <item>Les signes de l\'heure</item>
-        <item>Date de l\'heure</item>
+        <item>Les signes de l\'Heure</item>
+        <item>Le moment de l\'Heure</item>
         <item>Intercession</item>
         <item>Esprit</item>
         <item>La description du paradis</item>
         <item>Coran</item>
-        <item>les lettres au début des sourates</item>
-        <item>Miracles coraniques</item>
-        <item>Abrogation des vers</item>
-        <item>les histoires des prophètes - Moïse, que la paix soit sur lui, et  le pharaon</item>
-        <item>les histoires des prophètes-Abraham, que la paix soit sur lui</item>
-        <item>les histoires des prophètes-Noé, que la paix soit sur lui</item>
-        <item>les histoires des prophètes-Joseph, que la paix soit sur lui</item>
-        <item>Exemples</item>
-        <item>les histoires des prophètes - Lot, que la paix soit sur lui, et  son peuple</item>
-        <item>les histoires des prophètes - Jésus, que la paix soit sur lui</item>
-        <item>les histoires des prophètes-Salih, que la paix soit sur lui, et son peuple Thamud et la chamelle.</item>
-        <item>les histoires des prophètes-Soloman, que la paix soit sur lui</item>
-        <item>les histoires des prophètes-Hud, que la paix soit sur lui, et son peuple \'Aad</item>
-        <item>les histoires des prophètes-Maryam, que la paix soit sur elle, la mère de Jésus, que la paix soit sur lui.</item>
-        <item>les histoires des prophètes-Shuaib, que la paix soit sur lui</item>
-        <item>les histoires des prophètes-Devid, que la paix soit sur lui</item>
-        <item>les histoires des prophètes-Adam, que la paix soit sur lui</item>
+        <item>Les lettres au début des sourates</item>
+        <item>Le miracle du Coran</item>
+        <item>Abrogation de versets</item>
+        <item>Histoires des prophètes : Moïse, que la paix soit sur lui, et Pharaon</item>
+        <item>Histoires des prophètes : Abraham, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Noé, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Joseph, que la paix soit sur lui</item>
+        <item>Paraboles</item>
+        <item>Histoires des prophètes : Lot, que la paix soit sur lui, et son peuple</item>
+        <item>Histoires des prophètes : Jésus, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Salih, que la paix soit sur lui, et son peuple Thamud et la chamelle</item>
+        <item>Histoires des prophètes : Salomon, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Hud, que la paix soit sur lui, et son peuple \'Aad</item>
+        <item>Histoires des prophètes : Maryam, que la paix soit sur elle, la mère de Jésus, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Shuaib, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : David, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Adam, que la paix soit sur lui</item>
         <item>Miracles des prophètes</item>
-        <item>les compagnons de la grotte</item>
+        <item>Les Gens de la Caverne</item>
         <item>Dhul-Qarnain</item>
-        <item>les histoires des prophètes - Zacharie, que la paix soit sur lui</item>
-        <item>les histoires des prophètes - Yunus,  que la paix soit sur lui</item>
-        <item>les histoires des prophètes - Ismaël, que la paix soit sur lui</item>
-        <item>les histoires des prophètes - lyas (Elias),  que la paix soit sur lui</item>
-        <item>les histoires des prophètes - Yahya, que la paix soit sur lui</item>
-        <item>les histoires des prophètes - Luqman,  que la paix soit sur lui</item>
-        <item>Sab\'aa</item>
-        <item>Qaroon</item>
-        <item>les histoires des prophètes - Talut</item>
+        <item>Histoires des prophètes : Zacharie, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Yunus, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Ismaël, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Ilyas (Elias), que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Yahya, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Luqman, que la paix soit sur lui</item>
+        <item>Saba</item>
+        <item>Qarun (Coré)</item>
+        <item>Histoires des prophètes : Talut</item>
         <item>Caïn et Abel</item>
-        <item>les histoires des prophètes - Ayoub, que la paix soit sur lui</item>
-        <item>les histoires des prophètes, Idris,  que la paix soit sur lui</item>
-        <item>les histoires des prophètes, Isaac, que la paix soit sur lui</item>
-        <item>les histoires des prophètes, Jacop, que la paix soit sur lui</item>
-        <item>les bénédictions d\'Allah sur nous</item>
-        <item>la capacité d\'Allah</item>
-        <item>les caractéristiques d\'Allah, l\'Exalté et Glorifié</item>
-        <item>les noms d\'Allah</item>
-        <item>le destin d\'Allah</item>
-        <item>Pitié</item>
+        <item>Histoires des prophètes : Ayoub, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Idris, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Isaac, que la paix soit sur lui</item>
+        <item>Histoires des prophètes : Jacob, que la paix soit sur lui</item>
+        <item>Les bienfaits d\'Allah envers nous</item>
+        <item>La puissance d\'Allah</item>
+        <item>Les attributs d\'Allah, l\'Exalté et le Glorifié</item>
+        <item>Les noms d\'Allah</item>
+        <item>Le décret d\'Allah</item>
+        <item>Miséricorde</item>
         <item>L\'amour d\'Allah</item>
         <item>Justice d\'Allah</item>
-        <item>miracles terrestres</item>
-        <item>Miracles universels</item>
-        <item>La mesure de Dieu pour les nations et le  monde</item>
+        <item>Signes sur la terre</item>
+        <item>Signes dans l\'univers</item>
+        <item>Comment Allah gouverne les nations et le monde</item>
         <item>Créatures, oiseaux et animaux</item>
         <item>Combat</item>
         <item>Le djihad pour Allah</item>
-        <item>Bataille Uhud</item>
-        <item>Qui a quitté les combats</item>
+        <item>Bataille d\'Uhud</item>
+        <item>Ceux qui ne sont pas allés au combat</item>
         <item>Bataille de Badr</item>
         <item>Bataille d\'Al-Ahzab</item>
-        <item>martyre et martyrs</item>
-        <item>Bataille de Hanen</item>
-        <item>Le djihad pour Allah</item>
-        <item>Prière du Coran et réponse</item>
+        <item>Martyre et martyrs</item>
+        <item>Bataille de Hunayn</item>
+        <item>Le djihad</item>
+        <item>Les invocations du Coran et leur exaucement</item>
         <item>Charité - dépenser pour Allah</item>
         <item>Prière</item>
         <item>Pèlerinage</item>
-        <item>Expiation  et demande du pardon d\'Allah</item>
-        <item>Temps recommandés pour adoration</item>
+        <item>Demande de pardon et pardon d\'Allah</item>
+        <item>Moments recommandés pour l\'adoration</item>
         <item>Repentir</item>
         <item>Louange à Allah, le Tout-Puissant</item>
-        <item>Patience et les patients</item>
+        <item>La patience et les endurants</item>
         <item>Le pardon</item>
-        <item>Multipliez les bonnes actions</item>
+        <item>Récompense multipliée des bonnes actions</item>
         <item>Jeûne</item>
-        <item>Offrande </item>
-        <item>Invocations </item>
-        <item>Invoquer Allah</item>
-        <item>Penser à la création de Dieu</item>
-        <item>Hégire dans le chemin d\'Allah</item>
+        <item>Guidée</item>
+        <item>Invocations (adhkar)</item>
+        <item>Évoquer Allah (dhikr)</item>
+        <item>Méditer sur la création d\'Allah</item>
+        <item>Hégire pour la cause d\'Allah</item>
         <item>À propos de notre maître Muhammad, que la paix et les bénédictions soient sur lui</item>
-        <item>Ka\'aba</item>
-        <item>Clés du gagne-pain</item>
-        <item>La Mecque </item>
+        <item>Kaaba</item>
+        <item>Clés de la subsistance</item>
+        <item>La Mecque et Bakka</item>
         <item>Les Parents</item>
         <item>Description du monde</item>
         <item>Mosquées</item>
-        <item>Les corrupteurs de la terre</item>
-        <item>le Conflit</item>
-        <item>L\'incrédulité</item>
-        <item>Dissipation </item>
+        <item>Ceux qui sèment la corruption sur terre</item>
+        <item>La discorde</item>
+        <item>Taghout (faux dieux)</item>
+        <item>Gaspillage</item>
         <item>Avarice</item>
-        <item>Les poètes sont les artistes à l\'ère du message</item>
+        <item>Les poètes, artistes de l\'époque du Prophète</item>
         <item>Impureté</item>
     </string-array>
 
@@ -308,7 +308,7 @@
         <item>Partie II</item>
         <item>Partie III</item>
         <item>Partie IV</item>
-        <item>Partie v</item>
+        <item>Partie V</item>
         <item>Partie VI</item>
         <item>Partie VII</item>
         <item>Partie VIII</item>
@@ -317,7 +317,7 @@
         <item>Partie XI</item>
         <item>Partie XII</item>
         <item>Partie XIII</item>
-        <item>Partie xiv</item>
+        <item>Partie XIV</item>
         <item>Partie XV</item>
         <item>Partie XVI</item>
         <item>Partie XVII</item>
@@ -385,7 +385,7 @@
         <item>Al-Ahqaf</item>
         <item>Muhammad</item>
         <item>Al-Fath</item>
-        <item>Al-Hujraat</item>
+        <item>Al-Hujurat</item>
         <item>Qaf</item>
         <item>Adh-Dhariyat</item>
         <item>At-Tur</item>
@@ -435,7 +435,7 @@
         <item>Al-\'Alaq</item>
         <item>Al-Qadr</item>
         <item>Al-Bayyina</item>
-        <item>Al-Zalzala</item>
+        <item>Az-Zalzala</item>
         <item>Al-Adiyat </item>
         <item>Al-Qaria</item>
         <item>At-Takathur</item>
@@ -450,7 +450,7 @@
         <item>Al-Massad</item>
         <item>Al-Ikhlas</item>
         <item>Al-Falaq</item>
-        <item>Al-Nas</item>
+        <item>An-Nas</item>
     </string-array>
 
     <string-array name="hezb_name">
@@ -466,69 +466,69 @@
     </string-array>
     <string name="empty_bookmarks_list">Pas de marque-pages</string>
     <string name="add_note">Ajouter une note</string>
-    <string name="general_comment">commentaire</string>
-    <string name="memorize_mistake">mémoriser</string>
-    <string name="tajweed_mistake">tajwid</string>
+    <string name="general_comment">Remarque</string>
+    <string name="memorize_mistake">Mémoriser</string>
+    <string name="tajweed_mistake">Tajwid</string>
     <string name="write_here">Écrivez ici</string>
-    <string name="add_voice">Ajouter un enregistreur vocal</string>
-    <string name="note_details">Vous pouvez par la suite consulter vos notes depuis ma liste de notes</string>
+    <string name="add_voice">Ajouter un enregistrement vocal</string>
+    <string name="note_details">Retrouvez vos notes dans « Mes notes »</string>
     <string name="voice_recorded">Enregistrement en cours…</string>
-    <string name="voice_listen">écouter</string>
-    <string name="note_added">La note a été ajoutée avec succès</string>
-    <string name="note_empty">Veuillez entrer le texte de la note ou l\'enregistreur de note</string>
+    <string name="voice_listen">Écouter</string>
+    <string name="note_added">Note ajoutée</string>
+    <string name="note_empty">Écrivez une note ou enregistrez-la</string>
     <string name="edit">Modifier</string>
     <string name="save">Enregistrer</string>
-    <string name="all_types">Tous types</string>
-    <string name="note_filter">Afficher par type de note</string>
+    <string name="all_types">Tous les types</string>
+    <string name="note_filter">Filtrer par type</string>
     <string name="no_notes">Il n\'y a pas de notes</string>
     <string name="showcase_title_sura_index">Touchez le nom de la sourate pour accéder à l\'index des sourates</string>
-    <string name="showcase_title_aya_longclick">Appuyez et maintenez n\'importe quelle ayah pour la mettre en surbrillance et afficher plus d\'options</string>
+    <string name="showcase_title_aya_longclick">Appuyez longuement sur un verset pour voir plus d\'options</string>
     <string name="edit_note">Modifier la note</string>
-    <string name="note_edited">La note a été modifiée avec succès</string>
+    <string name="note_edited">Note modifiée</string>
     <string name="recording">Enregistrement</string>
     <string name="stop_recording">Arrêter l\'enregistrement</string>
-    <string name="downloads_manager_title">Gestionnaire de téléchargements</string>
+    <string name="downloads_manager_title">Téléchargements</string>
     <string name="download_service_notification_channel_name">Téléchargements de fichiers</string>
     <string name="download_service_notification_channel_description">Notifications sur les téléchargements de fichiers en cours</string>
     <string name="repeat">Répétition</string>
-    <string name="from_aya">De l\'aya</string>
-    <string name="to_aya">À l\'aya</string>
-    <string name="aya_group_number_repeating">Nombre de fois où le groupe de versets est joué</string>
-    <string name="aya_repeat">Le nombre de répétitions de chaque ayah</string>
-    <string name="teacher_reading">Lecture du professeur</string>
-    <string name="delay_time">Temps de délai entre les versets</string>
+    <string name="from_aya">Du verset</string>
+    <string name="to_aya">Au verset</string>
+    <string name="aya_group_number_repeating">Nombre de lectures du passage entier</string>
+    <string name="aya_repeat">Nombre de lectures de chaque verset</string>
+    <string name="teacher_reading">Répéter après le récitateur</string>
+    <string name="delay_time">Pause entre les versets (secondes)</string>
     <string name="start_repeating">Commencer la répétition</string>
     <string name="download_notification_content_text">Téléchargement en cours</string>
     <string name="download_notification_waiting">En attente d\'une connexion Internet</string>
     <string name="download_notification_title_quran_audio">Téléchargement audio du Coran</string>
     <string name="download_notification_cancel_button_title">Annuler</string>
-    <string name="enter_valid_aya">Entrez le bon numéro de verset</string>
-    <string name="invalid_repeat_interval">La sourate de départ ne doit pas être supérieure à la sourate d\'arrivée</string>
-    <string name="enter_repeat_interval">Veuillez entrer de l\'ayah et à l\'ayah</string>
-    <string name="msg_quran_audio_download_started">Les fichiers audio sont en cours de téléchargement en arrière-plan</string>
-    <string name="choose_bookmark_type">Choisissez le type de marque-page</string>
+    <string name="enter_valid_aya">Entrez un numéro de verset valide</string>
+    <string name="invalid_repeat_interval">La sourate de départ ne peut pas venir après la sourate de fin</string>
+    <string name="enter_repeat_interval">Entrez le premier et le dernier verset</string>
+    <string name="msg_quran_audio_download_started">Téléchargement de l\'audio en arrière-plan</string>
+    <string name="choose_bookmark_type">Type de marque-page</string>
     <string name="add_custom_bookmark">Ajouter un marque-page personnalisé</string>
-    <string name="enter_bookmark_type">Entrez le titre du type de marque-page</string>
-    <string name="enter_bookmark_title">Veuillez entrer le titre du marque-page</string>
+    <string name="enter_bookmark_type">Nom du marque-page</string>
+    <string name="enter_bookmark_title">Entrez un nom pour le marque-page</string>
     <string name="add">Ajouter</string>
     <string name="title_dialog_quran_reciter">Choisissez le récitateur du Coran</string>
-    <string name="msg_downloaded_reciters_only">Affichage uniquement des récitants précédemment téléchargés</string>
-    <string name="msg_internet_connection_failed">La connexion Internet a échoué</string>
+    <string name="msg_downloaded_reciters_only">Seuls les récitateurs que vous avez téléchargés sont affichés</string>
+    <string name="msg_internet_connection_failed">Connexion à Internet impossible</string>
     <string name="select">Sélectionner</string>
-    <string name="no_reciters">Il n\'y a pas de récitants pour la récitation sélectionnée !</string>
-    <string name="description_manage_recitations_downloads">Gérez les fichiers audio des récitations du Coran. Choisissez une récitation pour voir et gérer ses récitants disponibles</string>
-    <string name="description_manage_reciters_downloads">Gérez les fichiers audio des récitants du Coran. Choisissez un récitateur pour voir et gérer les sourates individuelles</string>
-    <string name="description_manage_suras_downloads">Gérez les fichiers audio des sourates du Coran</string>
-    <string name="downloads_manager_edit_title">Supprimer les fichiers audio</string>
+    <string name="no_reciters">Aucun récitateur pour cette récitation</string>
+    <string name="description_manage_recitations_downloads">Choisissez une récitation pour gérer l\'audio de ses récitateurs.</string>
+    <string name="description_manage_reciters_downloads">Choisissez un récitateur pour gérer son audio par sourate.</string>
+    <string name="description_manage_suras_downloads">Gérez l\'audio de chaque sourate.</string>
+    <string name="downloads_manager_edit_title">Supprimer l\'audio</string>
     <string name="cancel">Annuler</string>
     <string name="download">Télécharger</string>
     <string name="title_dialog_audio_download_amount">Téléchargement audio du Coran</string>
     <string name="download_amount_option_all_suras">Télécharger toutes les sourates</string>
     <string name="download_amount_option_one_sura">Télécharger une seule sourate</string>
     <plurals name="downloaded_reciters_num">
-        <item quantity="one">%d récitant</item>
-        <item quantity="many">%d récitants</item>
-        <item quantity="other">%d récitants</item>
+        <item quantity="one">%d récitateur</item>
+        <item quantity="many">%d récitateurs</item>
+        <item quantity="other">%d récitateurs</item>
     </plurals>
     <plurals name="downloaded_amount_suras">
         <item quantity="one">%d sourate</item>
@@ -537,24 +537,25 @@
     </plurals>
     <string name="prev">Précédent</string>
     <string name="pause">Pause</string>
-    <string name="audio_playing">L\'audio est en train de jouer</string>
+    <string name="audio_playing">Lecture audio</string>
     <string name="resume">Reprendre</string>
     <string name="stop">Arrêter</string>
     <string name="confirm_delete_title">Supprimer les fichiers audio</string>
-    <string name="confirm_delete_description_recitations">Cela supprimera les fichiers audio pour tous les récitants de cette récitation</string>
-    <string name="confirm_delete_description_reciters">Cela supprimera les fichiers audio pour ce récitateur</string>
-    <string name="confirm_delete_description_suras">Cela supprimera les fichiers audio pour cette sourate du Coran</string>
+    <string name="confirm_delete_description_recitations">L\'audio de tous les récitateurs de cette récitation sera supprimé</string>
+    <string name="confirm_delete_description_reciters">L\'audio de ce récitateur sera supprimé</string>
+    <string name="confirm_delete_description_suras">L\'audio de cette sourate sera supprimé</string>
     <string name="delete">Supprimer</string>
-    <string name="tooltip_page_dir">Si la page du Coran actuelle est à gauche ou à droite dans le Mushaf</string>
-    <string name="tooltip_zoom_in_quran_page">Zoomer sur la page du Coran</string>
-    <string name="tooltip_zoom_out_quran_page">Dézoomer sur la page du Coran</string>
-    <string name="tab_download_quran_images">Images de pages du Coran</string>
+    <string name="tooltip_page_left">Page de gauche</string>
+    <string name="tooltip_page_right">Page de droite</string>
+    <string name="tooltip_zoom_in_quran_page">Zoom avant</string>
+    <string name="tooltip_zoom_out_quran_page">Zoom arrière</string>
+    <string name="tab_download_quran_images">Pages du Coran</string>
     <string name="tab_download_audio">Audio du Coran</string>
-    <string name="download_quran_images_description">Sélectionnez une récitation et téléchargez les images des pages du Coran pour pouvoir les lire hors ligne</string>
-    <string name="download_complete">Téléchargement terminé !</string>
+    <string name="download_quran_images_description">Choisissez une récitation et téléchargez ses pages pour lire hors ligne</string>
+    <string name="download_complete">Téléchargement terminé</string>
     <string name="msg_quran_pages_missing">Certaines pages n\'ont pas pu être téléchargées. Réessayez.</string>
-    <string name="wait_download">Veuillez patienter et ne pas fermer cette page jusqu\'à ce que le téléchargement soit terminé</string>
-    <string name="share_app_title">Partager le lien de téléchargement de l\'application</string>
+    <string name="wait_download">Gardez cet écran ouvert jusqu\'à la fin du téléchargement</string>
+    <string name="share_app_title">Partager l\'application</string>
     <string name="msg_notification_permission_denied">%1$s ne peut pas afficher de notifications sans votre autorisation</string>
     <string name="close">Fermer</string>
     <string name="play_recording">Écouter l\'enregistrement</string>

@@ -199,7 +199,7 @@ private fun TopBar(
                 suraName, TextAlign.Start, { onAction(ReaderAction.Sura) },
                 Modifier.weight(4f).padding(horizontal = 8.dp).onGloballyPositioned { onSuraNamePlaced(it.boundsInWindow()) },
             )
-            val pageSide = stringResource(R.string.tooltip_page_dir)
+            val pageSide = stringResource(if (state.pageOnLeft) R.string.tooltip_page_left else R.string.tooltip_page_right)
             WithTooltip(pageSide) {
                 Image(
                     painterResource(if (state.pageOnLeft) R.drawable.ic_quran_page_left else R.drawable.ic_quran_page_right),
@@ -226,7 +226,8 @@ private fun BarTextButton(text: String, align: TextAlign, onClick: () -> Unit, m
             Modifier.fillMaxWidth(),
             color = QuranhubColors.Primary,
             fontSize = 16.sp,
-            fontFamily = SecondaryFont,
+            // SecondaryFont has tiny digits and no Latin letters.
+            fontFamily = SecondaryFont.takeIf { text.none(Char::isDigit) },
             textAlign = align,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
