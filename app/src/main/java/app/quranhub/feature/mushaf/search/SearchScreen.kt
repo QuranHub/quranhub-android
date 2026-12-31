@@ -187,7 +187,9 @@ internal fun SearchResultCount(count: Int) {
 @Composable
 private fun SearchFilterBar(filters: SearchFilters, onFilterClick: (SearchFilter) -> Unit) {
     val labels = mapOf(
-        SearchFilter.Juz to filterLabel(filters.juz, R.string.juz, R.array.agza2_name) { it.substringAfter(' ') },
+        // The number instead of the name: long Arabic juz names don't fit the cell.
+        SearchFilter.Juz to
+            if (filters.juz == 0) stringResource(R.string.juz) else stringResource(R.string.juz_num, formatNumber(filters.juz)),
         SearchFilter.Sura to filterLabel(filters.sura, R.string.sura, R.array.sura_name),
         SearchFilter.Hizb to filterLabel(filters.hizb, R.string.hizb, R.array.hezb_name),
         SearchFilter.Quarter to filterLabel(filters.quarter, R.string.rub3, R.array.quarter_name),
@@ -206,12 +208,8 @@ private fun SearchFilterBar(filters: SearchFilters, onFilterClick: (SearchFilter
 }
 
 @Composable
-private fun filterLabel(
-    value: Int,
-    @StringRes all: Int,
-    @ArrayRes names: Int,
-    shorten: (String) -> String = { it },
-): String = if (value == 0) stringResource(all) else shorten(stringArrayResource(names)[value - 1])
+private fun filterLabel(value: Int, @StringRes all: Int, @ArrayRes names: Int): String =
+    if (value == 0) stringResource(all) else stringArrayResource(names)[value - 1]
 
 @Composable
 private fun FilterCell(label: String, onClick: () -> Unit, modifier: Modifier) {
