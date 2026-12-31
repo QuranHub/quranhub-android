@@ -58,6 +58,10 @@ class SearchArabicSnapshotTest {
         paparazzi.search(Results, query = "الله", filtersShown = true, rtl = true)
 
     @Test
+    fun `search with a juz chosen in Arabic`() =
+        paparazzi.search(Results, query = "الله", filters = SearchFilters(juz = 25), filtersShown = true, rtl = true)
+
+    @Test
     fun `search empty in Arabic`() = paparazzi.search(SearchUiState(results = emptyList()), rtl = true)
 
     /** One count per Arabic plural form: one, two, few, many and other. */
