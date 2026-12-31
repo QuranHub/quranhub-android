@@ -163,6 +163,7 @@ Room tests run on the plain JVM against the bundled SQLite driver (`androidx.sql
 
 - Code style follows Ribot's Android guidelines (see README); versioning is SemVer.
 - Release builds are minified and resource-shrunk by R8 with the rules in `app/proguard-rules.pro`. Classes that Firestore fills by reflection (`core.data.model`) must stay kept there.
+- A new text needs a translation in all six `values-*` folders, or `translatable="false"`: lint fails on a missing one.
 - App release version lives in `app/build.gradle.kts` (`versionCode`/`versionName`), not in a catalog.
 
 ## Agent skills
