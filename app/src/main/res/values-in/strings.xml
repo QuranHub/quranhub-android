@@ -5,146 +5,146 @@
     -->
 
     <string name="app_name">Quran</string>
-    <string name="fehris_menu">Halaman surat dan juz</string>
+    <string name="fehris_menu">Daftar surah dan juz</string>
     <string name="topics_menu">Tema</string>
-    <string name="library_menu">Perpustakaan Terjemahan</string>
-    <string name="fwasil_menu">Jeda</string>
+    <string name="library_menu">Perpustakaan terjemahan</string>
+    <string name="fwasil_menu">Bookmark</string>
     <string name="notes_menu">Catatanku</string>
-    <string name="settings_menu">Persiapan</string>
-    <string name="downloads_menu">Pengaturan unduh</string>
-    <string name="notes_dialog">Perhatian</string>
+    <string name="settings_menu">Pengaturan</string>
+    <string name="downloads_menu">Manajer unduhan</string>
+    <string name="notes_dialog">Catatan</string>
     <string name="tafseer_dialog">Tafsir</string>
-    <string name="listen_dialog">Mendengarkan</string>
+    <string name="listen_dialog">Dengarkan</string>
     <string name="add_note_button">Tambahkan</string>
-    <string name="fasil_dialog">Jeda</string>
-    <string name="share_dialog">Ikut serta</string>
-    <string name="page_info_failed">Terjadi kesalahan dalam membuka keterangan halaman al-Qur\'an</string>
-    <string name="select_aya_fail">Terjadi kesalahan dalam memilih ayat</string>
-    <string name="fasil_note">penyimakan</string>
-    <string name="fasil_memorize">Hafal</string>
-    <string name="fasil_read">bacaan</string>
+    <string name="fasil_dialog">Bookmark</string>
+    <string name="share_dialog">Bagikan</string>
+    <string name="page_info_failed">Gagal memuat data halaman</string>
+    <string name="select_aya_fail">Gagal memilih ayat</string>
+    <string name="fasil_note">Catatan</string>
+    <string name="fasil_memorize">Hafalan</string>
+    <string name="fasil_read">Bacaan</string>
     <string name="fasil_favorite">Favorit</string>
-    <string name="insert_bookmark_failed">Gagal dalam menambah batas ayat</string>
-    <string name="success_insert_bookmark">Berhasil dalam menghafal batas ayat</string>
-    <string name="bookmark_removed">Berhasil menghilangkan batas</string>
-    <string name="bookmark_failed_removed">Terjadi kegagalan dalam menghapus batas, silahkan mencoba lain waktu.</string>
+    <string name="insert_bookmark_failed">Gagal menambahkan bookmark</string>
+    <string name="success_insert_bookmark">Bookmark disimpan</string>
+    <string name="bookmark_removed">Bookmark dihapus</string>
+    <string name="bookmark_failed_removed">Gagal menghapus bookmark. Coba lagi.</string>
     <string name="search">Cari</string>
     <string name="search_box_clear">Hapus pencarian</string>
-    <string name="guz2_index">Halaman juz</string>
-    <string name="sura_index">Daftar surat</string>
+    <string name="guz2_index">Daftar juz</string>
+    <string name="sura_index">Daftar surah</string>
     <string name="page_num">Halaman %s</string>
     <string name="ayas_num">%s ayat</string>
     <string name="juz_num">Juz %s</string>
-    <string name="aya_num">%s Ayat</string>
+    <string name="aya_num">Ayat %s</string>
 
-    <string name="sura_index_failed">Terjadi kesalahan dalam memilih halaman surat</string>
+    <string name="sura_index_failed">Gagal memuat daftar surah</string>
     <string name="aya">Ayat</string>
     <string name="juz">Juz</string>
-    <string name="sura">Surat</string>
+    <string name="sura">Surah</string>
     <string name="hizb">Hizib</string>
     <string name="rub3">Rubu\'</string>
     <string name="page">Halaman</string>
-    <string name="bookmark_filter_header">Menampilkan sesuai warna batas</string>
-    <string name="all_bookmark">Semua batas</string>
+    <string name="bookmark_filter_header">Filter berdasarkan warna</string>
+    <string name="all_bookmark">Semua bookmark</string>
     <string name="back">Kembali</string>
     <string name="menu">Menu</string>
-    <string name="show">Menampilkan sesuai warna batas</string>
-    <string name="msg_no_bookmarks">Tidak ada batas yang tersedia</string>
-    <string name="no_internet">Pastikan tersambung dengan internet</string>
-    <string name="mushaf">Halaman</string>
+    <string name="show">Tampilkan</string>
+    <string name="msg_no_bookmarks">Tidak ada bookmark untuk diedit</string>
+    <string name="no_internet">Periksa koneksi internet Anda</string>
+    <string name="mushaf">Al-Qur\'an</string>
 
-    <string name="tooltip_quran_night_mode">aktivkan//non aktivkan modus malam</string>
-    <string name="tooltip_quran_search">pencarian dalam Al Qur\'an</string>
-    <string name="sura_makya">makkiyah</string>
-    <string name="sura_madnya">madaniyah</string>
-    <string name="accept_perm">silahkan sepakati untuk setuju</string>
+    <string name="tooltip_quran_night_mode">Aktifkan/nonaktifkan mode malam</string>
+    <string name="tooltip_quran_search">Cari di Al-Qur\'an</string>
+    <string name="sura_makya">Makkiyah</string>
+    <string name="sura_madnya">Madaniyah</string>
+    <string name="accept_perm">Izinkan akses mikrofon untuk merekam</string>
     <string name="recording_failed">Gagal merekam. Coba lagi.</string>
     <string name="note_not_saved">Gagal menyimpan catatan. Coba lagi.</string>
-    <string name="file_not_exist">file tidak ditemukan</string>
-    <string name="settings_title">pengaturan</string>
-    <string name="settings_category_language">bahasa</string>
-    <string name="settings_category_recitation">pengaturan baca</string>
-    <string name="settings_category_sound">pengaturan suara</string>
-    <string name="settings_category_aboutapp"> tentang aplikasi</string>
-    <string name="setting_quran_recitation">periwayatan Al Qur\'an</string>
-    <string name="setting_app_lang">bahasa sesuai dengan pengguna</string>
-    <string name="setting_screen_reading_backlight">nyalakan layar ketika membaca</string>
-    <string name="setting_last_read_page">simpan secara otomatis terakhir membaca</string>
-    <string name="setting_quran_reader">suara qari\' secara otomatis</string>
-    <string name="setting_about_app_version">tentang nuskhah aplikasi</string>
-    <string name="setting_share_app"> bergabung dengan aplikasi</string>
-    <string name="data_failed">gagal dalam pengambilan keterangan</string>
+    <string name="file_not_exist">Rekaman tidak ditemukan</string>
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_category_language">Bahasa</string>
+    <string name="settings_category_recitation">Bacaan</string>
+    <string name="settings_category_sound">Audio</string>
+    <string name="settings_category_aboutapp">Tentang aplikasi</string>
+    <string name="setting_quran_recitation">Bacaan Al-Qur\'an</string>
+    <string name="setting_app_lang">Bahasa aplikasi</string>
+    <string name="setting_screen_reading_backlight">Biarkan layar menyala saat membaca</string>
+    <string name="setting_last_read_page">Buka aplikasi di halaman terakhir yang dibaca</string>
+    <string name="setting_quran_reader">Qari default</string>
+    <string name="setting_about_app_version">Versi aplikasi</string>
+    <string name="setting_share_app">Bagikan aplikasi</string>
+    <string name="data_failed">Gagal memuat data</string>
     <string name="hafs_recitation">Hafs dari Ashim</string>
-    <string name="warsh_recitation">warsy dari nafi</string>
-    <string name="app_lang_setting_dialog_title">pilih bahasa program</string>
-    <string name="recitation_setting_dialog_title">pilih riwayat Al Qur\'an</string>
-    <string name="first_wizard_title_app_language_step">pilih bahasa pengguna</string>
-    <string name="first_wizard_title_recitations_step">pilih riwayat Al Qur\'an</string>
-    <string name="first_wizard_hint_recitations">Anda bisa merubah periwayatan memalui pengaturan</string>
-    <string name="next">selanjutnya</string>
-    <string name="finish">selesai</string>
-    <string name="suras">Surat</string>
+    <string name="warsh_recitation">Warsy dari Nafi\'</string>
+    <string name="app_lang_setting_dialog_title">Pilih bahasa aplikasi</string>
+    <string name="recitation_setting_dialog_title">Pilih bacaan</string>
+    <string name="first_wizard_title_app_language_step">Pilih bahasa aplikasi</string>
+    <string name="first_wizard_title_recitations_step">Pilih bacaan</string>
+    <string name="first_wizard_hint_recitations">Anda dapat mengubahnya nanti di Pengaturan.</string>
+    <string name="next">Selanjutnya</string>
+    <string name="finish">Selesai</string>
+    <string name="suras">Surah</string>
     <string name="juzs">Juz</string>
     <string name="all_hezb">Semua Hizib</string>
     <string name="all_quarters">Semua Rubu\'</string>
-    <string name="first_wizard_title_translation_languages_step">Pilih bahasa terjemahan Quran</string>
-    <string name="first_wizard_hint_app_language">Anda dapat mengubah bahasa aplikasi nanti dari pengaturan.</string>
-    <string name="first_wizard_hint_translation_languages">Anda dapat mengubah bahasa terjemahan nanti dari pengaturan.</string>
+    <string name="first_wizard_title_translation_languages_step">Pilih bahasa terjemahan</string>
+    <string name="first_wizard_hint_app_language">Anda dapat mengubahnya nanti di Pengaturan.</string>
+    <string name="first_wizard_hint_translation_languages">Anda dapat mengubahnya nanti di Pengaturan.</string>
     <string name="tafseer_text">Terjemahan</string>
-    <string name="more">Lebih banyak</string>
-    <string name="collapse">Jatuh</string>
-    <string name="translations_dialog_title">Pilih buku terjemahan/tafsir</string>
-    <string name="error_translations_web_service">Gagal mendapatkan terjemahan yang tersedia untuk diunduh!</string>
-    <string name="error_download_translation">Unduhan gagal!</string>
-    <string name="setting_quran_translation_lang">Bahasa terjemahan Quran</string>
-    <string name="translation_lang_setting_dialog_title">Pilih bahasa terjemahan Quran</string>
+    <string name="more">Selengkapnya</string>
+    <string name="collapse">Ciutkan</string>
+    <string name="translations_dialog_title">Pilih terjemahan atau tafsir</string>
+    <string name="error_translations_web_service">Gagal memuat daftar terjemahan</string>
+    <string name="error_download_translation">Unduhan gagal</string>
+    <string name="setting_quran_translation_lang">Bahasa terjemahan Al-Qur\'an</string>
+    <string name="translation_lang_setting_dialog_title">Pilih bahasa terjemahan</string>
     <string name="translation_muyassar">Al-Muyassar</string>
     <string name="no_downloaded_books">Unduhlah buku untuk mendapatkan terjemahan</string>
     <string name="choose_book">Pilih buku</string>
-    <string name="no_search_result">Tidak ada hasil pencarian!</string>
-    <string name="search_failed">Gagal mendapatkan hasil pencarian!</string>
+    <string name="no_search_result">Tidak ada hasil</string>
+    <string name="search_failed">Gagal mencari. Coba lagi.</string>
     <plurals name="search_results_count">
         <item quantity="other">%s hasil</item>
     </plurals>
     <string name="all_sura">Semua surah</string>
-    <string name="all_guz2">Semua juz \'s</string>
-    <string name="select_hezb_first">Anda harus memilih hizb dahulu</string>
-    <string name="share_using">Sebar menggunakan</string>
-    <string name="select_juz_first">Pilih juz \' pertama</string>
+    <string name="all_guz2">Semua juz</string>
+    <string name="select_hezb_first">Pilih hizib dahulu</string>
+    <string name="share_using">Bagikan menggunakan</string>
+    <string name="select_juz_first">Pilih juz dahulu</string>
     <string name="title_options_dialog_filter_guz2_index">Pilih filter</string>
 
 
     <string-array name="agza2_name">
-        <item>Juz pertama</item>
-        <item>Juz kedua</item>
-        <item>Juz ketiga</item>
-        <item>Juz keempat</item>
-        <item> Juz kelima</item>
-        <item> Juz keenam</item>
-        <item> Juz ketujuh</item>
-        <item>Juz kedelapan</item>
-        <item> Juz kesembilan</item>
-        <item> Juz kesepuluh</item>
-        <item>Juz kesebelas</item>
-        <item>Juz kedua belas</item>
-        <item>Juz ketiga belas</item>
-        <item>Juz keempat belas</item>
-        <item>Juz kelima belas</item>
-        <item>Juz keenam belas</item>
-        <item>Juz ketujuh belas</item>
-        <item> Juz kedelapan belas</item>
-        <item>Juz kesembilan belas</item>
-        <item>Juz kedua puluh</item>
-        <item>Juz kedua puluh satu</item>
-        <item>Juz kedua puluh dua</item>
-        <item>Juz kedua puluh tiga</item>
-        <item>Juz kedua puluh empat</item>
-        <item>Juz kedua puluh lima</item>
-        <item>Juz kedua puluh enam</item>
-        <item>Juz kedua puluh tujuh</item>
-        <item>Juz kedua puluh delapan</item>
-        <item>Juz kedua puluh sembilan</item>
-        <item>Juz ketiga puluh</item>
+        <item>Juz 1</item>
+        <item>Juz 2</item>
+        <item>Juz 3</item>
+        <item>Juz 4</item>
+        <item>Juz 5</item>
+        <item>Juz 6</item>
+        <item>Juz 7</item>
+        <item>Juz 8</item>
+        <item>Juz 9</item>
+        <item>Juz 10</item>
+        <item>Juz 11</item>
+        <item>Juz 12</item>
+        <item>Juz 13</item>
+        <item>Juz 14</item>
+        <item>Juz 15</item>
+        <item>Juz 16</item>
+        <item>Juz 17</item>
+        <item>Juz 18</item>
+        <item>Juz 19</item>
+        <item>Juz 20</item>
+        <item>Juz 21</item>
+        <item>Juz 22</item>
+        <item>Juz 23</item>
+        <item>Juz 24</item>
+        <item>Juz 25</item>
+        <item>Juz 26</item>
+        <item>Juz 27</item>
+        <item>Juz 28</item>
+        <item>Juz 29</item>
+        <item>Juz 30</item>
     </string-array>
 
 
@@ -204,7 +204,7 @@
         <item>An-Najm</item>
         <item>Al-Qamar</item>
         <item>Ar-Rahmãn</item>
-        <item>al-Wãqi\'ah</item>
+        <item>Al-Wãqi\'ah</item>
         <item>Al-Hadîd</item>
         <item>Al-Mujãdalah</item>
         <item>Al-Hasyr</item>
@@ -246,8 +246,8 @@
         <item>At-Tîn</item>
         <item>Al-\'Alaq</item>
         <item>Al-Qadr</item>
-        <item>Al-Bayyyinah</item>
-        <item>Al-Zalzalah</item>
+        <item>Al-Bayyinah</item>
+        <item>Az-Zalzalah</item>
         <item>Al-\'Ãdiyãt</item>
         <item>Al-Qãri\'ah</item>
         <item>At-Takãtsur</item>
@@ -280,212 +280,212 @@
 
 
     <string-array name="subject_category_name">
-        <item>Ketentuan Islam</item>
-        <item>Negara-negara pra-Islam dan orang-orang kafir </item>
+        <item>Hukum Islam</item>
+        <item>Umat-umat terdahulu dan orang-orang kafir</item>
         <item>Manusia </item>
         <item>Iman dan Orang-orang Beriman</item>
-        <item>Tak terlihat dan Suci</item>
-        <item>Qur\'an </item>
+        <item>Hal gaib dan Barzakh</item>
+        <item>Al-Qur\'an</item>
         <item>Narasi dan sejarah </item>
-        <item>Allah di Qur\'an </item>
+        <item>Allah dalam Al-Qur\'an</item>
         <item>Alam semesta dan makhluk Allah </item>
         <item>Jihad, pertempuran dan perang </item>
-        <item>Pemujaan</item>
+        <item>Ibadah</item>
         <item>Tidak terklasifikasi</item>
-        <item>Pelanggaran dan dosa berat </item>
+        <item>Kerusakan dan dosa besar</item>
     </string-array>
 
     <string-array name="subject_name">
-        <item>Pembalasan dan hukuman (Hadd)</item>
-        <item>Mematuhi Allah, Nabi dan pihak berwenang di sekitar kita</item>
+        <item>Kisas dan hudud</item>
+        <item>Mematuhi Allah, Nabi dan pihak berwenang di antara kita</item>
         <item>Keadilan dan loyalitas</item>
-        <item>Dilihat dari wahyu Allah</item>
-        <item>Peraturan untuk bangsa dan umat Islam</item>
+        <item>Berhukum dengan wahyu Allah</item>
+        <item>Hukum dan perintah bagi umat Islam</item>
         <item>Zakat</item>
         <item>Perceraian</item>
-        <item>Ketentuan dan dasar-dasar hubungan suami istri</item>
-        <item>Bunga</item>
-        <item>Hubungan seksual yang tidak halal</item>
-        <item>Moral berbicara dengan utusan Allah, Muhammad SAW.</item>
+        <item>Hukum dan dasar-dasar pernikahan</item>
+        <item>Riba</item>
+        <item>Zina</item>
+        <item>Adab berbicara dengan utusan Allah, Muhammad SAW</item>
         <item>Uang</item>
         <item>Pernikahan</item>
         <item>Makanan</item>
-        <item>Kesatuan orang beriman dan bertahan pada tali Allah</item>
-        <item>Pembunuh</item>
-        <item>Memerintahkan yang baik dan melarang yang jahat selain memberikan saran</item>
+        <item>Persatuan orang beriman dan berpegang pada tali Allah</item>
+        <item>Pembunuhan</item>
+        <item>Menyuruh kebaikan, mencegah kemungkaran, dan memberi nasihat</item>
         <item>Anak yatim</item>
-        <item>Mengubah arah kiblat sebagai "arah doa"</item>
+        <item>Perubahan arah kiblat</item>
         <item>Warisan dan aturannya</item>
-        <item>kebebasan berkeyakinan</item>
+        <item>Kebebasan berkeyakinan</item>
         <item>Kemurtadan</item>
         <item>Minuman keras</item>
-        <item>Penebusan dosa</item>
-        <item>Agama</item>
-        <item>Kehendak</item>
-        <item>Konsultasi</item>
+        <item>Kafarat</item>
+        <item>Utang</item>
+        <item>Wasiat</item>
+        <item>Musyawarah</item>
         <item>Perjudian</item>
         <item>Tidak ada paksaan dalam agama</item>
-        <item>Dekorasi</item>
-        <item>Melarang</item>
-        <item>Mengucapkan sumpah</item>
-        <item>Peringatan bagi orang Israel</item>
+        <item>Perhiasan</item>
+        <item>Larangan</item>
+        <item>Sumpah</item>
+        <item>Peringatan bagi Bani Israil</item>
         <item>Orang munafik</item>
-        <item>Perselisihan orang Kristen soal mempercayai anakNya sebagai Tuhan, Tuhan melarang</item>
+        <item>Klaim orang Nasrani bahwa Allah memiliki anak, Mahasuci Allah dari hal itu</item>
         <item>Orang-orang kafir</item>
-        <item>Perubahan dari buku surgawi</item>
-        <item>Penghakiman mengenai negara-negara pra-Islam</item>
-        <item>Peringatan terhadap orang-orang dari kitab</item>
-        <item>Tantangan Al-Quran terhadap orang-orang kafir</item>
+        <item>Perubahan kitab-kitab samawi</item>
+        <item>Hukum atas umat-umat terdahulu</item>
+        <item>Peringatan tentang Ahli Kitab</item>
+        <item>Tantangan Al-Qur\'an terhadap orang-orang kafir</item>
         <item>Peringatan bagi orang Kristen</item>
-        <item>Peringatan bagi Muslim oleh bangsa-bangsa sebelumnya</item>
-        <item>Penindakan orang-orang dari kitab</item>
-        <item>Ketentuan masa pra-Islam</item>
+        <item>Peringatan bagi umat Islam dari kisah umat-umat terdahulu</item>
+        <item>Memperlakukan Ahli Kitab</item>
+        <item>Hukum-hukum Jahiliah (sebelum Islam)</item>
         <item>Peringatan bagi orang Yahudi</item>
-        <item>Penindakan orang-orang kafir</item>
-        <item>Hukum dan peraturan perundang-undangan dari orang-orang Yahudi dan Kristen dan orang-orang dari kitab</item>
+        <item>Memperlakukan orang-orang kafir</item>
+        <item>Hukum orang Yahudi, Nasrani, dan Ahli Kitab</item>
         <item>Deskripsi Manusia</item>
         <item>Pikiran</item>
-        <item>Penyebab bencana dan kejahatan manusia</item>
+        <item>Penyebab musibah dan keburukan bagi manusia</item>
         <item>Deskripsi orang beriman</item>
-        <item>Mimpi dan penjelasannys</item>
+        <item>Mimpi dan tafsirnya</item>
         <item>Saran untuk Muslim</item>
-        <item>Keunggulan orang iman dibanfingkan orang kafir</item>
+        <item>Keunggulan orang beriman atas orang kafir</item>
         <item>Kebijaksanaan</item>
-        <item>Kepercayaan</item>
+        <item>Iman</item>
         <item>Badui</item>
-        <item>Sekutu Allah</item>
-        <item>Panggilan Allah</item>
-        <item>Perintah berbuat dan bermoral yang baik</item>
-        <item>Toleransi- perdamaian- mendamaikan  orang-orang</item>
-        <item>Penderitaan dan sedang diuji</item>
+        <item>Wali-wali Allah</item>
+        <item>Menyeru manusia kepada Allah</item>
+        <item>Perintah berbuat baik dan berakhlak mulia</item>
+        <item>Perdamaian dan mendamaikan manusia</item>
+        <item>Ujian dan cobaan</item>
         <item>Kesalehan</item>
-        <item>Hari Penghakiman dan Hari Terakhir</item>
-        <item>Api</item>
+        <item>Hari Penghakiman dan Hari Akhir</item>
+        <item>Neraka</item>
         <item>Surga</item>
-        <item>Iblis</item>
-        <item>malaikat</item>
+        <item>Setan</item>
+        <item>Malaikat</item>
         <item>Penciptaan Adam dan Manusia</item>
         <item>Sihir- Babel- Harut dan Marut</item>
         <item>Jin</item>
         <item>Kematian</item>
         <item>Awal penciptaan</item>
-        <item>Isra (perjalanan jasmani dan rohani malam oleh Nabi Muhammad)</item>
-        <item>Tak terlihat</item>
-        <item>Kursi tahta</item>
+        <item>Isra (perjalanan malam Nabi)</item>
+        <item>Hal gaib</item>
+        <item>Arasy dan Kursi</item>
         <item>Tanda-tanda kiamat</item>
         <item>Waktu kiamat</item>
-        <item>Perantaraan</item>
-        <item>Semangat</item>
+        <item>Syafaat</item>
+        <item>Ruh</item>
         <item>Deskripsi Surga</item>
         <item>Qur\'an</item>
-        <item>Huruf-huruf pada awal Sura</item>
-        <item>Keajaiban Quran</item>
-        <item>Menyalin ayat</item>
-        <item>Kisah-kisah para nabi-Musa, AS dan Firaun</item>
-        <item>Kisah-kisah para nabi-Ibrahim, AS</item>
-        <item>Kisah-kisah para nabi-Nuh, AS</item>
-        <item>Kisah-kisah para nabi-Yusuf, AS</item>
-        <item>Contoh</item>
-        <item>Kisah-kisah para nabi-Luth, AS, dan kaumnya</item>
-        <item>Kisah-kisah para nabi-Yesus, AS</item>
-        <item>Kisah-kisah para nabi-Saleh, AS, dan kaum Tamud beserta unta betinanya</item>
-        <item>Kisah-kisah para nabi-Sulaiman, AS</item>
-        <item>Kisah-kisah para nabi-Hud, AS, dan kaumnya</item>
-        <item>Kisah-kisah para nabi-Maryam, AS, ibu Yesus, AS</item>
-        <item>Kisah-kisah para nabi-Syu\'aib, AS</item>
-        <item>Kisah-kisah para nabi-Daud, AS</item>
-        <item>Kisah-kisah para nabi-Adam, AS</item>
+        <item>Huruf-huruf pada awal surah</item>
+        <item>Mukjizat Al-Qur\'an</item>
+        <item>Nasakh ayat</item>
+        <item>Kisah para nabi: Musa, AS dan Firaun</item>
+        <item>Kisah para nabi: Ibrahim, AS</item>
+        <item>Kisah para nabi: Nuh, AS</item>
+        <item>Kisah para nabi: Yusuf, AS</item>
+        <item>Perumpamaan</item>
+        <item>Kisah para nabi: Luth, AS, dan kaumnya</item>
+        <item>Kisah para nabi: Isa, AS</item>
+        <item>Kisah para nabi: Saleh, AS, dan kaum Tamud beserta unta betinanya</item>
+        <item>Kisah para nabi: Sulaiman, AS</item>
+        <item>Kisah para nabi: Hud, AS, dan kaumnya, \'Ad</item>
+        <item>Kisah para nabi: Maryam, AS, ibu Isa, AS</item>
+        <item>Kisah para nabi: Syu\'aib, AS</item>
+        <item>Kisah para nabi: Daud, AS</item>
+        <item>Kisah para nabi: Adam, AS</item>
         <item>Mukjizat para nabi</item>
-        <item>Para sahabat gua</item>
+        <item>Ashabul Kahfi</item>
         <item>Dzulkarnain</item>
-        <item>Kisah-kisah para nabi-Zakaria, AS</item>
-        <item>ah-kisah para nabi-Yunus, AS</item>
-        <item>Kisah-kisah para nabi-Ismail, AS</item>
-        <item>Kisah-kisah para nabi-Ilyas, AS</item>
-        <item>Kisah-kisah para nabi-Yohanes, AS</item>
-        <item>Kisah-kisah para nabi-Luqman, AS</item>
-        <item>Sab\'aa</item>
+        <item>Kisah para nabi: Zakaria, AS</item>
+        <item>Kisah para nabi: Yunus, AS</item>
+        <item>Kisah para nabi: Ismail, AS</item>
+        <item>Kisah para nabi: Ilyas, AS</item>
+        <item>Kisah para nabi: Yahya, AS</item>
+        <item>Kisah para nabi: Luqman, AS</item>
+        <item>Saba</item>
         <item>Karun</item>
-        <item>Kisah-kisah para nabi-Talut</item>
-        <item>Kain dan Habel</item>
-        <item>Kisah-kisah para nabi-Ayyub, AS</item>
-        <item>Kisah-kisah para nabi-Idris, AS</item>
-        <item>Kisah-kisah para nabi-Ishak, AS</item>
-        <item>kisah-kisah para nabi, Yakub, saw</item>
-        <item>Berkat Allah atas kita</item>
-        <item>Kemampuan Allah</item>
-        <item>Karakteristik Allah SWT</item>
+        <item>Kisah para nabi: Talut</item>
+        <item>Qabil dan Habil</item>
+        <item>Kisah para nabi: Ayyub, AS</item>
+        <item>Kisah para nabi: Idris, AS</item>
+        <item>Kisah para nabi: Ishak, AS</item>
+        <item>Kisah para nabi: Yakub, AS</item>
+        <item>Nikmat Allah kepada kita</item>
+        <item>Kekuasaan Allah</item>
+        <item>Sifat-sifat Allah SWT</item>
         <item>Nama-Nama Allah</item>
         <item>Takdir Allah</item>
-        <item>Belas-kasihan</item>
+        <item>Rahmat</item>
         <item>Cinta Allah</item>
         <item>Keadilan Allah</item>
-        <item>Mukjizat duniawi</item>
-        <item>Mukjizat universal</item>
-        <item>Kehendak Tuhan terhadap negara dan dunia</item>
+        <item>Tanda-tanda kekuasaan Allah di bumi</item>
+        <item>Tanda-tanda kekuasaan Allah di alam semesta</item>
+        <item>Cara Allah mengatur umat-umat dan dunia</item>
         <item>Makhluk, burung dan hewan</item>
-        <item>Perkelahian</item>
-        <item>Jihad demi Allah</item>
+        <item>Peperangan</item>
+        <item>Jihad di jalan Allah</item>
         <item>Perang Uhud</item>
-        <item>Yang meninggalkan pertempuran</item>
+        <item>Orang yang tidak ikut berperang</item>
         <item>Perang Badar</item>
         <item>Perang Al-Ahzab</item>
-        <item>Kesaksian dan Syuhada</item>
-        <item>Perang Hanen</item>
-        <item>Jihad demi Allah</item>
-        <item>Doa dari Al-Quran dan balasannya</item>
-        <item>Amal - berderma demi Allah</item>
-        <item>Doa</item>
-        <item>Ziarah</item>
+        <item>Kesyahidan dan para syuhada</item>
+        <item>Perang Hunain</item>
+        <item>Jihad</item>
+        <item>Doa dari Al-Qur\'an dan jawabannya</item>
+        <item>Sedekah - berinfak di jalan Allah</item>
+        <item>Salat</item>
+        <item>Haji</item>
         <item>Mencari Pengampunan  Allah</item>
-        <item>Waktu yang dianjurkan untuk penyembahan</item>
+        <item>Waktu yang dianjurkan untuk beribadah</item>
         <item>Tobat</item>
         <item>Segala puji bagi Allah Yang Mahakuasa</item>
         <item>Kesabaran dan orang yang sabar</item>
         <item>Pengampunan</item>
-        <item>Kalikan perbuatan baik</item>
+        <item>Pahala kebaikan yang dilipatgandakan</item>
         <item>Puasa</item>
-        <item>Bimbingan</item>
-        <item>Mengingat Allah</item>
-        <item>Menyebutkan Allah</item>
+        <item>Petunjuk</item>
+        <item>Zikir-zikir</item>
+        <item>Mengingat Allah (zikir)</item>
         <item>Berpikir tentang ciptaan Allah</item>
         <item>Hijrah di jalan Allah</item>
-        <item>Tentang pembimbing kami Muhammad SAW</item>
+        <item>Tentang junjungan kita Muhammad SAW</item>
         <item>Ka\'bah</item>
-        <item>Kunci mata pencaharian</item>
-        <item>Mekkah - Mekkah</item>
-        <item>Orangtua</item>
+        <item>Kunci rezeki</item>
+        <item>Makkah dan Bakkah</item>
+        <item>Orang tua</item>
         <item>Deskripsi Dunia</item>
         <item>Masjid</item>
-        <item>Para perusak bumi</item>
+        <item>Orang-orang yang berbuat kerusakan di bumi</item>
         <item>Perselisihan</item>
-        <item>Ketidakpercayaan</item>
-        <item>melebih-lebihkan</item>
+        <item>Tagut (sesembahan selain Allah)</item>
+        <item>Berlebih-lebihan</item>
         <item>Kekikiran</item>
-        <item>Penyair adalah seniman di era pesan</item>
-        <item>Ketidakmurnian</item>
+        <item>Para penyair, seniman zaman Nabi</item>
+        <item>Najis</item>
     </string-array>
     <string name="empty_bookmarks_list">Tidak ada bookmark</string>
     <string name="add_note">Tambahkan catatan</string>
     <string name="general_comment">Komentar</string>
-    <string name="memorize_mistake">Hafal</string>
+    <string name="memorize_mistake">Hafalan</string>
     <string name="tajweed_mistake">Tajwid</string>
     <string name="write_here">Tulis di sini</string>
-    <string name="add_voice">Tambahkan perekam suara</string>
-    <string name="note_details">Anda dapat menjelajahi catatan Anda nanti dari daftar catatan saya</string>
+    <string name="add_voice">Tambahkan rekaman suara</string>
+    <string name="note_details">Temukan catatan Anda nanti di Catatanku</string>
     <string name="voice_recorded">Merekam…</string>
     <string name="voice_listen">Dengarkan</string>
-    <string name="note_added">Catatan berhasil ditambahkan</string>
-    <string name="note_empty">Silakan masukkan teks catatan atau perekam catatan</string>
+    <string name="note_added">Catatan ditambahkan</string>
+    <string name="note_empty">Tulis catatan atau rekam suara</string>
     <string name="edit">Edit</string>
     <string name="save">Simpan</string>
     <string name="all_types">Semua tipe</string>
-    <string name="note_filter">Tampilkan berdasarkan tipe catatan</string>
+    <string name="note_filter">Filter berdasarkan tipe</string>
     <string name="no_notes">Tidak ada catatan</string>
-    <string name="showcase_title_sura_index">Ketuk nama surah untuk pergi ke indeks surah</string>
-    <string name="showcase_title_aya_longclick">Sentuh dan tahan ayat untuk memberi sorot dan menampilkan lebih banyak opsi</string>
+    <string name="showcase_title_sura_index">Ketuk nama surah untuk membuka daftar surah</string>
+    <string name="showcase_title_aya_longclick">Sentuh dan tahan ayat untuk melihat opsi lainnya</string>
     <string name="edit_note">Edit catatan</string>
-    <string name="note_edited">Catatan berhasil diedit</string>
+    <string name="note_edited">Catatan diperbarui</string>
     <string name="recording">Perekaman</string>
     <string name="stop_recording">Berhenti merekam</string>
     <string name="downloads_manager_title">Manajer unduhan</string>
@@ -494,36 +494,36 @@
     <string name="repeat">Pemutaran ulang</string>
     <string name="from_aya">Dari ayat</string>
     <string name="to_aya">Ke ayat</string>
-    <string name="aya_group_number_repeating">Jumlah pemutaran kelompok ayat</string>
-    <string name="aya_repeat">Jumlah pengulangan setiap ayat</string>
-    <string name="teacher_reading">Pembacaan oleh guru</string>
-    <string name="delay_time">Waktu jeda antara ayat</string>
+    <string name="aya_group_number_repeating">Berapa kali seluruh rentang diputar</string>
+    <string name="aya_repeat">Berapa kali setiap ayat diputar</string>
+    <string name="teacher_reading">Ulangi setelah qari</string>
+    <string name="delay_time">Jeda antarayat (detik)</string>
     <string name="start_repeating">Mulai memutar ulang</string>
-    <string name="download_notification_content_text">Mengunduh sedang berlangsung</string>
+    <string name="download_notification_content_text">Unduhan sedang berlangsung</string>
     <string name="download_notification_waiting">Menunggu koneksi internet</string>
-    <string name="download_notification_title_quran_audio">Unduhan Audio Al-Quran</string>
+    <string name="download_notification_title_quran_audio">Unduhan Audio Al-Qur\'an</string>
     <string name="download_notification_cancel_button_title">Batal</string>
-    <string name="enter_valid_aya">Masukkan nomor ayat yang benar</string>
-    <string name="invalid_repeat_interval">Nomor surah \'Dari\' tidak boleh lebih besar dari nomor surah \'Ke\'</string>
-    <string name="enter_repeat_interval">Silakan masukkan nomor ayat \'Dari\' dan \'Ke\'</string>
-    <string name="msg_quran_audio_download_started">Berkas audio sedang diunduh di latar belakang</string>
+    <string name="enter_valid_aya">Masukkan nomor ayat yang valid</string>
+    <string name="invalid_repeat_interval">Surah awal tidak boleh setelah surah akhir</string>
+    <string name="enter_repeat_interval">Masukkan ayat pertama dan terakhir</string>
+    <string name="msg_quran_audio_download_started">Mengunduh audio di latar belakang</string>
     <string name="choose_bookmark_type">Pilih tipe bookmark</string>
     <string name="add_custom_bookmark">Tambahkan bookmark kustom</string>
-    <string name="enter_bookmark_type">Masukkan judul tipe bookmark</string>
-    <string name="enter_bookmark_title">Silakan masukkan judul bookmark</string>
+    <string name="enter_bookmark_type">Nama bookmark</string>
+    <string name="enter_bookmark_title">Masukkan nama bookmark</string>
     <string name="add">Tambahkan</string>
-    <string name="title_dialog_quran_reciter">Pilih qari Al-Quran</string>
-    <string name="msg_downloaded_reciters_only">Menampilkan hanya qari Al-Quran yang sebelumnya diunduh</string>
-    <string name="msg_internet_connection_failed">Koneksi internet gagal</string>
+    <string name="title_dialog_quran_reciter">Pilih qari Al-Qur\'an</string>
+    <string name="msg_downloaded_reciters_only">Hanya menampilkan qari yang sudah diunduh</string>
+    <string name="msg_internet_connection_failed">Tidak dapat terhubung ke internet</string>
     <string name="select">Pilih</string>
-    <string name="no_reciters">Tidak ada qari untuk bacaan yang dipilih!</string>
-    <string name="description_manage_recitations_downloads">Kelola file audio bacaan Al-Quran. Pilih bacaan untuk melihat dan mengelola qari yang tersedia.</string>
-    <string name="description_manage_reciters_downloads">Kelola file audio qari Al-Quran. Pilih qari untuk melihat dan mengelola surah individual.</string>
-    <string name="description_manage_suras_downloads">Kelola file audio surah Al-Quran.</string>
+    <string name="no_reciters">Tidak ada qari untuk bacaan ini</string>
+    <string name="description_manage_recitations_downloads">Pilih bacaan untuk mengelola audio para qarinya.</string>
+    <string name="description_manage_reciters_downloads">Pilih qari untuk mengelola audionya per surah.</string>
+    <string name="description_manage_suras_downloads">Kelola audio setiap surah.</string>
     <string name="downloads_manager_edit_title">Hapus file audio</string>
     <string name="cancel">Batal</string>
     <string name="download">Unduh</string>
-    <string name="title_dialog_audio_download_amount">Unduh audio Al-Quran</string>
+    <string name="title_dialog_audio_download_amount">Unduh audio Al-Qur\'an</string>
     <string name="download_amount_option_all_suras">Unduh semua surah</string>
     <string name="download_amount_option_one_sura">Unduh hanya satu surah</string>
     <plurals name="downloaded_reciters_num">
@@ -534,24 +534,25 @@
     </plurals>
     <string name="prev">Sebelumnya</string>
     <string name="pause">Jeda</string>
-    <string name="audio_playing">Audio sedang diputar</string>
+    <string name="audio_playing">Pemutaran audio</string>
     <string name="resume">Lanjutkan</string>
     <string name="stop">Berhenti</string>
     <string name="confirm_delete_title">Hapus file audio</string>
-    <string name="confirm_delete_description_recitations">Ini akan menghapus file audio untuk semua qari dari bacaan ini</string>
-    <string name="confirm_delete_description_reciters">Ini akan menghapus file audio untuk qari ini</string>
-    <string name="confirm_delete_description_suras">Ini akan menghapus file audio untuk surah Al-Quran ini</string>
+    <string name="confirm_delete_description_recitations">Ini akan menghapus audio semua qari untuk bacaan ini</string>
+    <string name="confirm_delete_description_reciters">Ini akan menghapus audio qari ini</string>
+    <string name="confirm_delete_description_suras">Ini akan menghapus audio surah ini</string>
     <string name="delete">Hapus</string>
-    <string name="tooltip_page_dir">Apakah halaman Al-Quran yang sedang dibaca saat ini berada di sebelah kiri atau kanan Mushaf.</string>
-    <string name="tooltip_zoom_in_quran_page">Perbesar halaman Al-Quran</string>
-    <string name="tooltip_zoom_out_quran_page">Perkecil halaman Al-Quran</string>
-    <string name="tab_download_quran_images">Gambar halaman Al-Quran</string>
-    <string name="tab_download_audio">Audio Al-Quran</string>
-    <string name="download_quran_images_description">Pilih bacaan dan unduh gambar halaman Al-Quran untuk dapat membaca secara offline</string>
-    <string name="download_complete">Unduhan selesai!</string>
+    <string name="tooltip_page_left">Halaman kiri</string>
+    <string name="tooltip_page_right">Halaman kanan</string>
+    <string name="tooltip_zoom_in_quran_page">Perbesar</string>
+    <string name="tooltip_zoom_out_quran_page">Perkecil</string>
+    <string name="tab_download_quran_images">Halaman Al-Qur\'an</string>
+    <string name="tab_download_audio">Audio Al-Qur\'an</string>
+    <string name="download_quran_images_description">Pilih bacaan dan unduh halamannya untuk membaca secara offline</string>
+    <string name="download_complete">Unduhan selesai</string>
     <string name="msg_quran_pages_missing">Beberapa halaman gagal diunduh. Coba lagi.</string>
-    <string name="wait_download">Harap tunggu dan jangan tutup layar ini sampai unduhan selesai</string>
-    <string name="share_app_title">Bagikan tautan unduhan aplikasi</string>
+    <string name="wait_download">Biarkan layar ini terbuka sampai unduhan selesai</string>
+    <string name="share_app_title">Bagikan aplikasi</string>
     <string name="msg_notification_permission_denied">%1$s tidak dapat menampilkan notifikasi tanpa izin Anda</string>
     <string name="close">Tutup</string>
     <string name="play_recording">Putar rekaman</string>

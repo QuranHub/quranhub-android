@@ -11,10 +11,9 @@ The QuranHub Android mobile app provides the following features:
 ⦁  Ability to add text & audio notes to verses.
 ⦁  Advanced search in the Quran.
 ⦁  Quran reader (mus'haf) night mode for easier reading in the Quran.
-⦁  Islamic library with various books to download as PDF files and view inside the app.
 ⦁  Quran topics with their verses in the Quran.
 
 For more information, visit https://www.quranhub.app
 
 The app source code is available on <i>GitHub</i>: https://github.com/QuranHub/quranhub-android
-You're welcomed to contribute and help us in coding, translation, graphic design, or by your feedback & suggestions.
+You're welcome to contribute and help us in coding, translation, graphic design, or by your feedback & suggestions.

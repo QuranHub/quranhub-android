@@ -6,55 +6,55 @@
 
     <string name="app_name">Quran</string>
     <string name="quranhub" translatable="false">QuranHub</string>
-    <string name="fehris_menu">Sura and Juz\' Index</string>
+    <string name="fehris_menu">Surah and juz\' index</string>
     <string name="topics_menu">Topics</string>
-    <string name="library_menu">Translations Library</string>
+    <string name="library_menu">Translations library</string>
     <string name="fwasil_menu">Bookmarks</string>
-    <string name="notes_menu">My Notes</string>
+    <string name="notes_menu">My notes</string>
     <string name="settings_menu">Settings</string>
-    <string name="downloads_menu">Downloads Manager</string>
+    <string name="downloads_menu">Downloads manager</string>
     <string name="notes_dialog">Notes</string>
-    <string name="tafseer_dialog">Explain</string>
+    <string name="tafseer_dialog">Tafsir</string>
     <string name="listen_dialog">Listen</string>
     <string name="add_note_button">Add</string>
     <string name="fasil_dialog">Bookmark</string>
     <string name="share_dialog">Share</string>
-    <string name="page_info_failed">Error getting the page info of the Quran!</string>
-    <string name="select_aya_fail">Faliure in choosing the verse</string>
-    <string name="sura">Sura</string>
+    <string name="page_info_failed">Couldn\'t load the page details</string>
+    <string name="select_aya_fail">Couldn\'t select the verse</string>
+    <string name="sura">Surah</string>
     <string name="fasil_note">Note</string>
-    <string name="fasil_memorize">Memorize</string>
-    <string name="fasil_read">Reciting</string>
+    <string name="fasil_memorize">Memorization</string>
+    <string name="fasil_read">Reading</string>
     <string name="fasil_favorite">Favorite</string>
-    <string name="insert_bookmark_failed">Failure in adding a bookmark to the verse</string>
-    <string name="success_insert_bookmark">Bookmark saved successfullly</string>
+    <string name="insert_bookmark_failed">Couldn\'t add the bookmark</string>
+    <string name="success_insert_bookmark">Bookmark saved</string>
     <string name="search">Search</string>
     <string name="search_box_clear">Clear search</string>
-    <string name="bookmark_removed">Bookmark is removed</string>
-    <string name="bookmark_failed_removed">Failure in erasing this bookmark, please try again</string>
+    <string name="bookmark_removed">Bookmark removed</string>
+    <string name="bookmark_failed_removed">Couldn\'t remove the bookmark. Try again.</string>
     <string name="page_num">Page  %s</string>
-    <string name="ayas_num">%s Verses</string>
+    <string name="ayas_num">%s verses</string>
     <string name="aya_num">Verse %s</string>
     <string name="juz_num">Juz\'  %s</string>
 
 
     <string name="guz2_index">Juz\' index</string>
     <string name="sura_index">Surah index</string>
-    <string name="sura_index_failed">Failure in fetching index of surah!</string>
+    <string name="sura_index_failed">Couldn\'t load the surah index</string>
     <string name="aya">Verse</string>
     <string name="juz">Juz\'</string>
     <string name="hizb">Hizb</string>
     <string name="rub3">Quarter</string>
     <string name="page">Page</string>
-    <string name="bookmark_filter_header">Display by bookmark color</string>
+    <string name="bookmark_filter_header">Filter by color</string>
     <string name="all_bookmark">All bookmarks</string>
     <string name="back">Back</string>
     <string name="menu">Menu</string>
     <string name="next">Next</string>
     <string name="finish">Finish</string>
-    <string name="show">Display</string>
-    <string name="msg_no_bookmarks">No bookmarks available!</string>
-    <string name="no_internet">Check internet connection!</string>
+    <string name="show">Show</string>
+    <string name="msg_no_bookmarks">No bookmarks to edit</string>
+    <string name="no_internet">Check your internet connection</string>
     <string name="mushaf">The Quran</string>
     <string name="tooltip_quran_night_mode">Toggle night mode</string>
     <string name="tooltip_quran_search">Search Quran</string>
@@ -63,36 +63,36 @@
     <string name="sura_madnya">Madani</string>
 
     <string-array name="agza2_name">
-        <item>Juz\' one</item>
-        <item>Juz\' two</item>
-        <item>Juz\' three</item>
-        <item>Juz\' four</item>
-        <item>Juz\' five</item>
-        <item>Juz\' six</item>
-        <item>Juz\' seven</item>
-        <item>Juz\' eight</item>
-        <item>Juz\' nine</item>
-        <item>Juz\' ten</item>
-        <item>Juz\' eleven</item>
-        <item>Juz\' twelve</item>
-        <item>Juz\' thirteen</item>
-        <item>Juz\' fourteen</item>
-        <item>Juz\' fifteen</item>
-        <item>Juz\' sixteen</item>
-        <item>Juz\' seventeen</item>
-        <item>Juz\' eighteen</item>
-        <item>Juz\' nineteen</item>
-        <item>Juz\' twenty</item>
-        <item>Juz\' twenty one</item>
-        <item>Juz\' twenty two</item>
-        <item>Juz\' twenty three</item>
-        <item>Juz\' twenty four</item>
-        <item>Juz\' twenty five</item>
-        <item>Juz\' twenty six</item>
-        <item>Juz\' twenty seven</item>
-        <item>Juz\' twenty eight</item>
-        <item>Juz\' twenty nine</item>
-        <item>Juz\' thirty</item>
+        <item>Juz\' 1</item>
+        <item>Juz\' 2</item>
+        <item>Juz\' 3</item>
+        <item>Juz\' 4</item>
+        <item>Juz\' 5</item>
+        <item>Juz\' 6</item>
+        <item>Juz\' 7</item>
+        <item>Juz\' 8</item>
+        <item>Juz\' 9</item>
+        <item>Juz\' 10</item>
+        <item>Juz\' 11</item>
+        <item>Juz\' 12</item>
+        <item>Juz\' 13</item>
+        <item>Juz\' 14</item>
+        <item>Juz\' 15</item>
+        <item>Juz\' 16</item>
+        <item>Juz\' 17</item>
+        <item>Juz\' 18</item>
+        <item>Juz\' 19</item>
+        <item>Juz\' 20</item>
+        <item>Juz\' 21</item>
+        <item>Juz\' 22</item>
+        <item>Juz\' 23</item>
+        <item>Juz\' 24</item>
+        <item>Juz\' 25</item>
+        <item>Juz\' 26</item>
+        <item>Juz\' 27</item>
+        <item>Juz\' 28</item>
+        <item>Juz\' 29</item>
+        <item>Juz\' 30</item>
     </string-array>
 
     <string-array name="sura_name">
@@ -102,7 +102,7 @@
         <item>An-Nisa</item>
         <item>Al-Ma\'idah</item>
         <item>Al-An\'am</item>
-        <item>Al-\'Araf</item>
+        <item>Al-A\'raf</item>
         <item>Al-Anfal</item>
         <item>At-Tawbah</item>
         <item>Yunus</item>
@@ -169,7 +169,7 @@
         <item>Nuh</item>
         <item>Al-Jinn</item>
         <item>Al-Muzzammil</item>
-        <item>AL-Muddaththir</item>
+        <item>Al-Muddaththir</item>
         <item>Al-Qiyamah</item>
         <item>Al-Insan</item>
         <item>Al-Mursalat</item>
@@ -189,15 +189,15 @@
         <item>Ash-Shams</item>
         <item>Al-Layl</item>
         <item>Ad-Duha</item>
-        <item>Al-Sharh</item>
+        <item>Ash-Sharh</item>
         <item>At-Tin</item>
         <item>Al-\'Alaq</item>
         <item>Al-Qadr</item>
         <item>Al-Bayyinah</item>
-        <item>Al-Zalzalah</item>
+        <item>Az-Zalzalah</item>
         <item>Al-\'Adiyat</item>
         <item>Al-Qari\'ah</item>
-        <item>Al-Takathur</item>
+        <item>At-Takathur</item>
         <item>Al-\'Asr</item>
         <item>Al-Humazah</item>
         <item>Al-Fil</item>
@@ -225,211 +225,211 @@
     </string-array>
 
     <string-array name="subject_name">
-        <item>Retribution and the punishment (Hadd)</item>
+        <item>Retribution (qisas) and prescribed punishments (hudud)</item>
         <item>Obeying  Allah, His prophet and people in authority among us</item>
         <item>Justice, fairness and loyalty</item>
         <item>Judging by Allah\'s revelation  </item>
-        <item>Provision and  regulations for the nation and the Muslims</item>
+        <item>Rulings and commands for Muslims</item>
         <item>Zakat </item>
         <item>Divorce </item>
-        <item>The provisions and basics of marital relationship </item>
-        <item>Interest </item>
-        <item>Un lawful sexual intercourse </item>
-        <item>the morals of talking with the messenger of Allah, Muhammad peace and blessings be upon him. </item>
+        <item>Rulings and principles of marriage</item>
+        <item>Interest (riba)</item>
+        <item>Unlawful sexual intercourse</item>
+        <item>Manners of talking with the Messenger of Allah, Muhammad, peace and blessings be upon him</item>
         <item>Money</item>
         <item>Marriage </item>
         <item>Food</item>
         <item>The unity of the believers and holding onto the rope of Allah</item>
         <item>Murder</item>
-        <item>Enjoining good and forbidding evil besides giving advice</item>
+        <item>Enjoining good, forbidding evil and giving advice</item>
         <item>Orphans </item>
-        <item>Changing the direction  of the Qibla "direction of prayer"</item>
+        <item>Changing the direction of prayer (qibla)</item>
         <item>Inheritance and its regulations </item>
-        <item>the freedom of belief</item>
+        <item>Freedom of belief</item>
         <item>Apostasy</item>
         <item>Intoxicants</item>
         <item>Expiation</item>
-        <item>Religion</item>
-        <item>Will</item>
+        <item>Debt</item>
+        <item>Wills</item>
         <item>Consultation</item>
         <item>Gambling</item>
         <item>There is no compulsion in religion</item>
-        <item>Decoration</item>
-        <item>Forbidding </item>
-        <item>Swearing the oath</item>
-        <item>Warning the sons of Israel</item>
+        <item>Adornment</item>
+        <item>Prohibitions</item>
+        <item>Oaths</item>
+        <item>Warning to the Children of Israel</item>
         <item>Hypocrites </item>
-        <item>The strife of the Christians  in believing in the son as the God, God forbid</item>
+        <item>The Christian claim that Allah has a son, exalted is He above that</item>
         <item>Disbelievers</item>
         <item>Alteration of the heavenly books</item>
-        <item>The judgment concerning the pre-Islamic nations</item>
-        <item>Warning  against the people of the book</item>
-        <item>A Qur\'anic challenge against the disbelievers</item>
-        <item>Warning the Christians  </item>
-        <item>Warning the Muslims  by the previous nations</item>
-        <item>treatment the people of the book</item>
-        <item>the provisions of the pre-Islamic  period</item>
-        <item>warning the Jewish  </item>
-        <item>treatment of the disbelievers </item>
-        <item>Laws and legislations of the Jews and Christians and the people of the book</item>
-        <item>Description  of the Human being</item>
+        <item>Judgment on earlier nations</item>
+        <item>Warning about the People of the Book</item>
+        <item>A Quranic challenge against the disbelievers</item>
+        <item>Warning to the Christians</item>
+        <item>Warning to Muslims through the example of earlier nations</item>
+        <item>Dealing with the People of the Book</item>
+        <item>Rulings of Jahiliyyah (before Islam)</item>
+        <item>Warning to the Jews</item>
+        <item>Dealing with disbelievers</item>
+        <item>Laws of the Jews, Christians and People of the Book</item>
+        <item>Description of the human being</item>
         <item>Mind</item>
-        <item>the cause of the disasters and evil for the human being</item>
+        <item>Cause of disasters and evil for human beings</item>
         <item>Description of the believers </item>
         <item>Dreams  and their explanations  </item>
-        <item>advices for the Muslim </item>
-        <item>The  superiority of the believer upon the disbeliever </item>
+        <item>Advice for Muslims</item>
+        <item>The superiority of the believer over the disbeliever</item>
         <item>Wisdom</item>
         <item>Belief </item>
         <item>Bedouins </item>
-        <item>The allies of Allah</item>
-        <item>Calling for the sake of Allah</item>
-        <item>Orders  for righteous acts and morals </item>
-        <item>Tolerance- peace- reconciling between people</item>
-        <item>Infliction and being tested </item>
+        <item>Allies of Allah</item>
+        <item>Calling people to Allah</item>
+        <item>Commands to act and behave well</item>
+        <item>Peace and reconciliation between people</item>
+        <item>Trials and tests</item>
         <item>Piety</item>
-        <item>Judgment Day and the Last day</item>
-        <item>Fire </item>
+        <item>Judgment Day and the Last Day</item>
+        <item>Hellfire</item>
         <item>Paradise</item>
-        <item>The demon  </item>
+        <item>Satan</item>
         <item>Angels </item>
-        <item>Creation  of Adam and Human being</item>
-        <item>Magic- Babel- Harut and Marut</item>
+        <item>Creation of Adam and human beings</item>
+        <item>Magic, Babylon, Harut and Marut</item>
         <item>Jinn</item>
         <item>Death</item>
-        <item>The start of creation</item>
-        <item>Isra (physical and spiritual night journey by the prophet Muhammad</item>
+        <item>Start of creation</item>
+        <item>Isra (the Prophet\'s night journey)</item>
         <item>Unseen</item>
-        <item>Throne- Kursi (Footstool)</item>
-        <item>The signs of the hour</item>
-        <item>The  time of the Hour</item>
+        <item>The Throne and the Kursi (footstool)</item>
+        <item>Signs of the Hour</item>
+        <item>Time of the Hour</item>
         <item>Intercession</item>
         <item>Spirit</item>
-        <item>The description of the Paradise</item>
-        <item>Qur\'an</item>
-        <item>the letters at the beginning of the Surahs </item>
-        <item>Quranic Miracle</item>
-        <item>Copying verses </item>
-        <item>the stories of the prophets- Moses, peace be upon him and the Pharaoh </item>
-        <item>the stories of the prophets-Abraham, peace be upon him</item>
-        <item>the stories of the prophets-Noah, peace be upon him</item>
-        <item>the stories of the prophets-Joseph, peace be upon him</item>
-        <item>Examples</item>
-        <item>the stories of the prophets- Lot, peace be upon him, and his people</item>
-        <item>the stories of the prophets- Jesus, peace be upon him</item>
-        <item>the stories of the prophets-Salih, peace be upon him, and his people Thamud and the she-camel. </item>
-        <item>the stories of the prophets-Soloman, peace be upon him</item>
-        <item>the stories of the prophets-Hud, peace be upon him and his people \'aad</item>
-        <item>the stories of the prophets-Maryam, peace be upon her, the mother of Jesus, peace be upon him.</item>
-        <item>the stories of the prophets-Shuaib, peace be upon him</item>
-        <item>the stories of the prophets-Devid, peace be upon him</item>
-        <item>the stories of the prophets-Adam, peace be upon him</item>
+        <item>Description of Paradise</item>
+        <item>Quran</item>
+        <item>Letters at the beginning of surahs</item>
+        <item>The miracle of the Quran</item>
+        <item>Abrogation of verses</item>
+        <item>Stories of the prophets: Moses, peace be upon him, and Pharaoh</item>
+        <item>Stories of the prophets: Abraham, peace be upon him</item>
+        <item>Stories of the prophets: Noah, peace be upon him</item>
+        <item>Stories of the prophets: Joseph, peace be upon him</item>
+        <item>Parables</item>
+        <item>Stories of the prophets: Lot, peace be upon him, and his people</item>
+        <item>Stories of the prophets: Jesus, peace be upon him</item>
+        <item>Stories of the prophets: Salih, peace be upon him, his people Thamud and the she-camel</item>
+        <item>Stories of the prophets: Solomon, peace be upon him</item>
+        <item>Stories of the prophets: Hud, peace be upon him, and his people \'Ad</item>
+        <item>Stories of the prophets: Maryam, peace be upon her, the mother of Jesus, peace be upon him</item>
+        <item>Stories of the prophets: Shuaib, peace be upon him</item>
+        <item>Stories of the prophets: David, peace be upon him</item>
+        <item>Stories of the prophets: Adam, peace be upon him</item>
         <item>Miracles of the Prophets</item>
-        <item>the companions of the cave</item>
-        <item>Dhul-qarnain</item>
-        <item>the stories of the prophets- Zechariah, peace be upon him</item>
-        <item>the stories of the prophets- Yunus, peace be upon him</item>
-        <item>the stories of the prophets- Ishmael , peace be upon him</item>
-        <item>the stories of the prophets- lyas (Elias), peace be upon him</item>
-        <item>the stories of the prophets- john, peace be upon him</item>
-        <item>the stories of the prophets- Luqman, peace be upon him</item>
-        <item>Sab\'aa</item>
-        <item>Qaroon</item>
-        <item>the stories of the prophets- Talut</item>
+        <item>Companions of the Cave</item>
+        <item>Dhul-Qarnayn</item>
+        <item>Stories of the prophets: Zechariah, peace be upon him</item>
+        <item>Stories of the prophets: Yunus, peace be upon him</item>
+        <item>Stories of the prophets: Ishmael, peace be upon him</item>
+        <item>Stories of the prophets: Ilyas (Elias), peace be upon him</item>
+        <item>Stories of the prophets: John, peace be upon him</item>
+        <item>Stories of the prophets: Luqman, peace be upon him</item>
+        <item>Saba (Sheba)</item>
+        <item>Qarun (Korah)</item>
+        <item>Stories of the prophets: Talut</item>
         <item>Cain and Abel</item>
-        <item>the stories of the prophets- Jop, peace be upon him</item>
-        <item>the stories of the prophets, Idris, peace be upon him</item>
-        <item>the stories of the prophets, Isaac, peace be upon him</item>
-        <item>the stories of the prophets, Jacop, peace be upon him</item>
-        <item>the blessings of Allah upon us</item>
-        <item>the ability of Allah</item>
-        <item>the characteristic of Allah, the Exalted and Glorified </item>
-        <item>the Names of Allah</item>
-        <item>the destiny of Allah</item>
+        <item>Stories of the prophets: Job, peace be upon him</item>
+        <item>Stories of the prophets: Idris, peace be upon him</item>
+        <item>Stories of the prophets: Isaac, peace be upon him</item>
+        <item>Stories of the prophets: Jacob, peace be upon him</item>
+        <item>Blessings of Allah upon us</item>
+        <item>The power of Allah</item>
+        <item>The attributes of Allah, the Exalted and Glorified</item>
+        <item>Names of Allah</item>
+        <item>The decree of Allah</item>
         <item>Mercy</item>
         <item>Love of Allah</item>
         <item>Justice of Allah </item>
-        <item>earthly miracles  </item>
-        <item>Universal miracles</item>
-        <item>God\'s measure of the nations and the world</item>
-        <item>a creature, birds and animals</item>
+        <item>Signs on earth</item>
+        <item>Signs in the universe</item>
+        <item>How Allah governs nations and the world</item>
+        <item>Creatures, birds and animals</item>
         <item>Fighting</item>
         <item>Jihad for the sake of Allah</item>
-        <item>Uhud battle</item>
-        <item>Who left the fighting</item>
+        <item>Battle of Uhud</item>
+        <item>Those who stayed away from battle</item>
         <item>Battle of Badr</item>
-        <item>Al-Ahzab battle</item>
-        <item>Testimony and Martyrs</item>
-        <item>Honain Battle</item>
-        <item>Jihad (in Islam a holy war)    </item>
-        <item>Prayer from the Qur\'an  and response</item>
+        <item>Battle of Al-Ahzab</item>
+        <item>Martyrdom and martyrs</item>
+        <item>Battle of Hunayn</item>
+        <item>Jihad</item>
+        <item>Supplications in the Quran and their answers</item>
         <item>Charity - spending for the sake of Allah</item>
         <item>Prayer</item>
         <item>Pilgrimage</item>
-        <item>Seeking Forgiveness and Allah\'s forgiveness </item>
+        <item>Seeking forgiveness and Allah\'s forgiveness</item>
         <item>Recommended times for worshipping</item>
         <item>Repentance</item>
         <item>Praise be to Allah, the Almighty</item>
-        <item>Patience and the patients </item>
+        <item>Patience and the patient</item>
         <item>Forgiveness</item>
-        <item>Multiply the good deeds</item>
+        <item>Multiplied reward for good deeds</item>
         <item>Fasting </item>
         <item>Guidance</item>
-        <item>Remembrance  of Allah</item>
-        <item>Mentioning Allah</item>
-        <item>Thinking about the creation of God</item>
-        <item>Hegira in the way of Allah</item>
-        <item>About our master Muhammad peace be upon him</item>
-        <item>Ka\'aba</item>
+        <item>Words of remembrance (adhkar)</item>
+        <item>Remembering Allah (dhikr)</item>
+        <item>Thinking about the creation of Allah</item>
+        <item>Hijrah for the sake of Allah</item>
+        <item>About our master Muhammad, peace be upon him</item>
+        <item>Kaaba</item>
         <item>Keys to livelihood</item>
-        <item>Mecca - Mecca</item>
+        <item>Makkah and Bakkah</item>
         <item>Parents</item>
-        <item>Description of The world</item>
+        <item>Description of the world</item>
         <item>Mosques</item>
-        <item>The corruptors in the earth</item>
+        <item>Those who spread corruption on earth</item>
         <item>Strife</item>
-        <item>The disbelief</item>
-        <item>Exaggerating</item>
+        <item>Taghut (false gods)</item>
+        <item>Extravagance</item>
         <item>Stinginess</item>
-        <item>Poets are the artists in the age of the message</item>
+        <item>Poets, the artists of the Prophet\'s time</item>
         <item>Impurity</item>
 
     </string-array>
 
 
     <string-array name="subject_category_name">
-        <item>Islam Provisions</item>
-        <item>Pre-Islamic nations and the disbelievers</item>
-        <item>Human being</item>
-        <item>Belief and Believers</item>
-        <item>Unseen and Purgatory</item>
-        <item>Qur\'an</item>
+        <item>Islamic rulings</item>
+        <item>Earlier nations and the disbelievers</item>
+        <item>Human beings</item>
+        <item>Belief and believers</item>
+        <item>The unseen and Barzakh</item>
+        <item>Quran</item>
         <item>Narratives and history</item>
-        <item>Allah in Qur\'an</item>
+        <item>Allah in the Quran</item>
         <item>Universe and the creatures of Allah</item>
         <item>Jihad, battles and wars</item>
-        <item>Worshipings</item>
+        <item>Worship</item>
         <item>Unclassified</item>
-        <item>abuses and deadly sins</item>
+        <item>Corruption and major sins</item>
     </string-array>
 
-    <string name="accept_perm">Please accept the permission.</string>
+    <string name="accept_perm">Allow microphone access to record</string>
     <string name="recording_failed">Couldn\'t record. Try again.</string>
     <string name="note_not_saved">Couldn\'t save the note. Try again.</string>
-    <string name="file_not_exist">The file is not exist</string>
+    <string name="file_not_exist">Recording not found</string>
     <string name="settings_title">Settings</string>
     <string name="settings_category_language">Language</string>
-    <string name="settings_category_recitation">Recitation settings</string>
-    <string name="settings_category_sound">Sound settings</string>
-    <string name="settings_category_aboutapp">About the application</string>
+    <string name="settings_category_recitation">Reading</string>
+    <string name="settings_category_sound">Audio</string>
+    <string name="settings_category_aboutapp">About the app</string>
     <string name="setting_quran_recitation">Quran recitation</string>
-    <string name="setting_app_lang">Application language</string>
-    <string name="setting_screen_reading_backlight">Enable screen backlight during reading Quran</string>
-    <string name="setting_last_read_page">Automatically open last read page</string>
-    <string name="setting_quran_reader">Automatic Quran reader</string>
-    <string name="setting_about_app_version">About app version</string>
+    <string name="setting_app_lang">App language</string>
+    <string name="setting_screen_reading_backlight">Keep the screen on while reading</string>
+    <string name="setting_last_read_page">Open the app at the last page read</string>
+    <string name="setting_quran_reader">Default reciter</string>
+    <string name="setting_about_app_version">App version</string>
     <string name="setting_share_app">Share the app</string>
-    <string name="data_failed">Failed to get data!</string>
+    <string name="data_failed">Couldn\'t load the data</string>
 
     <string name="english_language" translatable="false">English</string>
     <string name="arabic_language" translatable="false">العربية</string>
@@ -439,140 +439,141 @@
     <string name="indonesian_language" translatable="false">Bahasa Indonesia</string>
     <string name="urdu_language" translatable="false">Urdu - اردو</string>
 
-    <string name="first_wizard_hint_recitations">You can change the recitation later from the settings.</string>
+    <string name="first_wizard_hint_recitations">You can change this later in Settings.</string>
     <string name="hafs_recitation">Hafs from Asim</string>
     <string name="warsh_recitation">Warsh from Nafi\'</string>
-    <string name="app_lang_setting_dialog_title">Choose application language</string>
-    <string name="recitation_setting_dialog_title">Choose Quran recitation</string>
-    <string name="first_wizard_title_app_language_step">Choose application language</string>
+    <string name="app_lang_setting_dialog_title">Choose the app language</string>
+    <string name="recitation_setting_dialog_title">Choose a recitation</string>
+    <string name="first_wizard_title_app_language_step">Choose the app language</string>
 
-    <string name="first_wizard_title_translation_languages_step">Choose Quran translations language</string>
-    <string name="first_wizard_title_recitations_step">Choose Quran recitation</string>
-    <string name="first_wizard_hint_app_language">You can change the app language later from the settings.</string>
-    <string name="first_wizard_hint_translation_languages">You can change the translations language later from the settings.</string>
+    <string name="first_wizard_title_translation_languages_step">Choose the translation language</string>
+    <string name="first_wizard_title_recitations_step">Choose a recitation</string>
+    <string name="first_wizard_hint_app_language">You can change this later in Settings.</string>
+    <string name="first_wizard_hint_translation_languages">You can change this later in Settings.</string>
     <string name="tafseer_text">Translation</string>
     <string name="more">More</string>
     <string name="collapse">Collapse</string>
     <string name="suras">Surahs</string>
-    <string name="translations_dialog_title">Choose translation/tafseer book</string>
-    <string name="error_translations_web_service">Failed to get the translations available to download!</string>
-    <string name="error_download_translation">Download failed!</string>
+    <string name="translations_dialog_title">Choose a translation or tafsir</string>
+    <string name="error_translations_web_service">Couldn\'t load the list of translations</string>
+    <string name="error_download_translation">Download failed</string>
     <string name="setting_quran_translation_lang">Quran translation language</string>
-    <string name="translation_lang_setting_dialog_title">Choose Quran translation language</string>
+    <string name="translation_lang_setting_dialog_title">Choose the translation language</string>
     <string name="translation_muyassar">Al-Muyassar</string>
-    <string name="no_downloaded_books">Choose a book to get the translation</string>
-    <string name="choose_book">Choose book</string>
+    <string name="no_downloaded_books">Download a book to get the translation</string>
+    <string name="choose_book">Choose a book</string>
 
     <string name="no_search_result">No results</string>
-    <string name="search_failed">Failed to get search result!</string>
+    <string name="search_failed">Couldn\'t search. Try again.</string>
     <plurals name="search_results_count">
         <item quantity="one">%s result</item>
         <item quantity="other">%s results</item>
     </plurals>
     <string name="all_sura">All surahs</string>
-    <string name="all_guz2">All juz\'s</string>
-    <string name="juzs">Juz\'s</string>
+    <string name="all_guz2">All juz\'</string>
+    <string name="juzs">Juz\'</string>
     <string name="all_hezb">All hizbs</string>
     <string name="all_quarters">All quarters</string>
-    <string name="select_hezb_first">You should select hizb first</string>
+    <string name="select_hezb_first">Choose a hizb first</string>
     <string name="share_using">Share using</string>
-    <string name="select_juz_first">Select juz\' first</string>
-    <string name="title_options_dialog_filter_guz2_index">Choose filter</string>
+    <string name="select_juz_first">Choose a juz\' first</string>
+    <string name="title_options_dialog_filter_guz2_index">Choose a filter</string>
     <string name="empty_bookmarks_list">No bookmarks</string>
     <string name="add_note">Add note</string>
     <string name="general_comment">Comment</string>
-    <string name="memorize_mistake">Memorize</string>
+    <string name="memorize_mistake">Memorization</string>
     <string name="tajweed_mistake">Tajweed</string>
     <string name="write_here">Write here</string>
-    <string name="add_voice">Add voice recorder</string>
-    <string name="note_details">You can later browse your notes from my notes list</string>
+    <string name="add_voice">Add voice recording</string>
+    <string name="note_details">Find your notes later in My notes</string>
     <string name="voice_recorded">Recording…</string>
     <string name="voice_listen">Listen</string>
-    <string name="note_added">The note was added successfully</string>
-    <string name="note_empty">Please enter note text or note recorder</string>
+    <string name="note_added">Note added</string>
+    <string name="note_empty">Write a note or record one</string>
     <string name="edit">Edit</string>
     <string name="save">Save</string>
     <string name="all_types">All types</string>
-    <string name="note_filter">Display by type of note</string>
+    <string name="note_filter">Filter by type</string>
     <string name="no_notes">No notes</string>
-    <string name="showcase_title_sura_index">Tap the sura name to open the sura index</string>
-    <string name="showcase_title_aya_longclick">Touch &amp; hold any aya to highlight it and show more options</string>
+    <string name="showcase_title_sura_index">Tap the surah name to open the surah index</string>
+    <string name="showcase_title_aya_longclick">Touch &amp; hold a verse to see more options</string>
     <string name="edit_note">Edit note</string>
-    <string name="note_edited">Note edited successfully</string>
+    <string name="note_edited">Note updated</string>
     <string name="recording">Recording</string>
     <string name="stop_recording">Stop recording</string>
-    <string name="downloads_manager_title">Downloads Manager</string>
+    <string name="downloads_manager_title">Downloads manager</string>
     <string name="download_service_notification_channel_name">File downloads</string>
     <string name="download_service_notification_channel_description">Notifications about ongoing file downloads</string>
-    <string name="repeat">Repeating</string>
-    <string name="from_aya">From aya</string>
-    <string name="to_aya">To aya</string>
-    <string name="aya_group_number_repeating">Number of times playing group of verses</string>
-    <string name="aya_repeat">The repeating number of each aya</string>
-    <string name="teacher_reading">Teacher reading</string>
-    <string name="delay_time">Delay time between verses</string>
+    <string name="repeat">Repeat</string>
+    <string name="from_aya">From verse</string>
+    <string name="to_aya">To verse</string>
+    <string name="aya_group_number_repeating">Times to play the whole range</string>
+    <string name="aya_repeat">Times to play each verse</string>
+    <string name="teacher_reading">Repeat after the reciter</string>
+    <string name="delay_time">Pause between verses (seconds)</string>
     <string name="start_repeating">Start repeating</string>
     <string name="download_notification_content_text">Download in progress</string>
     <string name="download_notification_waiting">Waiting for an internet connection</string>
-    <string name="download_notification_title_quran_audio">Quran Audio Download</string>
+    <string name="download_notification_title_quran_audio">Quran audio download</string>
     <string name="download_notification_cancel_button_title">Cancel</string>
-    <string name="enter_valid_aya">Enter correct verse number</string>
-    <string name="invalid_repeat_interval">From sura must not be bigger than To sura</string>
-    <string name="enter_repeat_interval">Please enter from aya and to aya</string>
-    <string name="msg_quran_audio_download_started">Audio files are being downloaded in the background</string>
-    <string name="choose_bookmark_type">Choose bookmark type</string>
+    <string name="enter_valid_aya">Enter a valid verse number</string>
+    <string name="invalid_repeat_interval">The start surah can\'t come after the end surah</string>
+    <string name="enter_repeat_interval">Enter the first and last verse</string>
+    <string name="msg_quran_audio_download_started">Downloading audio in the background</string>
+    <string name="choose_bookmark_type">Choose a bookmark type</string>
     <string name="add_custom_bookmark">Add custom bookmark</string>
-    <string name="enter_bookmark_type">Enter bookmark type title</string>
-    <string name="enter_bookmark_title">Please enter bookmark title</string>
+    <string name="enter_bookmark_type">Bookmark name</string>
+    <string name="enter_bookmark_title">Enter a name for the bookmark</string>
     <string name="add">Add</string>
 
-    <string name="title_dialog_quran_reciter">Choose Quran reciter</string>
-    <string name="msg_downloaded_reciters_only">Displaying only previously downloaded reciters</string>
-    <string name="msg_internet_connection_failed">Internet connection failed</string>
+    <string name="title_dialog_quran_reciter">Choose a reciter</string>
+    <string name="msg_downloaded_reciters_only">Showing only the reciters you\'ve downloaded</string>
+    <string name="msg_internet_connection_failed">Couldn\'t connect to the internet</string>
     <string name="select">Select</string>
-    <string name="no_reciters">There\'re no reciters for the selected recitation!</string>
-    <string name="description_manage_recitations_downloads">Manage Quran recitations audio files. Choose a recitation to view and manage its available reciters.</string>
-    <string name="description_manage_reciters_downloads">Manage Quran reciters audio files. Choose a reciter to view and manage individual suras.</string>
-    <string name="description_manage_suras_downloads">Manage Quran suras audio files.</string>
+    <string name="no_reciters">No reciters for this recitation</string>
+    <string name="description_manage_recitations_downloads">Choose a recitation to manage its reciters\' audio.</string>
+    <string name="description_manage_reciters_downloads">Choose a reciter to manage their audio by surah.</string>
+    <string name="description_manage_suras_downloads">Manage the audio of each surah.</string>
     <string name="downloads_manager_edit_title">Delete audio files</string>
     <string name="cancel">Cancel</string>
     <string name="download">Download</string>
     <string name="title_dialog_audio_download_amount">Quran audio download</string>
-    <string name="download_amount_option_all_suras">Download all suras</string>
-    <string name="download_amount_option_one_sura">Download only one sura</string>
+    <string name="download_amount_option_all_suras">Download all surahs</string>
+    <string name="download_amount_option_one_sura">Download only one surah</string>
     <plurals name="downloaded_reciters_num">
         <item quantity="one">%d reciter</item>
         <item quantity="other">%d reciters</item>
     </plurals>
     <plurals name="downloaded_amount_suras">
-        <item quantity="one">%d sura</item>
-        <item quantity="other">%d suras</item>
+        <item quantity="one">%d surah</item>
+        <item quantity="other">%d surahs</item>
     </plurals>
     <string name="prev">Previous</string>
     <string name="pause">Pause</string>
-    <string name="audio_playing">Audio is playing</string>
+    <string name="audio_playing">Audio playback</string>
     <string name="resume">Resume</string>
     <string name="stop">Stop</string>
 
     <string name="confirm_delete_title">Delete audio files</string>
-    <string name="confirm_delete_description_recitations">This will delete audio files for all reciters of this recitation</string>
-    <string name="confirm_delete_description_reciters">This will delete audio files for this reciter</string>
-    <string name="confirm_delete_description_suras">This will delete audio files for this Quran sura</string>
+    <string name="confirm_delete_description_recitations">This deletes the audio of all reciters of this recitation</string>
+    <string name="confirm_delete_description_reciters">This deletes the audio of this reciter</string>
+    <string name="confirm_delete_description_suras">This deletes the audio of this surah</string>
     <string name="delete">Delete</string>
-    <string name="tooltip_page_dir">Whether the current Quran page is left or right in the Mushaf.</string>
+    <string name="tooltip_page_left">Left page</string>
+    <string name="tooltip_page_right">Right page</string>
 
     <string name="fcm_notification_channel_id" translatable="false">FCM_NOTIFS</string>
-    <string name="tooltip_zoom_in_quran_page">Zoom in Quran page</string>
-    <string name="tooltip_zoom_out_quran_page">Zoom out Quran page</string>
+    <string name="tooltip_zoom_in_quran_page">Zoom in</string>
+    <string name="tooltip_zoom_out_quran_page">Zoom out</string>
 
     <string name="tab_download_quran_images">Quran page images</string>
-    <string name="tab_download_audio">Quran Audio</string>
-    <string name="download_quran_images_description">Select a recitation and download the Quran pages images to be able to read offline</string>
-    <string name="download_complete">Download complete!</string>
+    <string name="tab_download_audio">Quran audio</string>
+    <string name="download_quran_images_description">Choose a recitation and download its pages to read offline</string>
+    <string name="download_complete">Download complete</string>
     <string name="msg_quran_pages_missing">Some pages couldn\'t be downloaded. Try again.</string>
-    <string name="wait_download">Please wait and don\'t close this screen until download finishes</string>
+    <string name="wait_download">Keep this screen open until the download finishes</string>
 
-    <string name="share_app_title">Share app download link</string>
+    <string name="share_app_title">Share the app</string>
 
     <string name="msg_notification_permission_denied">%1$s can\'t show notifications without your permission</string>
     <string name="close">Close</string>
