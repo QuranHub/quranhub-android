@@ -21,7 +21,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
   - `feature/onboarding` — first-run wizard.
   - `feature/main` — app shell/host: the single `MainActivity`, the Navigation 3 host + drawer, and `MainViewModel` (back stack, launch destination). It is the only package allowed to reference other features (it maps destination keys to their screens).
 - `core/` — shared code, must never import from `feature/`:
-  - `core/data` — Room DBs/DAOs/entities, prefs, repositories, WorkManager downloads (`download/`), recitation audio files (`audio/`), messaging service, shared Quran metadata models.
+  - `core/data` — Room DBs/DAOs/entities, prefs, repositories, WorkManager downloads (`download/`), recitation audio files (`audio/`), usage analytics (`analytics/`), messaging service, shared Quran metadata models.
   - `core/common` — app-wide utils and the typed flow holder (`flowholder/`: audio playback state). It imports nothing from `core/data` or `core/ui`.
   - `core/ui` — shared Compose dialogs (`dialogs/`: options list, reciter/audio-amount pickers with their ViewModels in `viewmodel/`, delete confirmation, `ScreenFractionDialog` sizing), the search field (`widget/`), the theme (`theme/`) and `util/appViewModel`.
 - Single Activity on Navigation 3: `MainViewModel` owns the back stack (Parcelable `Destination` keys in `SavedStateHandle`), `MainNavHost` shows it in a `NavDisplay` inside a Material3 `ModalNavigationDrawer`, and each feature exposes an `XxxDestination` composable taking navigation lambdas. No Fragments, no other Activities. `res/` stays flat (Android constraint).
@@ -77,6 +77,7 @@ Single source tree under `app/src/main/java/app/quranhub/`:
 - Entry point `QuranhubApplication` (also Coil's `SingletonImageLoader.Factory`; `core/common/image/GlideCacheFetcher` serves images from the old Glide disk cache, no Glide dependency) re-applies the app locale in **three** places (`attachBaseContext`, `onCreate`, `onConfigurationChanged`) via `initAppLanguage` (`core/data/local/prefs`) — keep all three in sync if touching locale logic. `getResources()` calls it too, from whichever thread first reads a text after a language change.
 - Push messages (`core/data/service`): Firebase shows notification messages itself while the app is in the background, on the channel `QuranhubApplication` creates at start. `FcmService` shows the rest, including data-only messages with a `title` or a `body`. Each device follows the topic `language_<app language>` (`updateLanguageTopic`), and saves every topic until it has left it, since a request can fail or run in a later process. It subscribes again in `onRegistered`, because a new installation id has no topics.
 - Firestore answers from its cache when there is no connection, so an empty answer isn't an error: `RecitationsRepository` throws on an empty one from the cache, and `TranslationsViewModel` reports any empty one, since every language has books.
+- Usage analytics (`core/data/analytics`): screens and ViewModels log a typed `AnalyticsEvent` through the `Analytics` interface. No event may carry what someone reads, searches or writes, not even a page or aya number, because that reveals religious practice. `AnalyticsSettings` follows the preferences, so the Settings switch and the user properties (recitation, app and translation language) need no call from the screen that changes them. The manifest leaves collection off until it runs, and removes the ad ID permissions that the SDK adds. Debug builds collect nothing unless built with `-Panalytics`. A new `Destination` needs a `Screen` name.
 - Firebase: `app/google-services.json` is committed. Crashlytics is toggled via the `enableCrashlytics` manifest placeholder (true in release, false in debug), not by build-type-specific code. Likewise, Firebase Performance's logcat output (`firebase_performance_logcat_enabled`) is driven by the `enablePerfLogcat` placeholder (true in debug, false in release) so release builds don't log from the main thread.
 
 ## Testing
@@ -108,6 +109,8 @@ JVM unit tests in `app/src/test` (CI runs them in its `unit-and-snapshot-tests` 
 - `InMemoryPreferencesApplication` — real `Application` subclass whose `getSharedPreferences` is backed by in-memory `SharedPreferences`. Use it as the `Context`/`Application` for `AppPreferencesManager`, `SharedPrefsUtils` and anything reading prefs through a context. `preferences("mushaf_prefs")` exposes the raw store for assertions.
 
 - `FakeBookmarkDao` / `FakeNoteDao` / `FakeAyaDao` / `FakeHizbQuarterDao` (`FakeDaos.kt`) — in-memory DAOs for interactor tests; build new fakes with `unsupported<Dao>()` delegation so unfaked methods throw.
+
+- `FakeAnalytics` — records the events, screens and user properties it is given. Pass it to every ViewModel that takes an `Analytics`: the default needs Firebase, which the JVM doesn't have.
 
 - `InMemoryUserDatabaseRule` / `aya(...)` (`RoomTestSupport.kt`) — Room DAO tests on the bundled SQLite driver; see Room testing below.
 

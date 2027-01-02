@@ -8,11 +8,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.ui.theme.QuranhubTheme
+import kotlinx.coroutines.launch
 
 /** The app's only activity: it hosts [MainNavHost] and handles launch intents. */
 class MainActivity : BaseActivity() {
@@ -32,6 +36,7 @@ class MainActivity : BaseActivity() {
             reopenSettings = intent.getBooleanExtra(EXTRA_REOPEN_SETTINGS, false),
             intentFlags = intent.flags,
         )
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.logScreenViews() } }
         setContent {
             QuranhubTheme {
                 MainNavHost(

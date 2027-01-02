@@ -1,5 +1,6 @@
 package app.quranhub.testutil
 
+import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -82,5 +83,20 @@ class InMemorySharedPreferencesTest {
         assertThrows(ClassCastException::class.java) { prefs.getString("k", null) }
         assertThrows(ClassCastException::class.java) { prefs.getBoolean("k", false) }
         assertThrows(ClassCastException::class.java) { prefs.getFloat("k", 0f) }
+    }
+
+    @Test
+    fun `a listener sees the new value of an applied edit until it is unregistered`() {
+        val seen = mutableListOf<Pair<String?, String?>>()
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
+            seen += key to changed.getString(key, null)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+
+        prefs.edit().putString("k", "v").apply()
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+        prefs.edit().putString("k", "later").apply()
+
+        assertEquals(listOf<Pair<String?, String?>>("k" to "v"), seen)
     }
 }

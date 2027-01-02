@@ -7,6 +7,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
+import app.quranhub.core.data.analytics.Analytics
+import app.quranhub.core.data.analytics.AnalyticsEvent
+import app.quranhub.core.data.analytics.FirebaseUsageAnalytics
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.feature.main.Destination.Reader
 import app.quranhub.feature.mushaf.index.JUZ_INDEX_TAB
@@ -15,7 +18,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 
@@ -28,6 +33,7 @@ import kotlinx.coroutines.flow.stateIn
 class MainViewModel(
     application: Application,
     private val savedStateHandle: SavedStateHandle,
+    private val analytics: Analytics = FirebaseUsageAnalytics(application),
 ) : AndroidViewModel(application) {
 
     private val context get() = getApplication<Application>()
@@ -47,6 +53,17 @@ class MainViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val top: Destination? get() = backStack.value.lastOrNull()
+
+    private var loggedScreen: Destination? = null
+
+    /** Logs each screen that opens. Firebase drops screen views unless the activity is resumed. */
+    suspend fun logScreenViews() {
+        // A new collector, as after a rotation, starts with the screen that is already open.
+        backStack.mapNotNull { it.lastOrNull() }.filter { it != loggedScreen }.collect {
+            loggedScreen = it
+            analytics.log(AnalyticsEvent.ScreenView(it.screen))
+        }
+    }
 
     private val notificationPermissionDeniedEvents = Channel<Unit>(Channel.BUFFERED)
 

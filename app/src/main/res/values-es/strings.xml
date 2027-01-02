@@ -71,6 +71,8 @@
     <string name="setting_quran_reader">Recitador predeterminado</string>
     <string name="setting_about_app_version">Versión de la aplicación</string>
     <string name="setting_share_app">Compartir la aplicación</string>
+    <string name="setting_share_usage_statistics">Compartir estadísticas de uso</string>
+    <string name="setting_share_usage_statistics_description">Nos ayudan a mejorar la aplicación. Nunca incluyen lo que lees, buscas o escribes.</string>
     <string name="data_failed">No se pudieron cargar los datos</string>
     <string name="hafs_recitation">Hafs citando a A\'sem</string>
     <string name="warsh_recitation">Warsh citando a Nafe’a</string>

@@ -43,6 +43,7 @@ class SettingsViewModel @JvmOverloads constructor(
         val recitationName: String? = null,
         val reciterId: String? = null,
         val reciterName: String? = null,
+        val shareUsageStatistics: Boolean = false,
     )
 
     private val context: Application = application
@@ -78,6 +79,7 @@ class SettingsViewModel @JvmOverloads constructor(
                     recitationIndex = recitationIndex,
                     recitationName = localizedRecitationName(recitationIndex),
                     reciterId = AppPreferencesManager.getReciterSheikhSetting(context),
+                    shareUsageStatistics = AppPreferencesManager.getShareUsageStatisticsSetting(context),
                 )
             }
             _uiState.value = loaded
@@ -132,6 +134,11 @@ class SettingsViewModel @JvmOverloads constructor(
     fun onLastReadPageChanged(checked: Boolean) {
         AppPreferencesManager.persistLastReadPageSetting(context, checked)
         _uiState.update { it.copy(lastReadPage = checked) }
+    }
+
+    fun onShareUsageStatisticsChanged(checked: Boolean) {
+        AppPreferencesManager.persistShareUsageStatisticsSetting(context, checked)
+        _uiState.update { it.copy(shareUsageStatistics = checked) }
     }
 
     fun onRecitationSelected(itemIndex: Int) {

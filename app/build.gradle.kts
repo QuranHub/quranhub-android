@@ -38,6 +38,7 @@ android {
                 "proguard-rules.pro"
             )
 
+            buildConfigField("boolean", "ANALYTICS_ALLOWED", "true")
             manifestPlaceholders["enableCrashlytics"] = true
             manifestPlaceholders["enablePerfLogcat"] = false
             manifestPlaceholders["appLabel"] = "@string/quranhub"
@@ -48,6 +49,8 @@ android {
             // Lets tests wipe app data without touching an installed release build.
             applicationIdSuffix = ".debug"
 
+            // -Panalytics turns it on to check events in DebugView.
+            buildConfigField("boolean", "ANALYTICS_ALLOWED", "${providers.gradleProperty("analytics").isPresent}")
             manifestPlaceholders["enableCrashlytics"] = false
             manifestPlaceholders["enablePerfLogcat"] = true
             manifestPlaceholders["appLabel"] = "Quran Debug"

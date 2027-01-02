@@ -71,6 +71,8 @@
     <string name="setting_quran_reader">پہلے سے طے شدہ قاری</string>
     <string name="setting_about_app_version">ایپ کا ورژن</string>
     <string name="setting_share_app">ایپ شیئر کیجیے</string>
+    <string name="setting_share_usage_statistics">استعمال کے اعداد و شمار شیئر کریں</string>
+    <string name="setting_share_usage_statistics_description">یہ ایپ کو بہتر بنانے میں ہماری مدد کرتے ہیں۔ ان میں یہ کبھی شامل نہیں ہوتا کہ آپ کیا پڑھتے، تلاش کرتے یا لکھتے ہیں۔</string>
     <string name="data_failed">ڈیٹا حاصل نہیں ہوسکا</string>
     <string name="hafs_recitation">حفص عن عاصم</string>
     <string name="warsh_recitation">ورش عن نافع</string>

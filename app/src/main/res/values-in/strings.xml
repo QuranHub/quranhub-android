@@ -73,6 +73,8 @@
     <string name="setting_quran_reader">Qari default</string>
     <string name="setting_about_app_version">Versi aplikasi</string>
     <string name="setting_share_app">Bagikan aplikasi</string>
+    <string name="setting_share_usage_statistics">Bagikan statistik penggunaan</string>
+    <string name="setting_share_usage_statistics_description">Membantu kami meningkatkan aplikasi. Tidak pernah menyertakan apa yang Anda baca, cari, atau tulis.</string>
     <string name="data_failed">Gagal memuat data</string>
     <string name="hafs_recitation">Hafs dari Ashim</string>
     <string name="warsh_recitation">Warsy dari Nafi\'</string>

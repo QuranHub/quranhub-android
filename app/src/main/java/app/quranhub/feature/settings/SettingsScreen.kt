@@ -73,6 +73,7 @@ fun SettingsRoute(
         onReciterClick = onReciterClick,
         onAppVersionClick = onAppVersionClick,
         onShareAppClick = onShareAppClick,
+        onShareUsageStatisticsChange = viewModel::onShareUsageStatisticsChanged,
     )
 }
 
@@ -87,6 +88,7 @@ fun SettingsScreen(
     onReciterClick: () -> Unit,
     onAppVersionClick: () -> Unit,
     onShareAppClick: () -> Unit,
+    onShareUsageStatisticsChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -137,6 +139,13 @@ fun SettingsScreen(
             )
             SettingDivider()
             SettingItem(stringResource(R.string.setting_share_app), null, onShareAppClick)
+            SettingDivider()
+            SettingSwitch(
+                stringResource(R.string.setting_share_usage_statistics),
+                state.shareUsageStatistics,
+                onShareUsageStatisticsChange,
+                description = stringResource(R.string.setting_share_usage_statistics_description),
+            )
         }
     }
 }
@@ -195,7 +204,12 @@ private fun SettingItem(name: String, currentValue: String?, onClick: () -> Unit
 }
 
 @Composable
-private fun SettingSwitch(name: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SettingSwitch(
+    name: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    description: String? = null,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -203,7 +217,17 @@ private fun SettingSwitch(name: String, checked: Boolean, onCheckedChange: (Bool
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SettingName(name, Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            SettingName(name, Modifier)
+            if (description != null) {
+                Text(
+                    text = description,
+                    modifier = Modifier.padding(horizontal = 19.dp),
+                    color = QuranhubColors.PrimaryLight,
+                    fontSize = 12.sp,
+                )
+            }
+        }
         Switch(
             checked = checked,
             onCheckedChange = null,

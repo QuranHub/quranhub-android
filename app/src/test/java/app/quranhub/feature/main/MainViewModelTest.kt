@@ -7,14 +7,21 @@ import app.cash.turbine.test
 import app.quranhub.core.common.flowholder.AudioPlaybackStateHolder
 import app.quranhub.core.common.flowholder.AyaPlayback
 import app.quranhub.core.data.Constants
+import app.quranhub.core.data.analytics.Screen
 import app.quranhub.core.data.local.prefs.AppPreferencesManager
 import app.quranhub.core.data.local.prefs.SharedPrefsUtils
 import app.quranhub.core.data.model.TopicCategory
 import app.quranhub.feature.main.Destination.Reader
 import app.quranhub.feature.mushaf.index.JUZ_INDEX_TAB
 import app.quranhub.feature.mushaf.index.SURA_INDEX_TAB
+import app.quranhub.feature.mushaf.tafsir.TafseerArgs
+import app.quranhub.testutil.FakeAnalytics
 import app.quranhub.testutil.InMemoryPreferencesApplication
 import app.quranhub.testutil.MainDispatcherRule
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,7 +37,8 @@ class MainViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val application = InMemoryPreferencesApplication()
-    private val viewModel by lazy { MainViewModel(application, SavedStateHandle()) }
+    private val analytics = FakeAnalytics()
+    private val viewModel by lazy { MainViewModel(application, SavedStateHandle(), analytics) }
 
     @Before
     fun finishOnboarding() = AppPreferencesManager.markFirstTimeWizardDone(application)
@@ -56,7 +64,7 @@ class MainViewModelTest {
     }
 
     private fun onboarding(): MainViewModel =
-        MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle()).apply { start() }
+        MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle(), analytics).apply { start() }
 
     private val playingAyaReader = Reader(playingAya = true)
 
@@ -64,7 +72,7 @@ class MainViewModelTest {
 
     @Test
     fun `the first launch shows onboarding`() {
-        val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle())
+        val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle(), analytics)
 
         firstLaunch.start()
 
@@ -188,7 +196,7 @@ class MainViewModelTest {
 
     @Test
     fun `a language restart before onboarding finished reopens onboarding`() {
-        val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle())
+        val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle(), analytics)
 
         firstLaunch.start(reopenSettings = true)
 
@@ -261,7 +269,7 @@ class MainViewModelTest {
 
     @Test
     fun `a new intent during onboarding keeps onboarding`() {
-        val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle())
+        val firstLaunch = MainViewModel(InMemoryPreferencesApplication(), SavedStateHandle(), analytics)
         firstLaunch.start()
         startAudio()
 
@@ -629,6 +637,117 @@ class MainViewModelTest {
             viewModel.onNotificationPermissionResult(granted = true)
             expectNoEvents()
         }
+    }
+
+    // endregion
+
+    // region screen views
+
+    /** What the activity does while it is resumed. */
+    private fun TestScope.resume(viewModel: MainViewModel = this@MainViewModelTest.viewModel): Job =
+        backgroundScope.launch { viewModel.logScreenViews() }
+
+    @Test
+    fun `nothing is logged before the app opens a screen`() = runTest(mainDispatcherRule.dispatcher) {
+        resume()
+
+        assertEquals(emptyList<Screen>(), analytics.screens)
+    }
+
+    @Test
+    fun `the launch screen is logged only once the app is resumed`() = runTest(mainDispatcherRule.dispatcher) {
+        launch()
+        assertEquals(emptyList<Screen>(), analytics.screens)
+
+        resume()
+
+        assertEquals(listOf(Screen.Reader), analytics.screens)
+    }
+
+    @Test
+    fun `the first launch logs onboarding`() = runTest(mainDispatcherRule.dispatcher) {
+        resume(onboarding())
+
+        assertEquals(listOf(Screen.Onboarding), analytics.screens)
+    }
+
+    @Test
+    fun `every drawer item logs its own screen`() = runTest(mainDispatcherRule.dispatcher) {
+        resume()
+
+        DrawerItem.entries.forEach(viewModel::onDrawerItemClick)
+
+        assertEquals(
+            listOf(
+                Screen.Reader, Screen.Index, Screen.Topics, Screen.Library, Screen.Bookmarks, Screen.Notes,
+                Screen.Settings, Screen.Downloads,
+            ),
+            analytics.screens,
+        )
+    }
+
+    @Test
+    fun `going back to the screen beneath logs it again`() = runTest(mainDispatcherRule.dispatcher) {
+        launch()
+        resume()
+        viewModel.onDrawerItemClick(DrawerItem.Downloads)
+
+        viewModel.back()
+
+        assertEquals(listOf(Screen.Reader, Screen.Downloads, Screen.Reader), analytics.screens)
+    }
+
+    @Test
+    fun `choosing the open screen in the drawer logs nothing`() = runTest(mainDispatcherRule.dispatcher) {
+        resume()
+        viewModel.onDrawerItemClick(DrawerItem.Notes)
+
+        viewModel.onDrawerItemClick(DrawerItem.Notes)
+
+        assertEquals(listOf(Screen.Notes), analytics.screens)
+    }
+
+    @Test
+    fun `rotating or coming back to the app doesn't log the open screen again`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            launch()
+            resume().cancelAndJoin()
+
+            resume()
+
+            assertEquals(listOf(Screen.Reader), analytics.screens)
+        }
+
+    @Test
+    fun `a screen opened while the app is paused is logged once it resumes`() = runTest(mainDispatcherRule.dispatcher) {
+        launch()
+        resume().cancelAndJoin()
+        viewModel.onDrawerItemClick(DrawerItem.Notes)
+
+        resume()
+
+        assertEquals(listOf(Screen.Reader, Screen.Notes), analytics.screens)
+    }
+
+    @Test
+    fun `the screens outside the drawer log their own names`() = runTest(mainDispatcherRule.dispatcher) {
+        resume()
+
+        viewModel.openSearch()
+        viewModel.openTopicAyas(Destination.TopicAyas(TopicCategory("Faith", 3, 1)))
+        viewModel.openTafseer(Destination.Tafseer(TafseerArgs("Al-Fatihah", 1, "book", "Book", 1)))
+
+        assertEquals(listOf(Screen.Search, Screen.TopicAyas, Screen.Tafsir), analytics.screens)
+    }
+
+    @Test
+    fun `a screen restored after process death is logged`() = runTest(mainDispatcherRule.dispatcher) {
+        val savedState = SavedStateHandle()
+        MainViewModel(application, savedState, FakeAnalytics()).onDrawerItemClick(DrawerItem.Notes)
+
+        resume(MainViewModel(application, savedState, analytics).apply { start() })
+
+        assertEquals(listOf(Screen.Notes), analytics.screens)
     }
 
     // endregion

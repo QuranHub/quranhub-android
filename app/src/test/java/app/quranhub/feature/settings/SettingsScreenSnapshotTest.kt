@@ -22,6 +22,7 @@ class SettingsScreenSnapshotTest {
             lastReadPage = false,
             recitationName = "Hafs from Asim",
             reciterName = "Mishary Alafasy",
+            shareUsageStatistics = true,
         )
     )
 
@@ -35,7 +36,7 @@ class SettingsScreenSnapshotTest {
 
     private fun snapshot(state: SettingsUiState) = paparazzi.snapshot {
         QuranhubTheme {
-            SettingsScreen(state, {}, {}, {}, {}, {}, {}, {}, {})
+            SettingsScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }
@@ -62,8 +63,9 @@ class SettingsScreenArabicSnapshotTest {
                         lastReadPage = true,
                         recitationName = "حفص عن عاصم",
                         reciterName = "مشاري العفاسي",
+                        shareUsageStatistics = true,
                     ),
-                    {}, {}, {}, {}, {}, {}, {}, {},
+                    {}, {}, {}, {}, {}, {}, {}, {}, {},
                 )
             }
         }
