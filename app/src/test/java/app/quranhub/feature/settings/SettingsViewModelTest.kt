@@ -119,7 +119,8 @@ class SettingsViewModelTest {
                     recitationIndex = 0,
                     recitationName = "Hafs",
                     reciterId = null,
-                    reciterName = null
+                    reciterName = null,
+                    shareUsageStatistics = true,
                 ),
                 viewModel.uiState.value
             )
@@ -133,6 +134,7 @@ class SettingsViewModelTest {
             AppPreferencesManager.persistScreenReadingBacklightSetting(application, false)
             AppPreferencesManager.persistLastReadPageSetting(application, false)
             AppPreferencesManager.persistRecitationSetting(application, 1)
+            AppPreferencesManager.persistShareUsageStatisticsSetting(application, false)
 
             val state = createViewModel().uiState.value
 
@@ -142,6 +144,7 @@ class SettingsViewModelTest {
             assertEquals("Arabic", state.translationLangName)
             assertFalse(state.screenReadingBacklight)
             assertFalse(state.lastReadPage)
+            assertFalse(state.shareUsageStatistics)
             assertEquals(1, state.recitationIndex)
             assertEquals("Warsh", state.recitationName)
         }
@@ -355,6 +358,22 @@ class SettingsViewModelTest {
 
             assertTrue(AppPreferencesManager.getLastReadPageSetting(application))
             assertTrue(viewModel.uiState.value.lastReadPage)
+        }
+
+    @Test
+    fun `share usage statistics toggle persists and updates the state`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val viewModel = createViewModel()
+
+            viewModel.onShareUsageStatisticsChanged(false)
+
+            assertFalse(AppPreferencesManager.getShareUsageStatisticsSetting(application))
+            assertFalse(viewModel.uiState.value.shareUsageStatistics)
+
+            viewModel.onShareUsageStatisticsChanged(true)
+
+            assertTrue(AppPreferencesManager.getShareUsageStatisticsSetting(application))
+            assertTrue(viewModel.uiState.value.shareUsageStatistics)
         }
 
     @Test

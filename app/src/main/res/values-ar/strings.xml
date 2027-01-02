@@ -430,6 +430,8 @@
     <string name="setting_quran_reader">القارئ الافتراضي</string>
     <string name="setting_about_app_version">إصدار التطبيق</string>
     <string name="setting_share_app">شارك التطبيق</string>
+    <string name="setting_share_usage_statistics">مشاركة إحصاءات الاستخدام</string>
+    <string name="setting_share_usage_statistics_description">تساعدنا على تحسين التطبيق، ولا تتضمن أبدًا ما تقرؤه أو تبحث عنه أو تكتبه.</string>
     <string name="data_failed">تعذّر تحميل البيانات</string>
 
     <string name="hafs_recitation">حفص عن عاصم</string>

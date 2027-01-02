@@ -429,6 +429,8 @@
     <string name="setting_quran_reader">Default reciter</string>
     <string name="setting_about_app_version">App version</string>
     <string name="setting_share_app">Share the app</string>
+    <string name="setting_share_usage_statistics">Share usage statistics</string>
+    <string name="setting_share_usage_statistics_description">Helps us improve the app. Never includes what you read, search or write.</string>
     <string name="data_failed">Couldn\'t load the data</string>
 
     <string name="english_language" translatable="false">English</string>

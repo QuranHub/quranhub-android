@@ -71,6 +71,8 @@
     <string name="setting_quran_reader">Mai karatun da aka zaba</string>
     <string name="setting_about_app_version">Sigar manhaja</string>
     <string name="setting_share_app">Raba manhaja</string>
+    <string name="setting_share_usage_statistics">Raba kididdigar amfani</string>
+    <string name="setting_share_usage_statistics_description">Tana taimaka mana mu inganta manhaja. Ba ta taba kunsar abin da kake karantawa, bincikawa ko rubutawa ba.</string>
     <string name="data_failed">Ba a iya loda bayanan ba</string>
     <string name="hafs_recitation">Hafs daga Asim</string>
     <string name="warsh_recitation">Warsh daga Nafi\'</string>
