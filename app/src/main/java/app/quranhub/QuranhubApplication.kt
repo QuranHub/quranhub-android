@@ -6,6 +6,8 @@ import android.content.res.Resources
 import android.app.Application
 import android.os.StrictMode
 import app.quranhub.core.common.image.GlideCacheFetcher
+import app.quranhub.core.data.analytics.AnalyticsSettings
+import app.quranhub.core.data.analytics.FirebaseUsageAnalytics
 import app.quranhub.core.data.local.prefs.initAppLanguage
 import app.quranhub.core.data.service.createMessagesChannel
 import app.quranhub.core.data.service.updateLanguageTopic
@@ -44,6 +46,8 @@ open class QuranhubApplication : Application(), SingletonImageLoader.Factory {
         Firebase.appCheck.installAppCheckProviderFactory(
             PlayIntegrityAppCheckProviderFactory.getInstance()
         )
+
+        AnalyticsSettings(this, FirebaseUsageAnalytics(this), allowed = BuildConfig.ANALYTICS_ALLOWED).follow()
 
         createMessagesChannel(this)
         CoroutineScope(Dispatchers.IO).launch {

@@ -56,6 +56,15 @@ object SharedPrefsUtils {
         return getSharedPreference(context).contains(key)
     }
 
+    // The preferences hold listeners weakly, and R8 removes a field that only keeps one alive.
+    private val listeners = mutableSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()
+
+    /** Calls [listener] after each change until the process ends. */
+    fun registerListener(context: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        listeners += listener
+        getSharedPreference(context).registerOnSharedPreferenceChangeListener(listener)
+    }
+
     private fun getSharedPreference(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREF_FILE_NAME, Context.MODE_PRIVATE)
     }

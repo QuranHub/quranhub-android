@@ -35,6 +35,7 @@ object AppPreferencesManager {
     private const val PREF_QURAN_TRANSLATION_BOOK = "PREF_QURAN_TRANSLATION_BOOK"
     private const val PREF_RECITER_SHEIKH_SETTING = "PREF_RECITER_SHEIKH_SETTING"
     private const val PREF_MESSAGES_TOPICS = "PREF_MESSAGES_TOPICS"
+    private const val PREF_SHARE_USAGE_STATISTICS = "PREF_SHARE_USAGE_STATISTICS"
 
     // FancyShowCaseView's file and showOnce ids: renaming any of them shows the coach mark again to users who saw it.
     private const val SHOWCASE_PREFS = "PrefShowCaseView"
@@ -97,6 +98,14 @@ object AppPreferencesManager {
 
     fun persistLastReadPageSetting(context: Context, enable: Boolean) {
         saveBoolean(context, PREF_LAST_READ_PAGE_SETTING, enable)
+    }
+
+    fun getShareUsageStatisticsSetting(context: Context): Boolean {
+        return getBoolean(context, PREF_SHARE_USAGE_STATISTICS, true)
+    }
+
+    fun persistShareUsageStatisticsSetting(context: Context, enable: Boolean) {
+        saveBoolean(context, PREF_SHARE_USAGE_STATISTICS, enable)
     }
 
     fun getLastReadPage(context: Context): Int {

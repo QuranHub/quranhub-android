@@ -3,6 +3,8 @@ package app.quranhub.testutil
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import java.util.Collections
+import java.util.WeakHashMap
 
 /**
  * An [Application] whose `getSharedPreferences` returns in-memory [SharedPreferences], so code that
@@ -35,7 +37,8 @@ class InMemoryPreferencesApplication : Application() {
  *
  * Known deviations from Android (do not rely on them in tests, and don't assume this fake proves
  * the behavior):
- * - Change listeners are never notified; (un)registering is a no-op.
+ * - Change listeners are notified synchronously, once per key of the edit whether or not its value
+ *   changed.
  * - Nothing is persisted to disk and there is no `apply()` vs `commit()` asynchrony; `commit()`
  *   always returns `true`.
  * - `getStringSet` returns the stored instance, not a defensive copy.
@@ -44,6 +47,9 @@ class InMemoryPreferencesApplication : Application() {
 class InMemorySharedPreferences : SharedPreferences {
 
     private val values = mutableMapOf<String, Any>()
+    // Held weakly, as on Android.
+    private val listeners =
+        Collections.newSetFromMap(WeakHashMap<SharedPreferences.OnSharedPreferenceChangeListener, Boolean>())
 
     override fun getAll(): MutableMap<String, *> = values.toMutableMap()
 
@@ -72,11 +78,15 @@ class InMemorySharedPreferences : SharedPreferences {
 
     override fun registerOnSharedPreferenceChangeListener(
         listener: SharedPreferences.OnSharedPreferenceChangeListener
-    ) = Unit
+    ) {
+        listeners += listener
+    }
 
     override fun unregisterOnSharedPreferenceChangeListener(
         listener: SharedPreferences.OnSharedPreferenceChangeListener
-    ) = Unit
+    ) {
+        listeners -= listener
+    }
 
     private inner class Editor : SharedPreferences.Editor {
         // Last write per key wins; a null value means "remove", as on Android.
@@ -101,6 +111,9 @@ class InMemorySharedPreferences : SharedPreferences {
             if (clearAll) values.clear()
             for ((key, value) in modified) {
                 if (value == null) values.remove(key) else values[key] = value
+            }
+            for (key in modified.keys) {
+                listeners.toList().forEach { it.onSharedPreferenceChanged(this@InMemorySharedPreferences, key) }
             }
             return true
         }
