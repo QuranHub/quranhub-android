@@ -1,6 +1,7 @@
 package app.quranhub.feature.main
 
 import android.os.Parcelable
+import app.quranhub.core.data.analytics.Screen
 import app.quranhub.core.data.model.TopicCategory
 import app.quranhub.feature.mushaf.tafsir.TafseerArgs
 import kotlinx.parcelize.Parcelize
@@ -53,6 +54,23 @@ sealed interface Destination : Parcelable {
     @Parcelize
     data object Onboarding : Destination
 }
+
+/** The name in usage reports. A class name won't do, as R8 renames classes in release builds. */
+val Destination.screen: Screen
+    get() = when (this) {
+        is Destination.Reader -> Screen.Reader
+        is Destination.Index -> Screen.Index
+        Destination.Topics -> Screen.Topics
+        is Destination.TopicAyas -> Screen.TopicAyas
+        Destination.Library -> Screen.Library
+        Destination.Bookmarks -> Screen.Bookmarks
+        Destination.Notes -> Screen.Notes
+        Destination.Search -> Screen.Search
+        is Destination.Tafseer -> Screen.Tafsir
+        Destination.Settings -> Screen.Settings
+        Destination.Downloads -> Screen.Downloads
+        Destination.Onboarding -> Screen.Onboarding
+    }
 
 /** The navigation drawer's items, in display order. */
 enum class DrawerItem(val selectable: Boolean = true) {
