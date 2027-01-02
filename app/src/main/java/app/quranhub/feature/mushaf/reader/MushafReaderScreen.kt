@@ -31,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
@@ -39,12 +40,13 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -130,11 +132,17 @@ fun MushafReaderScreen(
     onTopBarPlaced: () -> Unit = {},
     pager: @Composable () -> Unit,
 ) {
-    val scaffoldState = rememberBottomSheetScaffoldState()
-    var suraNameBounds by remember { mutableStateOf<Rect?>(null) }
-    LaunchedEffect(state.translation.open) {
-        if (!state.translation.open) scaffoldState.bottomSheetState.partialExpand()
+    // A drag can outlast the panel: it must not move the next sheet or settle on Hidden, which fails to restore.
+    val scaffoldState = key(state.translation.open) {
+        rememberBottomSheetScaffoldState(
+            rememberBottomSheetState(
+                initialValue = SheetValue.PartiallyExpanded,
+                enabledValues = setOf(SheetValue.PartiallyExpanded, SheetValue.Expanded),
+                confirmValueChange = { it != SheetValue.Hidden },
+            )
+        )
     }
+    var suraNameBounds by remember { mutableStateOf<Rect?>(null) }
     BottomSheetScaffold(
         sheetContent = { TranslationPanelContent(state.translation, onAction) },
         modifier = modifier,
@@ -145,6 +153,7 @@ fun MushafReaderScreen(
         sheetContainerColor = Color.White,
         sheetTonalElevation = 0.dp,
         sheetDragHandle = null,
+        sheetSwipeEnabled = state.translation.open,
     ) {
         Box(Modifier.fillMaxSize()) {
             pager()
